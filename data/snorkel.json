@@ -1,0 +1,30 @@
+{
+ "date": "2026-11-27",
+ "source": "The Snorkel Store Maui Snorkel Report",
+ "regions": {
+  "northwest": {
+   "rating": 0.0,
+   "notes": [
+    "Extremely dangerous, High Surf Warning",
+    "Large waves, extreme currents, undertow",
+    "Strong winds today, stay back from shore"
+   ]
+  },
+  "kaanapali": {
+   "rating": 3.5,
+   "notes": [
+    "Very strong currents, rough ocean conditions",
+    "Dangerous waves in areas, strong winds later",
+    "Mostly sunshine today, wait for calmer water"
+   ]
+  },
+  "south": {
+   "rating": 3.0,
+   "notes": [
+    "Waves, rough/choppy water, strong PM wind",
+    "Too dangerous for snorkeling, poor visibility",
+    "Sunny, stronger winds later in the afternoon"
+   ]
+  }
+ }
+}

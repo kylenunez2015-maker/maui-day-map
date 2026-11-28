@@ -1,0 +1,211 @@
+{
+ "weekOf": "2026-11-27",
+ "updated": "2026-11-27",
+ "items": [
+  {
+   "id": "westin-tree",
+   "title": "Holiday Tree Lighting",
+   "days": [
+    "2026-11-27"
+   ],
+   "time": "4:30\u20139 PM",
+   "sort": 1630,
+   "place": "The Westin Maui",
+   "town": "Ka\u02bbanapali",
+   "lat": 20.9204,
+   "lng": -156.6935,
+   "desc": "Treats, holiday music and a fire knife dance.",
+   "caveat": "Listing says \u201cthe Westin\u201d without naming the resort; confirm before driving over.",
+   "url": "https://mauifamilymagazine.com/events/month/2026-11/"
+  },
+  {
+   "id": "kihei-4th-friday",
+   "title": "K\u012bhei Fourth Friday",
+   "days": [
+    "2026-11-27"
+   ],
+   "time": "6\u20139 PM",
+   "sort": 1800,
+   "place": "Azeka Shopping Center Mauka",
+   "town": "K\u012bhei",
+   "lat": 20.7612,
+   "lng": -156.4565,
+   "desc": "Monthly K\u012bhei town party with music, food and local vendors.",
+   "url": "https://mauifamilymagazine.com/events/month/2026-11/",
+   "caveat": "Maui Now lists this spot for past Fourth Fridays; this month's listing doesn't name the venue."
+  },
+  {
+   "id": "kabaka",
+   "title": "Kabaka Pyramid",
+   "days": [
+    "2026-11-27"
+   ],
+   "time": "Doors 7 PM",
+   "sort": 1900,
+   "place": "da Playground",
+   "town": "Wailuku",
+   "lat": 20.8869,
+   "lng": -156.5048,
+   "desc": "Reggae concert. 21+.",
+   "url": "https://www.mauiinformationguide.com/blog/maui-events-november/"
+  },
+  {
+   "id": "hui-holidays",
+   "title": "Hui Holidays market",
+   "days": [
+    "2026-11-27",
+    "2026-11-28"
+   ],
+   "time": "9 AM\u20134 PM",
+   "sort": 900,
+   "place": "Hui No\u02bbeau Visual Arts Center",
+   "town": "Makawao",
+   "lat": 20.8566,
+   "lng": -156.3262,
+   "desc": "Holiday gift shop with ceramics, jewelry, textiles and ornaments from local makers.",
+   "url": "https://www.mauiinformationguide.com/blog/maui-events-november/"
+  },
+  {
+   "id": "swap-meet",
+   "title": "Maui Swap Meet",
+   "days": [
+    "2026-11-28"
+   ],
+   "time": "7 AM\u2013noon",
+   "sort": 700,
+   "place": "UH Maui College",
+   "town": "Kahului",
+   "lat": 20.8885,
+   "lng": -156.4822,
+   "desc": "Saturday farmers market and craft stalls.",
+   "url": "https://mauifamilymagazine.com/events/month/2026-11/"
+  },
+  {
+   "id": "merchant-showcase",
+   "title": "Maui Merchant Showcase",
+   "days": [
+    "2026-11-28"
+   ],
+   "time": "Daytime",
+   "sort": 1000,
+   "place": "Maui Mall Village",
+   "town": "Kahului",
+   "lat": 20.8853,
+   "lng": -156.465,
+   "desc": "Market of locally made goods.",
+   "caveat": "Listing doesn\u2019t give hours.",
+   "url": "https://www.mauiinformationguide.com/blog/maui-events-november/"
+  },
+  {
+   "id": "free-range-comedy",
+   "title": "Free Range Comedy",
+   "days": [
+    "2026-11-28"
+   ],
+   "time": "7:30 PM",
+   "sort": 1930,
+   "place": "ProArts Playhouse",
+   "town": "K\u012bhei",
+   "lat": 20.7618,
+   "lng": -156.4577,
+   "desc": "Stand-up comedy night.",
+   "url": "https://www.mauiinformationguide.com/blog/maui-events-november/"
+  },
+  {
+   "id": "paia-market",
+   "title": "Sunday farmers market",
+   "days": [
+    "2026-11-29"
+   ],
+   "time": "8 AM\u20131 PM",
+   "sort": 800,
+   "place": "499 Baldwin Ave",
+   "town": "P\u0101\u02bbia",
+   "lat": 20.9102,
+   "lng": -156.3786,
+   "desc": "Weekly Sunday farmers market.",
+   "url": "https://mauifamilymagazine.com/events/month/2026-11/"
+  },
+  {
+   "id": "upcountry-winter-fest",
+   "title": "Upcountry Winter Fest",
+   "days": [
+    "2026-11-28"
+   ],
+   "time": "3\u20138 PM",
+   "sort": 1500,
+   "place": "King Kekaulike High School",
+   "town": "Pukalani",
+   "lat": 20.8378,
+   "lng": -156.3325,
+   "desc": "Free. Santa and Mrs. Claus photos, letters to the North Pole, keiki games with prizes, craft fair, farmers market, food trucks and live music. Park through the Kula Highway gate.",
+   "url": "https://mauinow.com/2026/11/06/upcountry-winter-fest-returns-nov-28-at-king-kekaulike-high-school/"
+  },
+  {
+   "id": "kea-lani-tree",
+   "title": "Kea Lani Tree Lighting",
+   "days": [
+    "2026-11-27"
+   ],
+   "time": "5\u20137 PM",
+   "sort": 1700,
+   "place": "Fairmont Kea Lani, Palm Court",
+   "town": "Wailea",
+   "lat": 20.6745,
+   "lng": -156.443,
+   "desc": "Free. Lighting of one of the state's largest Christmas trees with live entertainment, cultural performances and free holiday treats. Overflow parking and shuttle from Mulligans on the Blue.",
+   "url": "https://mauinow.com/2026/11/17/fairmont-kea-lani-welcomes-the-holiday-season-with-a-weekend-of-festive-celebrations/"
+  },
+  {
+   "id": "kea-lani-first-sip",
+   "title": "First Sip of the Season",
+   "days": [
+    "2026-11-28"
+   ],
+   "time": "5\u20137 PM",
+   "sort": 1700,
+   "place": "Fairmont Kea Lani, Pilina",
+   "town": "Wailea",
+   "lat": 20.6748,
+   "lng": -156.4426,
+   "desc": "Free entry. Holiday cocktails, live music until 9 PM, local vendor pop-ups, and a coral-reef gingerbread display in the lobby.",
+   "url": "https://mauinow.com/2026/11/17/fairmont-kea-lani-welcomes-the-holiday-season-with-a-weekend-of-festive-celebrations/"
+  },
+  {
+   "id": "qkc-black-friday",
+   "title": "Black Friday Kickoff",
+   "days": [
+    "2026-11-27"
+   ],
+   "time": "11 AM\u20133 PM",
+   "sort": 1100,
+   "place": "Queen Ka\u02bbahumanu Center, Center Court",
+   "town": "Kahului",
+   "lat": 20.8877,
+   "lng": -156.4713,
+   "desc": "Live DA Jam 98.3 broadcast with DJ Ron, giveaways and tenant interviews. First 100 people get a free tote.",
+   "url": "https://mauinow.com/2026/11/19/queen-ka%ca%bbahumanu-center-hosts-winter-craft-fair-black-friday-and-small-business-saturday-events/"
+  },
+  {
+   "id": "qkc-small-biz",
+   "title": "Small Business Saturday bingo",
+   "days": [
+    "2026-11-28"
+   ],
+   "time": "All day",
+   "sort": 900,
+   "place": "Queen Ka\u02bbahumanu Center",
+   "town": "Kahului",
+   "lat": 20.8872,
+   "lng": -156.4718,
+   "desc": "Download the bingo card from the center's website and complete activities at local shops; finished cards earn a limited-edition umbrella.",
+   "caveat": "Hours aren't listed.",
+   "url": "https://mauinow.com/2026/11/19/queen-ka%ca%bbahumanu-center-hosts-winter-craft-fair-black-friday-and-small-business-saturday-events/"
+  }
+ ],
+ "sources": [
+  "Maui Now",
+  "Maui Family Magazine",
+  "Maui Information Guide"
+ ]
+}

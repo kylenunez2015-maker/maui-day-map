@@ -1,0 +1,766 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7FBCDC">
+<title>Maui Day Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,600;1,700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important}img{max-width:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Layout: full-bleed satellite map; floating header top-left, layer rail top-right, plan panel right (desktop) / bottom sheet (phone). */
+:root{
+  --ocean:#7FBCDC; --shelf:#A9D6EA; --isle:#C9D3B8;
+  --surf:#1E6FD9; --tide:#2FD4C0; --event:#FFC83D; --good:#2FB86E; --fair:#F2B33D; --poor:#E5484D;
+  --ink:#0F2A3A; --ink-2:#4A6474; --ink-3:#7B909C;
+  --panel:#FFFFFF; --panel-2:#F2F7FA; --line:#DCE7EE; --chip:#E8F1F6;
+  --bg:#7FBCDC;
+  --display:"Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --shadow:0 6px 24px rgba(10,40,60,.18), 0 1px 3px rgba(10,40,60,.12);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --ocean:#24546F; --shelf:#2F6A88; --isle:#4B5A4A;
+  --ink:#E8F2F7; --ink-2:#A9BFCB; --ink-3:#7C93A0;
+  --panel:#10222D; --panel-2:#162E3B; --line:#24404F; --chip:#1B3646; --bg:#24546F;
+  --shadow:0 8px 28px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.4); color-scheme:dark }}
+:root[data-theme="dark"]{
+  --ocean:#24546F; --shelf:#2F6A88; --isle:#4B5A4A;
+  --ink:#E8F2F7; --ink-2:#A9BFCB; --ink-3:#7C93A0;
+  --panel:#10222D; --panel-2:#162E3B; --line:#24404F; --chip:#1B3646; --bg:#24546F;
+  --shadow:0 8px 28px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.4); color-scheme:dark }
+
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:14px;overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--surf);outline-offset:2px}
+
+/* minimal MapLibre essentials */
+#map{position:absolute;inset:0}
+.maplibregl-map{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;font:inherit}
+.maplibregl-canvas{position:absolute;left:0;top:0}
+.maplibregl-canvas-container.maplibregl-interactive{cursor:grab}
+.maplibregl-canvas-container.maplibregl-interactive:active{cursor:grabbing}
+.maplibregl-marker{position:absolute;top:0;left:0;will-change:transform}
+.maplibregl-ctrl-attrib, .maplibregl-ctrl-logo{display:none}
+
+/* header */
+.hdr{position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 12px);left:max(12px,env(safe-area-inset-left,0px));
+  background:var(--panel);border-radius:16px;box-shadow:var(--shadow);padding:12px 12px 10px;display:flex;flex-direction:column;gap:10px;max-width:calc(100vw - 24px)}
+.brand{display:flex;align-items:baseline;gap:8px;padding:0 4px}
+.brand h1{margin:0;font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em;text-wrap:balance}
+.brand span{font-size:12px;color:var(--ink-3);font-weight:600}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--chip);border-radius:11px;padding:3px;position:relative}
+.seg button{position:relative;z-index:1;padding:7px 14px;font-weight:700;font-size:13px;border-radius:9px;color:var(--ink-2);transition:color .25s}
+.seg button[aria-pressed="true"]{color:var(--ink)}
+.seg .thumb{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);background:var(--panel);border-radius:9px;box-shadow:0 1px 3px rgba(0,0,0,.15);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.seg[data-v="weekend"] .thumb{transform:translateX(100%)}
+.days{display:flex;gap:6px;overflow:hidden;max-height:0;opacity:0;transition:max-height .35s ease,opacity .25s}
+.days.on{max-height:60px;opacity:1}
+.day{flex:1;padding:6px 10px;border-radius:10px;background:var(--chip);display:flex;flex-direction:column;align-items:center;line-height:1.15;transition:background .2s,color .2s}
+.day b{font-size:13px}.day small{font-size:11px;color:var(--ink-3);font-weight:600}
+.day[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+.day[aria-pressed="true"] small{color:inherit;opacity:.75}
+
+/* layer rail */
+.rail{position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px}
+.lyr{display:flex;align-items:center;gap:8px;background:var(--panel);box-shadow:var(--shadow);border-radius:999px;padding:7px 12px 7px 8px;font-weight:700;font-size:13px;transition:opacity .2s,transform .2s}
+.lyr .sw{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;transition:transform .25s}
+.lyr[aria-pressed="false"]{opacity:.55}
+.lyr[aria-pressed="false"] .sw{transform:scale(.6)}
+.lyr:active{transform:scale(.96)}
+.sw.surf{background:var(--surf)}.sw.tide{background:var(--tide)}.sw.event{background:var(--event)}
+.sw.snork{background:conic-gradient(var(--poor) 0 33%,var(--fair) 0 66%,var(--good) 0)}
+.sw.sky{background:#3E4AA8}
+.skymk{display:flex;flex-direction:column;align-items:center;gap:3px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+.skymk .mn{width:34px;height:34px;border-radius:50%;background:#1B2340;border:2.5px solid #fff;display:grid;place-items:center;overflow:hidden}
+.sel .skymk .mn{transform:scale(1.2)}
+.skyrow{gap:8px}
+.skybar{position:relative;flex:0 0 130px;height:8px;border-radius:4px;background:var(--chip);overflow:hidden}
+.skybar::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(42.9% - 1px),var(--panel) calc(42.9% - 1px) calc(42.9% + 1px),transparent calc(42.9% + 1px) calc(85.7% - 1px),var(--panel) calc(85.7% - 1px) calc(85.7% + 1px),transparent calc(85.7% + 1px))}
+.skybar i{position:absolute;top:0;bottom:0;background:#3E4AA8;border-radius:4px}
+.skyh{width:34px;text-align:right;font-size:12px}
+.skydet{background:var(--panel-2);border-radius:12px;padding:2px 12px 4px;margin:2px 0 8px}
+@media (max-width:420px){.skybar{flex-basis:84px}}
+.moonbig{display:flex;align-items:center;gap:14px;padding:16px 0 6px}
+.lyr.three .sw{background:var(--chip);color:var(--ink);font:700 9px var(--mono)}
+
+/* panel */
+.panel{position:absolute;z-index:6;background:var(--panel);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:760px){
+  .panel{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);right:max(12px,env(safe-area-inset-right,0px));width:360px;border-radius:18px}
+  .rail{right:calc(max(12px,env(safe-area-inset-right,0px)) + 372px)}
+  .grip{display:none}
+}
+@media (max-width:759px){
+  .panel{left:0;right:0;bottom:0;border-radius:18px 18px 0 0;height:min(78vh,640px);transform:translateY(calc(100% - 132px - env(safe-area-inset-bottom,0px)));transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+  .panel.open{transform:translateY(0)}
+  .rail{flex-direction:row;flex-wrap:wrap;top:auto;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 142px);justify-content:flex-start}
+  .lyr{padding:6px 10px 6px 6px;font-size:12px}
+  .lyr .sw{width:16px;height:16px}
+  .hdr{right:max(12px,env(safe-area-inset-right,0px))}
+}
+.grip{padding:8px 0 2px;display:flex;justify-content:center}
+.grip i{width:40px;height:5px;border-radius:3px;background:var(--line)}
+.ptop{padding:6px 18px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.ptop h2{margin:0;font-family:var(--display);font-weight:800;font-size:19px;flex:1;min-width:0;text-wrap:balance}
+.back{width:32px;height:32px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-size:18px;font-weight:700}
+.pbody{overflow-y:auto;padding:4px 18px 24px;flex:1;min-height:0;-webkit-overflow-scrolling:touch}
+.pbody>*{animation:rise .35s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{opacity:.0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.sec{padding:14px 0 6px;border-bottom:1px solid var(--line)}
+.sec:last-child{border-bottom:0}
+.sech{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.sech h3{margin:0;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-2);font-weight:700;flex:1}
+.sech small{color:var(--ink-3);font-size:11px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%}
+.row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 8px;margin:0 -8px;border-radius:10px;transition:background .15s}
+.row:hover{background:var(--panel-2)}
+.row .nm{flex:1;min-width:0;font-weight:600}
+.row .nm small{display:block;color:var(--ink-3);font-weight:500;font-size:12px}
+.num{font-family:var(--mono);font-weight:700;font-variant-numeric:tabular-nums}
+.pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.p-good{background:color-mix(in srgb,var(--good) 18%,transparent);color:color-mix(in srgb,var(--good) 70%,var(--ink))}
+.p-fair{background:color-mix(in srgb,var(--fair) 22%,transparent);color:color-mix(in srgb,var(--fair) 55%,var(--ink))}
+.p-poor{background:color-mix(in srgb,var(--poor) 16%,transparent);color:color-mix(in srgb,var(--poor) 75%,var(--ink))}
+.p-mute{background:var(--chip);color:var(--ink-2)}
+.score{min-width:42px;text-align:center;font-family:var(--mono);font-weight:700;font-size:15px;padding:4px 0;border-radius:8px;color:#fff}
+.muted{color:var(--ink-3)}
+.note{font-size:13px;color:var(--ink-2);line-height:1.5}
+.warn{background:color-mix(in srgb,var(--poor) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--poor) 35%,transparent);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:600;margin:12px 0 2px}
+
+/* detail cards */
+.big{display:flex;align-items:flex-end;gap:12px;padding:16px 0 4px}
+.big .v{font-family:var(--display);font-weight:800;font-size:44px;line-height:.9;letter-spacing:-.02em}
+.big .u{font-size:13px;color:var(--ink-2);font-weight:600;padding-bottom:4px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;padding:10px 0}
+.kv dt{color:var(--ink-3);font-weight:600}.kv dd{margin:0;font-weight:600}
+ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
+.tchart{width:100%;height:auto;display:block;margin:8px 0 4px}
+.tchart text{font:600 10px var(--body);fill:var(--ink-3)}
+.lnk{color:var(--surf);font-weight:700;text-decoration:none}
+.lnk:hover{text-decoration:underline}
+.tday{padding:8px 0;border-top:1px solid var(--line)}
+.tday:first-of-type{border-top:0}
+.tdh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.tdh b{font-weight:700}
+.tx{display:flex;flex-wrap:wrap;gap:5px}
+.tchip{font:500 11.5px var(--body);padding:3px 7px;border-radius:7px;background:var(--chip);color:var(--ink-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tchip b{font-weight:700;color:var(--ink)}
+.tchip.hi{background:color-mix(in srgb,var(--tide) 20%,var(--panel))}
+.foot{font-size:11px;color:var(--ink-3);line-height:1.5;padding-top:14px}
+.ev-t{font-size:12px;font-family:var(--mono);color:var(--ink-2);font-weight:700;white-space:nowrap}
+
+/* markers */
+.mk{padding:0;display:block;cursor:pointer;transition:opacity .3s ease}
+.mk>*{transition:transform .3s ease}
+.mk.hide{opacity:0;pointer-events:none}
+.mk.hide>*{transform:scale(.6)}
+.board{display:flex;flex-direction:column;align-items:center;gap:2px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.board svg{display:block;transition:transform .25s}
+.mk:hover .board svg{transform:rotate(-8deg) scale(1.1)}
+.tag{font:700 11px var(--body);background:#fff;color:#0F2A3A;padding:2px 6px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.tag.dim{opacity:.8}
+.ttag{font:700 10px var(--body);background:var(--tide);color:#053B35;padding:1px 6px;border-radius:999px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.ttag:empty{display:none}
+.tidemk{display:flex;flex-direction:column;align-items:center;gap:3px}
+.tidemk .c{width:24px;height:24px;border-radius:50%;background:var(--tide);border:2.5px solid #fff;display:grid;place-items:center;box-shadow:0 2px 5px rgba(0,0,0,.35)}
+.evmk{display:block;width:16px;height:16px;border-radius:50%;background:var(--event);border:2.5px solid #fff;box-shadow:0 2px 5px rgba(0,0,0,.35)}
+.clus{width:38px;height:38px;border-radius:50%;background:var(--event);border:3px solid #fff;display:grid;place-items:center;font:800 14px var(--body);color:#3A2A00;box-shadow:0 0 0 6px color-mix(in srgb,var(--event) 35%,transparent),0 3px 8px rgba(0,0,0,.35);transition:transform .2s}
+.clus:hover{transform:scale(1.08)}
+.zone{font:800 11px var(--body);letter-spacing:.05em;padding:4px 8px;border-radius:8px;background:#fff;color:#0F2A3A;display:flex;gap:6px;align-items:center;box-shadow:0 2px 6px rgba(0,0,0,.3);white-space:nowrap}
+.zone .r{font-family:var(--mono);color:#fff;padding:1px 5px;border-radius:5px}
+.plabel{font:italic 700 11px var(--body);color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.75),0 0 8px rgba(0,0,0,.35);white-space:nowrap;pointer-events:none;transition:opacity .3s}
+.plabel.town{font-size:11.5px}
+.plabel.peak{font:italic 600 10.5px var(--body)}
+.plabel.small{font-size:10.5px}
+.sel .board svg,.sel .tidemk .c,.sel.evmk{transform:scale(1.25)}
+.toast{position:absolute;z-index:9;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-20px);opacity:0;background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:999px;font-weight:700;font-size:12px;transition:.3s;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+
+
+<div id="map" role="application" aria-label="Map of Maui"></div>
+
+<header class="hdr">
+  <div class="brand"><h1>Maui Day Map</h1><span id="dateLbl"></span></div>
+  <div class="seg" id="seg" data-v="today">
+    <span class="thumb"></span>
+    <button id="vToday" aria-pressed="true">Today</button>
+    <button id="vWeekend" aria-pressed="false">This weekend</button>
+  </div>
+  <div class="days" id="days"></div>
+</header>
+
+<nav class="rail" aria-label="Map layers">
+  <button class="lyr" id="bReset" aria-label="Reset the map view"><span class="sw" style="background:var(--ink);color:var(--panel);font:700 12px var(--body)">⤢</span>Reset</button>
+  <button class="lyr" data-l="surf" aria-pressed="true"><span class="sw surf"></span>Surf</button>
+  <button class="lyr" data-l="tide" aria-pressed="true"><span class="sw tide"></span>Tides</button>
+  <button class="lyr" data-l="snorkel" aria-pressed="true"><span class="sw snork"></span>Snorkel</button>
+  <button class="lyr" data-l="event" aria-pressed="true"><span class="sw event"></span>Events</button>
+  <button class="lyr" data-l="sky" aria-pressed="true"><span class="sw sky"></span>Night sky</button>
+  <button class="lyr three" id="b3d" aria-pressed="false"><span class="sw">3D</span>Terrain</button>
+</nav>
+
+<aside class="panel" id="panel">
+  <button class="grip" id="grip" aria-label="Expand or collapse the plan"><i></i></button>
+  <div class="ptop"><button class="back" id="back" hidden aria-label="Back to the day plan">‹</button><h2 id="ptitle">Today</h2></div>
+  <div class="pbody" id="pbody"></div>
+</aside>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
+<script>
+(() => {
+/* ---------- static favorites ---------- */
+const SURF = [
+  {id:'cove', name:'The Cove', area:'Kalama Park, Kīhei', shore:'south', lng:-156.4569, lat:20.725, anchor:'right', range:[1,3], max:5, note:'Home break. Soft-top friendly when it is 1–3 ft.'},
+  {id:'ukumehame', name:'Ukumehame', area:'Pali side, West Maui', shore:'south', lng:-156.5888, lat:20.7949, anchor:'top-right', range:[1,3], max:5, note:'Mellow long-boarder wave on south swells.'},
+  {id:'launiupoko', name:'Launiupoko', area:'Lahaina', shore:'south', lng:-156.6547, lat:20.837, anchor:'top-right', range:[1,4], max:6, note:'Beach park with easy lefts and rights inside the reef.'},
+  {id:'breakwall', name:'Breakwall', area:'Lahaina Harbor', shore:'south', lng:-156.683, lat:20.8697, anchor:'top-right', range:[2,5], max:7, note:'Crowded but consistent on south swells.'},
+  {id:'honolua', name:'Honolua Bay', area:'Kapalua', shore:'north', lng:-156.6449, lat:21.0182, anchor:'bottom-right', range:[5,12], max:15, expert:true, note:'Famous right point in the marine reserve. Comes alive on north-west swells; experts only when it is big.'},
+  {id:'fleming', name:'DT Fleming', area:'Kapalua', shore:'west', lng:-156.6544, lat:21.0116, anchor:'right', range:[2,5], max:8, note:'Lifeguarded beach with a powerful shorebreak. Strong currents when the north-west swell is up.'},
+  {id:'hookipa', name:'Hoʻokipa', area:'Pāʻia', shore:'north', lng:-156.3581, lat:20.9452, anchor:'bottom-right', range:[4,10], max:14, expert:true, note:'Expert reef break. Surf-only mornings before the windsurfers.'},
+  {id:'sugarcove', name:'Sugar Cove', area:'Spreckelsville', shore:'north', lng:-156.4186, lat:20.9179, anchor:'bottom-right', range:[3,8], max:11, note:'Reef break off Spreckelsville. Watch the current.'},
+  {id:'hamoa', name:'Hamoa Bay', area:'Hāna', shore:'east', lng:-155.9904, lat:20.7065, anchor:'top-left', range:[2,5], max:8, note:'Sandy-bottom bay past Hāna. Strong rip currents when the trade-wind swell is up; no lifeguard.'},
+  {id:'harbor', name:'Kahului Harbor', area:'Kahului', shore:'north', lng:-156.4772, lat:20.9032, anchor:'bottom', range:[4,12], max:16, note:'Needs a big north swell. Murky water.'},
+];
+SURF.forEach(s=>{ s.station = s.shore==='south' ? 'makena' : 'kahului'; });
+const TIDES = [
+  {id:'secret', short:'Secret Beach', name:'Makena Cove', area:'Secret Beach', station:'makena', lng:-156.4452, lat:20.6366, note:'More sand to sit on around low tide.'},
+  {id:'sugarbeach', short:'Sugar Beach', name:'Sugar Beach', area:'By Kealia Pond, Kīhei', station:'makena', lng:-156.4712, lat:20.7905, note:'Starfish show up in the shallows near Kealia at low tide.'},
+  {id:'blowhole', short:'Blowhole', name:'Nakalele Blowhole', area:'Kahekili Hwy, past Kapalua', station:'kahului', pref:'H', icon:'spout', lng:-156.5895, lat:21.0263, note:'Spouts biggest around high tide, especially with a north swell running. Come in the morning for rainbows in the spray. Stay well back from the hole and off the wet rocks; people have been swept in.'},
+  {id:'shelling', short:'Shelling', name:'South Maui shelling', area:'Kīhei to Wailea beaches', station:'makena', lng:-156.4445, lat:20.7040, note:'Walk the wrack line on the falling tide after the morning high.'},
+];
+const ZONES = {
+  northwest:{name:'Northwest', short:'NW', areas:'Kahana, Napili, Kapalua, Honolua', lng:-156.6650, lat:20.9985},
+  kaanapali:{name:'Kaʻanapali', short:'KP', areas:'Black Rock, Kahekili (Airport Beach)', lng:-156.6960, lat:20.9300},
+  south:{name:'South Shore', short:'SOUTH', areas:'Olowalu, Kīhei, Wailea, Makena', lng:-156.4600, lat:20.6600},
+};
+const SHORE_NAME={north:'North shore',south:'South shore',west:'West shore',east:'East shore'};
+const LABELS = [
+  ['Kahului',-156.468,20.884,'town'],['Kīhei',-156.437,20.758,'town'],['Lahaina',-156.655,20.885,'town'],['Pāʻia',-156.372,20.902,'town'],
+  ['Makawao',-156.313,20.852,'town'],['Wailea',-156.428,20.690,'town'],['Mākena',-156.427,20.622,'town'],['Kapalua',-156.655,21.000,'town'],['Hāna',-155.995,20.757,'town'],['Keʻanae',-156.146,20.858,'town'],['Wailuku',-156.507,20.893,'town'],['Kula',-156.322,20.790,'town'],['Kaupō',-156.127,20.640,'town'],
+  ['Haleakalā · 10,023 ft',-156.253,20.712,'peak'],['West Maui Mtns.',-156.585,20.890,'peak'],['Kahoʻolawe',-156.61,20.555,'small'],['Lānaʻi',-156.93,20.83,'small'],['Molokaʻi',-157.0,21.13,'small']
+];
+
+/* ---------- state ---------- */
+const S = { view:'today', day:null, layers:{surf:true,tide:true,snorkel:true,event:true,sky:true}, sel:null,
+  snorkel:null, surf:null, tides:null, events:null, loaded:false, dbState:'loading' };
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = u => (typeof u==='string' && u.startsWith('https://')) ? u : null;
+
+/* ---------- time (all in Hawaiʻi time) ---------- */
+const HST = 10*3600e3;
+const hstNow = () => new Date(Date.now()-HST);            // UTC getters = HST wall clock
+const ymd = d => d.toISOString().slice(0,10);
+const todayStr = () => ymd(hstNow());
+const parseT = s => { const [d,t]=s.split(' '); const [y,m,dd]=d.split('-').map(Number); const [h,mi]=(t||'0:0').split(':').map(Number); return Date.UTC(y,m-1,dd,h,mi)+HST; };
+const dayStart = ds => { const [y,m,d]=ds.split('-').map(Number); return Date.UTC(y,m-1,d)+HST; };
+const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const dlab = ds => { const d=new Date(dayStart(ds)-HST); return {dow:DOW[d.getUTCDay()], md:MON[d.getUTCMonth()]+' '+d.getUTCDate(), long:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getUTCDay()]}; };
+const clock = ms => { const d=new Date(ms-HST); let h=d.getUTCHours(), m=d.getUTCMinutes(); const ap=h>=12?'PM':'AM'; h=h%12||12; return h+':'+String(m).padStart(2,'0')+' '+ap; };
+function weekendDays(){
+  const n=hstNow(), dow=n.getUTCDay();
+  const off = dow===0 ? -2 : dow===6 ? -1 : 5-dow;       // Sun→Fri before, Sat→yesterday, else upcoming Fri
+  const f=new Date(n.getTime()+off*864e5);
+  return [0,1,2].map(i=>ymd(new Date(f.getTime()+i*864e5)));
+}
+const activeDay = () => S.view==='today' ? todayStr() : S.day;
+
+/* ---------- tides ---------- */
+function preds(station){ const st=S.tides?.stations?.[station]; return st ? st.predictions.map(p=>({t:parseT(p.t),v:+p.v,type:p.type})) : []; }
+function heightAt(ms,P){
+  for(let i=0;i<P.length-1;i++){ const a=P[i],b=P[i+1]; if(ms>=a.t && ms<=b.t){ const f=(ms-a.t)/(b.t-a.t); return (a.v+b.v)/2+(a.v-b.v)/2*Math.cos(Math.PI*f); } }
+  return null;
+}
+function tideWindows(ds,P,type='L'){
+  const s=dayStart(ds), out=[], up=type==='H';
+  P.forEach((p,i)=>{
+    if(p.type!==type || p.t<s+3.5*36e5 || p.t>s+21*36e5) return;
+    const nb=[P[i-1],P[i+1]].filter(Boolean).map(x=>x.v);
+    const other = nb.length ? (up?Math.max(...nb):Math.min(...nb)) : (up?p.v-1:p.v+1);
+    const thr = p.v + 0.3*(other-p.v);
+    const ok = h => h!==null && (up ? h>=thr : h<=thr);
+    let a=p.t,b=p.t; while(ok(heightAt(a-6e5,P))) a-=6e5; while(ok(heightAt(b+6e5,P))) b+=6e5;
+    const A=Math.max(a,s+5.5*36e5), B=Math.min(b,s+19*36e5); if(B-A>=30*6e4) out.push({low:p,a:A,b:B});
+  });
+  return out;
+}
+const lowWindows=(ds,P)=>tideWindows(ds,P,'L');
+
+const hm = ms => clock(ms).replace(':00','').replace(' AM','a').replace(' PM','p');
+function tideShort(station, ds){
+  const P=preds(station); if(!P.length) return '';
+  if(ds===todayStr()){ const nx=P.find(p=>p.t>Date.now()); return nx ? (nx.type==='H'?'↑ High ':'↓ Low ')+hm(nx.t) : ''; }
+  const s0=dayStart(ds);
+  return P.filter(p=>p.t>=s0+6*36e5 && p.t<=s0+18*36e5).slice(0,2).map(p=>(p.type==='H'?'High ':'Low ')+hm(p.t)).join(' · ');
+}
+/* ---------- surf ---------- */
+function rangeNums(r){ const m=String(r||'').match(/(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)/); return m?[+m[1],+m[2]]:null; }
+function surfFor(spot, ds){
+  const d=S.surf?.days?.[ds]; if(!d) return null;
+  const sh=d[spot.shore]; if(!sh) return null;
+  const isToday = ds===todayStr();
+  const slot = isToday && hstNow().getUTCHours()>=12 && sh.pm ? 'pm' : (sh.am ? 'am' : 'pm');
+  const r = sh[slot]; const n=rangeNums(r); if(!n) return null;
+  const mid=(n[0]+n[1])/2; let st;
+  if(mid<spot.range[0]) st={k:'mute',t:'Small'};
+  else if(n[0]>spot.max || mid>spot.range[1]+ (spot.max-spot.range[1])) st={k:'poor',t:'Too big'};
+  else if(mid>spot.range[1]) st={k:'fair',t:'Big, experienced only'};
+  else st={k:'good',t: spot.expert?'Working · experts':'Good size'};
+  return {range:r, slot, am:sh.am, pm:sh.pm, swell:d.swell?.[spot.shore], status:st};
+}
+const rateClass = r => r>=7?'good':r>=4?'fair':'poor';
+const rateColor = r => getComputedStyle(document.documentElement).getPropertyValue('--'+rateClass(r)).trim();
+
+/* ---------- tile sheets protocol ---------- */
+let IDX=null; const blobs={}, decoded=new Map(), DECODED_MAX=10;
+const getBlob = n => blobs[n] ||= fetch(n).then(r=>{ if(!r.ok) throw new Error('sheet'); return r.blob(); });
+function getSheet(n){
+  let p=decoded.get(n);
+  if(p){ decoded.delete(n); decoded.set(n,p); return p; }
+  p=getBlob(n).then(b=>createImageBitmap(b,{colorSpaceConversion:'none',premultiplyAlpha:'none'}));
+  decoded.set(n,p);
+  while(decoded.size>DECODED_MAX){ const [k,old]=decoded.entries().next().value; decoded.delete(k); setTimeout(()=>old.then(bm=>bm.close&&bm.close()).catch(()=>{}),4000); }
+  return p;
+}
+async function drawTile(kind,z,x,y){
+  let e=IDX?.[kind]?.[z+'/'+x+'/'+y], dz=0;
+  if(!e && kind==='sat'){ for(dz=1; z-dz>=8; dz++){ e=IDX.sat[(z-dz)+'/'+(x>>dz)+'/'+(y>>dz)]; if(e) break; } }
+  const c=document.createElement('canvas'); c.width=c.height=256; const g=c.getContext('2d');
+  if(!e){ if(kind!=='dem') return null; g.fillStyle='rgb(128,0,0)'; g.fillRect(0,0,256,256); return c; }
+  let bmp=await getSheet(e[0]); if(!bmp.width){ decoded.delete(e[0]); bmp=await getSheet(e[0]); }
+  if(!dz) g.drawImage(bmp,e[1]*256,e[2]*256,256,256,0,0,256,256);
+  else { const sz=256>>dz, px=x>>dz, py=y>>dz; g.imageSmoothingQuality='high';
+    g.drawImage(bmp,e[1]*256+(x-(px<<dz))*sz,e[2]*256+(y-(py<<dz))*sz,sz,sz,0,0,256,256); }
+  return c;
+}
+maplibregl.addProtocol('pack', async (params) => {
+  const [kind,z,x,y]=params.url.replace('pack://','').split('/');
+  const c=await drawTile(kind,+z,+x,+y); if(!c) throw new Error('no tile');
+  const blob=await new Promise(r=>c.toBlob(r,kind==='dem'?'image/png':'image/jpeg',.9));
+  return {data:await blob.arrayBuffer()};
+});
+
+/* ---------- night sky (Kīhei) ---------- */
+const SKY={lat:20.76,lng:-156.45};
+const PHASES=[[.0167,'New moon'],[.2333,'Waxing crescent'],[.2667,'First quarter'],[.4833,'Waxing gibbous'],[.5167,'Full moon'],[.7333,'Waning gibbous'],[.7667,'Last quarter'],[.9833,'Waning crescent'],[1.01,'New moon']];
+function night(ds){
+  const s0=dayStart(ds), noon=s0+12*36e5;
+  const t1=SunCalc.getTimes(new Date(noon),SKY.lat,SKY.lng), t2=SunCalc.getTimes(new Date(noon+864e5),SKY.lat,SKY.lng);
+  const sunset=+t1.sunset, dusk=+t1.night, dawn=+t2.nightEnd, sunrise=+t2.sunrise;
+  const alt=ms=>SunCalc.getMoonPosition(new Date(ms),SKY.lat,SKY.lng).altitude*180/Math.PI-0.133;
+  let rise=null,set=null,prev=alt(noon);
+  for(let m=noon+6e5;m<=noon+864e5;m+=6e5){ const a=alt(m); if(prev<0&&a>=0&&!rise) rise=m; if(prev>=0&&a<0&&!set) set=m; prev=a; }
+  const ill=SunCalc.getMoonIllumination(new Date(s0+21*36e5));
+  const name=PHASES.find(p=>ill.phase<p[0])[1];
+  // dark window: astronomical night with the moon down (or a thin moon)
+  const wins=[]; let a0=null;
+  for(let m=dusk;m<=dawn;m+=6e5){ const dark = ill.fraction<0.15 || alt(m)<0; if(dark&&a0===null) a0=m; if(!dark&&a0!==null){ wins.push([a0,m]); a0=null; } }
+  if(a0!==null) wins.push([a0,dawn]);
+  return {sunset,dusk,dawn,sunrise,rise,set,phase:ill.phase,frac:ill.fraction,name,wins:wins.filter(w=>w[1]-w[0]>=30*6e4)};
+}
+function moonSvg(p,f,r=20){
+  const wax=p<0.5, rx=Math.max(0.01,r*Math.abs(1-2*f)), s1=wax?1:0, s2=f<0.5?(wax?0:1):(wax?1:0);
+  return `<svg width="${r*2+4}" height="${r*2+4}" viewBox="${-r-2} ${-r-2} ${r*2+4} ${r*2+4}" aria-hidden="true"><circle r="${r}" fill="#2B3A55"/><path d="M0 ${-r}A${r} ${r} 0 0 ${s1} 0 ${r}A${rx} ${r} 0 0 ${s2} 0 ${-r}Z" fill="#F4F1DE"/><circle r="${r}" fill="none" stroke="#fff" stroke-opacity=".35"/></svg>`;
+}
+
+/* ---------- map ---------- */
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const BOUNDS=[[-156.75,20.52],[-155.92,21.08]];
+const map = new maplibregl.Map({
+  container:'map', attributionControl:false, dragRotate:true, pitchWithRotate:true,
+  bounds:BOUNDS, fitBoundsOptions:{padding:fitPad()}, maxBounds:[[-157.6,20.2],[-155.4,21.45]], minZoom:8, maxZoom:17.5, maxPitch:75,
+  style:{version:8, sources:{}, layers:[{id:'bg',type:'background',paint:{'background-color':css('--ocean')}}]}
+});
+function fitPad(){ const w=innerWidth; return w>=760 ? {top:70,bottom:30,left:90,right:410} : {top:150,bottom:200,left:24,right:10}; }
+
+const geoP = fetch('geo.json').then(r=>r.json());
+const idxP = fetch('tiles.json').then(r=>r.json()).then(j=>IDX=j);
+
+map.on('load', async () => {
+  const [geo] = await Promise.all([geoP, idxP]);
+  const tb=[-156.72,20.55,-155.95,21.06];
+  map.addSource('sat',{type:'raster',tiles:['pack://sat/{z}/{x}/{y}'],tileSize:256,minzoom:8,maxzoom:15,bounds:tb});
+  map.addSource('dem',{type:'raster-dem',tiles:['pack://dem/{z}/{x}/{y}'],tileSize:256,minzoom:8,maxzoom:14,encoding:'terrarium',bounds:tb});
+  map.addSource('demh',{type:'raster-dem',tiles:['pack://dem/{z}/{x}/{y}'],tileSize:256,minzoom:8,maxzoom:14,encoding:'terrarium',bounds:tb});
+  ['ocean','halo','islands','snorkel'].forEach(k=>map.addSource(k,{type:'geojson',data:geo[k]}));
+  map.addLayer({id:'sat',type:'raster',source:'sat',paint:{'raster-fade-duration':250,'raster-saturation':0.12,'raster-contrast':0.06}});
+  map.addLayer({id:'hill',type:'hillshade',source:'demh',paint:{'hillshade-exaggeration':0.22,'hillshade-shadow-color':'#0B1A12','hillshade-highlight-color':'#FFFFFF','hillshade-accent-color':'#0B1A12','hillshade-illumination-direction':315}});
+  const fade=['interpolate',['linear'],['zoom'],15.5,1,17,0];
+  try{ if(map.setSky) map.setSky({'sky-color':'#7FB8DE','horizon-color':'#D8ECF6','fog-color':'#D8ECF6','sky-horizon-blend':0.5,'horizon-fog-blend':0.6,'fog-ground-blend':0.6}); }catch(e){}
+  map.addLayer({id:'ocean',type:'fill',source:'ocean',paint:{'fill-color':css('--ocean'),'fill-antialias':true,'fill-opacity':fade}});
+  map.addLayer({id:'halo',type:'fill',source:'halo',paint:{'fill-color':css('--shelf'),'fill-opacity':fade}});
+  map.addLayer({id:'islands',type:'fill',source:'islands',paint:{'fill-color':css('--isle')}});
+  map.addLayer({id:'sn-glow',type:'line',source:'snorkel',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ffffff','line-width':['interpolate',['linear'],['zoom'],8,7,13,16],'line-opacity':.85,'line-opacity-transition':{duration:300}}});
+  map.addLayer({id:'sn',type:'line',source:'snorkel',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#9aa7ae','line-width':['interpolate',['linear'],['zoom'],8,4,13,10],'line-opacity-transition':{duration:300},'line-color-transition':{duration:400}}});
+  map.addLayer({id:'sn-hit',type:'line',source:'snorkel',paint:{'line-color':'#000','line-opacity':0,'line-width':28}});
+  map.addSource('events',{type:'geojson',data:{type:'FeatureCollection',features:[]},cluster:true,clusterRadius:46,clusterMaxZoom:15});
+  map.addLayer({id:'ev-src',type:'circle',source:'events',paint:{'circle-radius':1,'circle-opacity':0,'circle-stroke-opacity':0}});
+
+  map.on('click','sn-hit',e=>{ const r=e.features[0]?.properties?.region; if(r) select({type:'zone',id:r},true); });
+  map.on('mouseenter','sn-hit',()=>map.getCanvas().style.cursor='pointer');
+  map.on('mouseleave','sn-hit',()=>map.getCanvas().style.cursor='');
+  map.on('render',()=>{ if(map.isSourceLoaded('events')) drawEventMarkers(); });
+  map.on('zoom',labelZoom);
+
+  buildStaticMarkers(); S.loaded=true; renderAll();
+});
+
+/* static markers */
+const M={surf:{},tide:{},zone:{},labels:[],sky:null};
+const STAR={name:'Haleakalā summit',area:'Best dark sky on Maui · 10,023 ft',lng:-156.2502,lat:20.7146};
+const boardSvg = (c='#1E6FD9') => `<svg width="18" height="44" viewBox="0 0 18 44" aria-hidden="true" style="transform:rotate(-24deg)"><path d="M9 1C4 8 2 18 2 26c0 9 3 16 7 17 4-1 7-8 7-17 0-8-2-18-7-25z" fill="${c}" stroke="#fff" stroke-width="1.6"/><path d="M9 4v37" stroke="#fff" stroke-opacity=".7" stroke-width="1"/><path d="M7 38l2 4 2-4" fill="#fff" opacity=".9"/></svg>`;
+function mk(el,lng,lat,anchor='center'){ const lbl=el.getAttribute('aria-label'); const m=new maplibregl.Marker({element:el,anchor}).setLngLat([lng,lat]).addTo(map); if(lbl) el.setAttribute('aria-label',lbl); else el.setAttribute('aria-hidden','true'); return m; }
+function buildStaticMarkers(){
+  LABELS.forEach(([t,lng,lat,k])=>{ const el=document.createElement('div'); el.className='plabel '+k; el.textContent=t; M.labels.push({el,k,m:mk(el,lng,lat)}); });
+  SURF.forEach(s=>{
+    const el=document.createElement('button'); el.className='mk'; el.setAttribute('aria-label',s.name+' surf');
+    el.innerHTML=`<div class="board">${boardSvg()}<span class="tag"></span></div>`;
+    el.addEventListener('click',ev=>{ev.stopPropagation(); select({type:'surf',id:s.id},true);});
+    M.surf[s.id]={el,m:mk(el,s.lng,s.lat,s.anchor||'bottom')};
+  });
+  TIDES.forEach(t=>{
+    const el=document.createElement('button'); el.className='mk'; el.setAttribute('aria-label',t.name+' tides');
+    el.innerHTML=`<div class="tidemk"><span class="c">${t.icon==='spout' ? '<svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 12V5.5M7 5.5C5.6 3 3.6 2.6 2.2 3.6M7 5.5C8.4 3 10.4 2.6 11.8 3.6M7 5.5V1" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M2 12.5h10" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>' : '<svg width="13" height="13" viewBox="0 0 14 14" aria-hidden="true"><path d="M1 9c2-2 4-2 6 0s4 2 6 0" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><path class="arr" d="M7 1v5M4.5 3.5L7 1l2.5 2.5" stroke="#fff" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</span><span class="tag"></span></div>`;
+    el.addEventListener('click',ev=>{ev.stopPropagation(); select({type:'tide',id:t.id},true);});
+    M.tide[t.id]={el,m:mk(el,t.lng,t.lat,'top')};
+  });
+  Object.entries(ZONES).forEach(([id,z])=>{
+    const el=document.createElement('button'); el.className='mk'; el.setAttribute('aria-label',z.name+' snorkel zone');
+    el.innerHTML=`<span class="zone">${z.short} ZONE <span class="r">–</span></span>`;
+    el.addEventListener('click',ev=>{ev.stopPropagation(); select({type:'zone',id},true);});
+    M.zone[id]={el,m:mk(el,z.lng,z.lat,'right')};
+  });
+  { const el=document.createElement('button'); el.className='mk'; el.setAttribute('aria-label','Night sky and stargazing');
+    el.innerHTML='<div class="skymk"><span class="mn"></span><span class="tag">Stargazing</span></div>';
+    el.addEventListener('click',ev=>{ev.stopPropagation(); select({type:'sky'},true);});
+    M.sky={el,m:mk(el,STAR.lng,STAR.lat,'bottom')}; }
+  labelZoom();
+}
+function labelZoom(){ const z=map.getZoom(); M.labels.forEach(l=>{ l.el.style.opacity = (l.k==='town' || z>=9.6) ? 1 : 0; }); }
+
+/* event markers with clustering */
+const EVM={}; let evOn={};
+function eventItems(){ const ds=activeDay(); return (S.events?.items||[]).filter(e=>(e.days||[]).includes(ds) && isFinite(e.lat) && isFinite(e.lng)); }
+function updateEventSource(){
+  const src=map.getSource('events'); if(!src) return;
+  src.setData({type:'FeatureCollection',features:eventItems().map(e=>({type:'Feature',properties:{id:e.id},geometry:{type:'Point',coordinates:[+e.lng,+e.lat]}}))});
+}
+function drawEventMarkers(){
+  const next={};
+  if(S.layers.event){
+    for(const f of map.querySourceFeatures('events')){
+      const p=f.properties, c=f.geometry.coordinates, key=p.cluster?'c'+p.cluster_id:'e'+p.id;
+      if(next[key]) continue;
+      let m=EVM[key];
+      if(!m){
+        const el=document.createElement('button'); el.className='mk';
+        if(p.cluster){ el.innerHTML=`<span class="clus">${+p.point_count}</span>`; el.setAttribute('aria-label',p.point_count+' events here, zoom in');
+          el.addEventListener('click',ev=>{ev.stopPropagation(); zoomCluster(p.cluster_id,c);}); }
+        else { el.innerHTML='<span class="evmk"></span>'; const e=(S.events.items||[]).find(x=>x.id===p.id); el.setAttribute('aria-label',(e?.title||'Event'));
+          el.addEventListener('click',ev=>{ev.stopPropagation(); select({type:'event',id:p.id},true);}); }
+        m=EVM[key]=mk(el,c[0],c[1]);
+      }
+      next[key]=m;
+    }
+  }
+  for(const k in evOn) if(!next[k]) evOn[k].remove();
+  for(const k in next) if(!evOn[k]) next[k].addTo(map);
+  evOn=next;
+}
+async function zoomCluster(id,c){
+  const src=map.getSource('events');
+  try{
+    const leaves=await src.getClusterLeaves(id,100,0);
+    const z=await src.getClusterExpansionZoom(id);
+    if(z>16.5){ select({type:'eventlist',ids:leaves.map(l=>l.properties.id)},false); map.flyTo({center:c,zoom:15,duration:900}); return; }
+    const b=new maplibregl.LngLatBounds(); leaves.forEach(l=>b.extend(l.geometry.coordinates));
+    map.fitBounds(b,{padding:paddedFit(90),maxZoom:Math.max(z,map.getZoom()+1),duration:1100,essential:true});
+    select({type:'eventlist',ids:leaves.map(l=>l.properties.id)},false);
+  }catch(e){ map.easeTo({center:c,zoom:map.getZoom()+2,duration:800}); }
+}
+function paddedFit(extra=60){ const p=fitPad(); return {top:p.top+extra/2,bottom:p.bottom+extra/2,left:p.left+extra/2,right:p.right+extra/2}; }
+
+/* ---------- render ---------- */
+function renderAll(){ if(!S.loaded) return; renderHeader(); renderMarkers(); updateEventSource(); drawEventMarkers(); renderPanel(); }
+function renderHeader(){
+  const t=dlab(todayStr()); $('dateLbl').textContent=t.dow+' '+t.md;
+  $('seg').dataset.v=S.view; $('vToday').setAttribute('aria-pressed',S.view==='today'); $('vWeekend').setAttribute('aria-pressed',S.view==='weekend');
+  const wd=weekendDays(); if(!S.day || !wd.includes(S.day)) S.day = wd.includes(todayStr()) ? todayStr() : wd[0];
+  const box=$('days'); box.classList.toggle('on',S.view==='weekend');
+  box.innerHTML=wd.map(d=>{const l=dlab(d); return `<button class="day" data-d="${d}" aria-pressed="${d===S.day}"><b>${l.dow}</b><small>${l.md}</small></button>`;}).join('');
+  box.querySelectorAll('.day').forEach(b=>b.onclick=()=>{ S.day=b.dataset.d; renderAll(); });
+}
+function renderMarkers(){
+  const ds=activeDay();
+  SURF.forEach(s=>{
+    const o=M.surf[s.id], r=surfFor(s,ds), tag=o.el.querySelector('.tag');
+    const col = !r ? '#8FA6B6' : r.status.k==='good' ? css('--surf') : r.status.k==='poor' ? css('--poor') : r.status.k==='fair' ? '#7A5CE0' : '#86B4E0';
+    o.el.querySelector('.board').firstElementChild.outerHTML=boardSvg(col);
+    tag.textContent = r ? r.range+' ft' : (ds===todayStr()?'—':'Check AM'); tag.classList.toggle('dim',!r);
+    o.el.classList.toggle('hide',!S.layers.surf); o.el.classList.toggle('sel',S.sel?.type==='surf'&&S.sel.id===s.id);
+  });
+  TIDES.forEach(t=>{
+    const o=M.tide[t.id], P=preds(t.station), tag=o.el.querySelector('.tag'), arr=o.el.querySelector('.arr');
+    if(P.length && ds===todayStr()){ const h0=heightAt(Date.now(),P), h1=heightAt(Date.now()+6e5,P);
+      if(arr && h0!=null&&h1!=null){ arr.style.transformOrigin='7px 4px'; arr.style.transform = h1>=h0?'':'rotate(180deg)'; } }
+    tag.textContent=t.short;
+    o.el.classList.toggle('hide',!S.layers.tide); o.el.classList.toggle('sel',S.sel?.type==='tide'&&S.sel.id===t.id);
+  });
+  if(M.sky){ const n=night(ds); M.sky.el.querySelector('.mn').innerHTML=moonSvg(n.phase,n.frac,13);
+    M.sky.el.classList.toggle('hide',!S.layers.sky); M.sky.el.classList.toggle('sel',S.sel?.type==='sky'); }
+  const live = S.snorkel && S.snorkel.date===ds;
+  const regions = S.snorkel?.regions||{};
+  Object.keys(ZONES).forEach(id=>{
+    const o=M.zone[id], r=regions[id], rr=o.el.querySelector('.r');
+    rr.textContent = live&&r ? (+r.rating).toFixed(1) : '–';
+    rr.style.background = live&&r ? rateColor(+r.rating) : '#8FA6B6';
+    o.el.classList.toggle('hide',!S.layers.snorkel);
+  });
+  if(map.getLayer('sn')){
+    const expr=['match',['get','region']]; Object.keys(ZONES).forEach(id=>{ const r=regions[id]; expr.push(id, live&&r?rateColor(+r.rating):'#9aa7ae'); }); expr.push('#9aa7ae');
+    map.setPaintProperty('sn','line-color',expr);
+    const op=S.layers.snorkel?(live?1:.55):0;
+    map.setPaintProperty('sn','line-opacity',op); map.setPaintProperty('sn-glow','line-opacity',S.layers.snorkel?.85:0);
+    map.setLayoutProperty('sn-hit','visibility',S.layers.snorkel?'visible':'none');
+  }
+}
+
+/* ---------- panel ---------- */
+function setTitle(t,back){ $('ptitle').textContent=t; $('back').hidden=!back; }
+function freshness(){
+  if(S.dbState==='nodb') return '<p class="note">Live conditions appear when you open this map signed in to Claude.</p>';
+  if(S.dbState==='slow') return '<p class="note">Still reaching the latest conditions. What you see may be out of date.</p>';
+  return '';
+}
+function renderPanel(){
+  const sel=S.sel, b=$('pbody');
+  if(!sel){ b.innerHTML=overview(); }
+  else if(sel.type==='surf') b.innerHTML=surfCard(SURF.find(s=>s.id===sel.id));
+  else if(sel.type==='tide') b.innerHTML=tideCard(TIDES.find(t=>t.id===sel.id));
+  else if(sel.type==='zone') b.innerHTML=zoneCard(sel.id);
+  else if(sel.type==='event') b.innerHTML=eventCard((S.events?.items||[]).find(e=>e.id===sel.id));
+  else if(sel.type==='eventlist') b.innerHTML=eventList(sel.ids);
+  else if(sel.type==='sky') b.innerHTML=skyCard();
+  b.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{ const [type,id]=el.dataset.go.split(':'); select({type,id},true); });
+  b.querySelectorAll('[data-sky]').forEach(el=>el.onclick=()=>{ S.skyDay = S.skyDay===el.dataset.sky ? null : el.dataset.sky; renderPanel(); });
+}
+function overview(){
+  const ds=activeDay(), L=dlab(ds), isToday=ds===todayStr();
+  setTitle(isToday ? 'Today · '+L.dow+' '+L.md : L.long+' · '+L.md, false);
+  let h=freshness();
+  // snorkel
+  const live=S.snorkel && S.snorkel.date===ds;
+  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:conic-gradient(var(--poor) 0 33%,var(--fair) 0 66%,var(--good) 0)"></span><h3>Snorkel</h3><small>${live?'The Snorkel Store':''}</small></div>`;
+  if(live){ h+=Object.entries(ZONES).map(([id,z])=>{ const r=S.snorkel.regions?.[id]; if(!r) return ''; const v=+r.rating;
+      return `<button class="row" data-go="zone:${id}"><span class="score" style="background:${rateColor(v)}">${v.toFixed(1)}</span><span class="nm">${esc(z.name)}<small>${esc(r.notes?.[0]||z.areas)}</small></span></button>`; }).join(''); }
+  else h+=`<p class="note">${S.snorkel? 'The report posts each morning. Check back '+(isToday?'tomorrow':L.dow+' morning')+'.' : 'Waiting for the first report.'}</p>`;
+  h+='</section>';
+  // surf
+  const warn=S.surf?.days?.[ds]?.warning;
+  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--surf)"></span><h3>Surf</h3><small>${S.surf?.days?.[ds]? (isToday?'NWS Honolulu':'Forecast'):''}</small></div>`;
+  if(warn) h+=`<div class="warn">${esc(warn)}</div>`;
+  h+=SURF.map(s=>{ const r=surfFor(s,ds);
+    return `<button class="row" data-go="surf:${s.id}"><span class="nm">${esc(s.name)}<small>${esc(SHORE_NAME[s.shore])}${tideShort(s.station,ds)?' · '+esc(tideShort(s.station,ds)):''}</small></span>${r?`<span class="num">${esc(r.range)}′</span><span class="pill p-${r.status.k}">${esc(r.status.t)}</span>`:`<span class="pill p-mute">${isToday?'No data':'Check that morning'}</span>`}</button>`; }).join('');
+  h+='</section>';
+  // tides
+  const P=preds('makena');
+  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--tide)"></span><h3>Tides</h3><small>NOAA</small></div>`;
+  if(P.length){ const ws=lowWindows(ds,P);
+    h+= ws.length ? ws.map(w=>`<div class="row" style="cursor:default"><span class="nm">South Maui low tide<small>Low ${clock(w.low.t)} · ${w.low.v.toFixed(1)} ft</small></span><span class="num">${clock(w.a).replace(' AM','a').replace(' PM','p')}–${clock(w.b).replace(' AM','a').replace(' PM','p')}</span></div>`).join('') : '<p class="note">No daytime low tide.</p>';
+    h+=TIDES.map(t=>`<button class="row" data-go="tide:${t.id}"><span class="nm">${esc(t.name)}<small>${esc(t.area)}</small></span><span class="muted">›</span></button>`).join('');
+  } else h+='<p class="note">Tide predictions are loading.</p>';
+  h+='</section>';
+  // night sky
+  const n=night(ds), sc=c=>clock(c).replace(' AM','a').replace(' PM','p');
+  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:#3E4AA8"></span><h3>Night sky</h3><small>${isToday?'Tonight':L.dow+' night'}</small></div>
+    <button class="row" data-go="sky:x"><span>${moonSvg(n.phase,n.frac,14)}</span><span class="nm">${n.name}<small>${Math.round(n.frac*100)}% lit · ${n.rise?'rises '+sc(n.rise):'no moonrise'} · ${n.set?'sets '+sc(n.set):'no moonset'}</small></span><span class="num" style="font-size:12px">${n.wins.length?sc(n.wins[0][0])+'–'+sc(n.wins[0][1]):'Bright moon'}</span></button></section>`;
+  // events
+  const ev=eventItems().sort((a,b)=>(a.sort||0)-(b.sort||0));
+  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--event)"></span><h3>Events</h3><small>${ev.length? ev.length+' on '+L.dow:''}</small></div>`;
+  h+= ev.length ? ev.map(evRow).join('') : `<p class="note">${S.events?'Nothing on the list for '+L.long+' yet.':'Events are loading.'}</p>`;
+  h+='</section>';
+  h+=`<p class="foot">Snorkel ratings: The Snorkel Store daily report. Surf: NWS Honolulu surf forecast and Open-Meteo swell model. Tides: NOAA predictions. Imagery: Esri World Imagery. Terrain: AWS Terrain Tiles.</p>`;
+  return h;
+}
+const evRow = e => `<button class="row" data-go="event:${esc(e.id)}"><span class="nm">${esc(e.title)}<small>${esc(e.place)}${e.town?' · '+esc(e.town):''}</small></span><span class="ev-t">${esc(e.time||'')}</span></button>`;
+function surfCard(s){
+  setTitle(s.name,true); const ds=activeDay(), r=surfFor(s,ds), L=dlab(ds);
+  let h=`<p class="note" style="margin:12px 0 0">${esc(s.area)} · ${esc(SHORE_NAME[s.shore])}</p>`;
+  if(!r){ h+=`<div class="big"><span class="v muted">—</span><span class="u">${ds===todayStr()?'No forecast loaded':'The forecast for '+L.long+' isn’t out yet. Check that morning.'}</span></div>`; }
+  else {
+    h+=`<div class="big"><span class="v">${esc(r.range)}′</span><span class="u">${r.slot==='pm'?'this afternoon':ds===todayStr()?'this morning':L.long+' morning'}</span></div>`;
+    h+=`<p style="margin:6px 0 0"><span class="pill p-${r.status.k}">${esc(r.status.t)}</span> <span class="muted" style="font-size:12px">Fun range here: ${s.range[0]}–${s.range[1]} ft</span></p>`;
+    const w=S.surf.days[ds].warning; if(w && s.shore==='north') h+=`<div class="warn">${esc(w)}</div>`;
+    h+=`<dl class="kv"><dt>Morning</dt><dd class="num">${esc(r.am||'—')} ft</dd><dt>Afternoon</dt><dd class="num">${esc(r.pm||'—')} ft</dd>`;
+    if(r.swell) h+=`<dt>Swell</dt><dd>${esc(r.swell)}</dd>`;
+    h+='</dl>';
+  }
+  const TP=preds(s.station);
+  if(TP.length){ const s0=dayStart(ds), ex=TP.filter(p=>p.t>=s0&&p.t<s0+864e5);
+    h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--tide)"></span><h3>Tide at this break</h3><small>NOAA ${esc(S.tides.stations[s.station].name)}</small></div>`+tideChart(s0,TP,[],ds===todayStr())+`<dl class="kv">`+ex.map(p=>`<dt>${p.type==='L'?'Low':'High'}</dt><dd><span class="num">${clock(p.t)}</span> · ${p.v.toFixed(1)} ft</dd>`).join('')+`</dl></section>`; }
+  const nd=Object.keys(S.surf?.days||{}).filter(d=>d>ds).slice(0,2);
+  if(nd.length) h+=`<section class="sec"><div class="sech"><h3>Coming up</h3></div>`+nd.map(d=>{const x=surfFor(s,d); return `<div class="row" style="cursor:default"><span class="nm">${dlab(d).long}</span>${x?`<span class="num">${esc(x.range)}′</span><span class="pill p-${x.status.k}">${esc(x.status.t)}</span>`:'<span class="muted">—</span>'}</div>`;}).join('')+'</section>';
+  const out=S.surf?.outlook?.[s.shore]; if(out) h+=`<section class="sec"><div class="sech"><h3>Outlook</h3></div><p class="note">${esc(out)}</p></section>`;
+  h+=`<section class="sec"><div class="sech"><h3>Spot notes</h3></div><p class="note">${esc(s.note)}</p></section>`;
+  if(S.surf?.issued) h+=`<p class="foot">NWS Honolulu surf forecast, issued ${esc(S.surf.issued)}. Shore-wide heights; individual breaks vary.</p>`;
+  return h;
+}
+function tideCard(t){
+  setTitle(t.name,true); const ds=activeDay(), P=preds(t.station), L=dlab(ds);
+  let h=`<p class="note" style="margin:12px 0 0">${esc(t.area)}</p>`;
+  if(!P.length) return h+'<p class="note">Tide predictions are loading.</p>';
+  const s0=dayStart(ds), isToday=ds===todayStr();
+  if(isToday){ const now=Date.now(), h0=heightAt(now,P), h1=heightAt(now+6e5,P);
+    h+=`<div class="big"><span class="v">${h0!=null?Math.abs(h0)<0.05?'0.0':h0.toFixed(1):'—'}<span style="font-size:20px"> ft</span></span><span class="u">${h1>=h0?'Rising':'Falling'} now</span></div>`; }
+  const pref=t.pref||'L', ws=tideWindows(ds,P,pref), word=pref==='H'?'high':'low';
+  h+=tideChart(s0,P,ws,isToday);
+  const ex=P.filter(p=>p.t>=s0&&p.t<s0+864e5);
+  h+=`<dl class="kv">`+ex.map(p=>`<dt>${p.type==='L'?'Low':'High'}</dt><dd><span class="num">${clock(p.t)}</span> · ${p.v.toFixed(1)} ft</dd>`).join('')+`</dl>`;
+  h+=`<section class="sec"><div class="sech"><h3>${word==='high'?'High':'Low'}-tide window</h3></div>`+(ws.length?ws.map(w=>`<p class="note"><b class="num" style="color:var(--ink)">${clock(w.a)} – ${clock(w.b)}</b> around the ${clock(w.low.t)} ${word}.</p>`).join(''):'<p class="note">No daytime '+word+' tide '+(isToday?'today':'on '+L.long)+'.</p>')+`</section>`;
+  { const days=[...Array(5)].map((_,i)=>ymd(new Date(dayStart(ds)-HST+i*864e5)));
+    h+=`<section class="sec"><div class="sech"><h3>Next 5 days</h3><small>Best ${word}-tide window</small></div>`+days.map(d=>{
+      const s1=dayStart(d), ex=P.filter(p=>p.t>=s1&&p.t<s1+864e5), w=tideWindows(d,P,pref)[0], Ld=dlab(d);
+      if(!ex.length) return '';
+      return `<div class="tday"><div class="tdh"><b>${d===todayStr()?'Today':Ld.dow+' '+Ld.md}</b>${w?`<span class="pill p-good">${hm(w.a)}–${hm(w.b)}</span>`:`<span class="pill p-mute">No daytime ${word}</span>`}</div><div class="tx">`+ex.map(p=>`<span class="tchip ${p.type==='H'?'hi':'lo'}"><b>${p.type==='H'?'High':'Low'}</b> ${hm(p.t)} · ${(Math.abs(p.v)<0.05?0:p.v).toFixed(1)}′</span>`).join('')+`</div></div>`;
+    }).join('')+`</section>`; }
+  h+=`<section class="sec"><div class="sech"><h3>Spot notes</h3></div><p class="note">${esc(t.note)}</p></section>`;
+  h+=`<p class="foot">NOAA tide predictions, ${esc(S.tides.stations[t.station].name)} (station ${esc(S.tides.stations[t.station].id)}). Heights above mean lower low water.</p>`;
+  return h;
+}
+function tideChart(s0,P,ws,isToday){
+  const W=320,H=120,pl=6,pr=6,pt=14,pb=20, vals=[]; for(let m=0;m<=1440;m+=15){ const v=heightAt(s0+m*6e4,P); if(v!=null) vals.push([m,v]); }
+  if(vals.length<4) return '';
+  const lo=Math.min(-0.4,...vals.map(v=>v[1])), hi=Math.max(...vals.map(v=>v[1]))+0.3;
+  const X=m=>pl+m/1440*(W-pl-pr), Y=v=>pt+(hi-v)/(hi-lo)*(H-pt-pb);
+  const line=vals.map(([m,v],i)=>(i?'L':'M')+X(m).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+  const tide=css('--tide');
+  let g=`<svg class="tchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tide curve for the day">`;
+  ws.forEach(w=>{ const a=(w.a-s0)/6e4, b=(w.b-s0)/6e4; g+=`<rect x="${X(a)}" y="${pt}" width="${X(b)-X(a)}" height="${H-pt-pb}" fill="${tide}" opacity=".18" rx="4"/>`; });
+  [6,12,18].forEach(hh=>{ g+=`<line x1="${X(hh*60)}" x2="${X(hh*60)}" y1="${pt}" y2="${H-pb}" stroke="currentColor" opacity=".12"/><text x="${X(hh*60)}" y="${H-5}" text-anchor="middle">${hh===12?'Noon':hh>12?(hh-12)+' PM':hh+' AM'}</text>`; });
+  g+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="currentColor" opacity=".18" stroke-dasharray="3 3"/>`;
+  g+=`<path d="${line} L${X(1440)} ${H-pb} L${X(0)} ${H-pb} Z" fill="${tide}" opacity=".22"/><path d="${line}" fill="none" stroke="${tide}" stroke-width="2.5"/>`;
+  P.filter(p=>p.t>=s0&&p.t<=s0+864e5).forEach(p=>{ const m=(p.t-s0)/6e4; g+=`<circle cx="${X(m)}" cy="${Y(p.v)}" r="3.5" fill="${tide}" stroke="#fff" stroke-width="1.5"/><text x="${Math.min(W-20,Math.max(20,X(m)))}" y="${p.type==='H'?Y(p.v)-6:Y(p.v)+14}" text-anchor="middle">${p.v.toFixed(1)}′</text>`; });
+  if(isToday){ const m=(Date.now()-s0)/6e4; if(m>0&&m<1440) g+=`<line x1="${X(m)}" x2="${X(m)}" y1="${pt-4}" y2="${H-pb}" stroke="${css('--poor')}" stroke-width="1.5"/><circle cx="${X(m)}" cy="${pt-4}" r="3" fill="${css('--poor')}"/>`; }
+  return g+'</svg>';
+}
+function zoneCard(id){
+  const z=ZONES[id]; setTitle(z.name+' snorkel',true); const ds=activeDay(), live=S.snorkel&&S.snorkel.date===ds, r=S.snorkel?.regions?.[id];
+  let h=`<p class="note" style="margin:12px 0 0">${esc(z.areas)}</p>`;
+  if(!live||!r) return h+`<p class="note" style="margin-top:14px">${S.snorkel? 'The Snorkel Store posts this zone’s rating each morning. '+(S.snorkel.date<ds?'Check back that morning.':''):'Waiting for the first report.'}</p>`;
+  const v=+r.rating;
+  h+=`<div class="big"><span class="v" style="color:${rateColor(v)}">${v.toFixed(1)}</span><span class="u">out of 10 · ${v>=7?'Go snorkel':v>=4?'Use caution':'Stay out of the water'}</span></div>`;
+  h+=`<ul class="bul">${(r.notes||[]).map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`;
+  const best=Object.entries(S.snorkel.regions).sort((a,b)=>b[1].rating-a[1].rating)[0];
+  if(best && best[0]!==id) h+=`<section class="sec"><div class="sech"><h3>Best zone today</h3></div><button class="row" data-go="zone:${best[0]}"><span class="score" style="background:${rateColor(+best[1].rating)}">${(+best[1].rating).toFixed(1)}</span><span class="nm">${esc(ZONES[best[0]].name)}</span><span class="muted">›</span></button></section>`;
+  h+=`<p class="foot">The Snorkel Store Maui Snorkel Report, ${esc(dlab(S.snorkel.date).long)} ${esc(dlab(S.snorkel.date).md)}. Always follow lifeguard and official ocean safety guidance.</p>`;
+  return h;
+}
+function eveningWin(ds,n){ const mid=dayStart(ds)+864e5; return n.wins.find(w=>w[0]<mid)||null; }
+function skyBar(ds,w){
+  const s0=dayStart(ds)+18*36e5, e0=dayStart(ds)+25*36e5, X=t=>Math.max(0,Math.min(100,(t-s0)/(e0-s0)*100));
+  return `<span class="skybar" aria-hidden="true">${w?`<i style="left:${X(w[0])}%;width:${Math.max(2,X(w[1])-X(w[0]))}%"></i>`:''}</span>`;
+}
+function skyCard(){
+  setTitle('Stargazing',true);
+  const days=[...Array(14)].map((_,i)=>ymd(new Date(hstNow().getTime()+i*864e5)));
+  const rows=days.map(ds=>{ const n=night(ds), w=eveningWin(ds,n); return {ds,n,w,hrs:w?(w[1]-w[0])/36e5:0}; });
+  const best=Math.max(...rows.map(r=>r.hrs));
+  let h=`<p class="note" style="margin:12px 0 4px">Evening dark-sky windows from Kīhei: full dark with the moon down. Bars run 6 PM to 1 AM, with tick marks at 9 PM and midnight. Tap a night for the full timeline.</p>
+`;
+  h+=rows.map(({ds,n,w,hrs})=>{
+    const L=dlab(ds), open=S.skyDay===ds, isBest=hrs>0&&hrs===best;
+    let r=`<button class="row skyrow" data-sky="${ds}" aria-expanded="${open}"><span>${moonSvg(n.phase,n.frac,10)}</span>
+      <span class="nm">${ds===todayStr()?'Tonight':L.dow+' '+L.md}${isBest?' <span class="pill p-good">Best</span>':''}<small>${w?`${hm(w[0])} – ${hm(w[1])}`:'Moon up after dark'}</small></span>
+      ${skyBar(ds,w)}<span class="num skyh">${w?hrs.toFixed(1)+'h':'—'}</span></button>`;
+    if(open){
+      const ev=[['Sunset',n.sunset],['Full dark',n.dusk],n.rise&&['Moonrise',n.rise],n.set&&['Moonset',n.set],['First light',n.dawn],['Sunrise',n.sunrise]].filter(Boolean).sort((a,b)=>a[1]-b[1]);
+      r+=`<div class="skydet"><div class="moonbig">${moonSvg(n.phase,n.frac,24)}<div><div style="font:800 18px var(--display)">${n.name}</div><div class="note">${Math.round(n.frac*100)}% illuminated</div></div></div>
+        <dl class="kv">`+ev.map(([k,t])=>`<dt>${k}</dt><dd class="num">${dlab(ymd(new Date(t-HST))).dow} ${clock(t)}</dd>`).join('')+`</dl></div>`;
+    }
+    return r;
+  }).join('');
+  h+=`<section class="sec"><div class="sech"><h3>Where to look up</h3></div><p class="note">Haleakalā summit has the darkest sky on the island; bring warm layers, it is often near freezing after dark. From the beach, the south side past Mākena is the darkest close to home.</p></section>`;
+  h+=`<p class="foot">Sun and moon times are calculated for Kīhei. Full dark means the sun is 18° below the horizon. Windows shorter than 30 minutes are left out.</p>`;
+  return h;
+}
+function eventCard(e){
+  if(!e){ S.sel=null; return overview(); }
+  setTitle(e.title,true); const u=safeUrl(e.url);
+  let h=`<dl class="kv" style="padding-top:16px"><dt>When</dt><dd>${esc((e.days||[]).map(d=>dlab(d).dow).join(' & '))}${e.time?' · '+esc(e.time):''}</dd><dt>Where</dt><dd>${esc(e.place)}${e.town?', '+esc(e.town):''}</dd></dl>`;
+  if(e.desc) h+=`<p class="note">${esc(e.desc)}</p>`;
+  if(e.caveat) h+=`<p class="note muted">${esc(e.caveat)}</p>`;
+  if(u) h+=`<p><a class="lnk" href="${esc(u)}" target="_blank" rel="noopener">Event listing ↗</a></p>`;
+  return h;
+}
+function eventList(ids){
+  const items=(S.events?.items||[]).filter(e=>ids.includes(e.id));
+  setTitle(items.length+' events here',true);
+  return `<section class="sec">${items.map(evRow).join('')}</section>`;
+}
+
+/* ---------- selection ---------- */
+function coordsOf(sel){
+  if(sel.type==='surf'){ const s=SURF.find(x=>x.id===sel.id); return [s.lng,s.lat]; }
+  if(sel.type==='tide'){ const t=TIDES.find(x=>x.id===sel.id); return [t.lng,t.lat]; }
+  if(sel.type==='zone'){ const z=ZONES[sel.id]; return [z.lng,z.lat]; }
+  if(sel.type==='sky') return [STAR.lng,STAR.lat];
+  if(sel.type==='event'){ const e=(S.events?.items||[]).find(x=>x.id===sel.id); return e?[+e.lng,+e.lat]:null; }
+}
+function select(sel,fly){
+  S.sel=sel; renderMarkers(); renderPanel(); openSheet(true);
+  $('pbody').scrollTop=0;
+  if(fly){ const c=coordsOf(sel); if(c) map.flyTo({center:c,zoom:Math.max(map.getZoom(),sel.type==='zone'?11.2:12.4),padding:fitPad(),duration:1300,curve:1.5,essential:true}); }
+}
+$('back').onclick=()=>{ S.sel=null; renderMarkers(); renderPanel(); map.fitBounds(BOUNDS,{padding:fitPad(),duration:1200,pitch:map.getPitch()}); };
+map.on('click',()=>{ if(S.sel){ S.sel=null; renderMarkers(); renderPanel(); } });
+
+/* sheet (phone) */
+function openSheet(on){ $('panel').classList.toggle('open',on); }
+$('grip').onclick=()=>openSheet(!$('panel').classList.contains('open'));
+
+/* controls */
+function setView(v){ S.view=v; S.sel=null; renderAll(); }
+$('vToday').onclick=()=>setView('today'); $('vWeekend').onclick=()=>setView('weekend');
+document.querySelectorAll('.lyr[data-l]').forEach(b=>b.onclick=()=>{ const l=b.dataset.l; S.layers[l]=!S.layers[l]; b.setAttribute('aria-pressed',S.layers[l]); renderMarkers(); drawEventMarkers(); toast((S.layers[l]?'Showing ':'Hiding ')+b.textContent.trim().toLowerCase()); });
+let terrainOn=false;
+$('b3d').onclick=()=>{ terrainOn=!terrainOn; $('b3d').setAttribute('aria-pressed',terrainOn);
+  if(terrainOn){ map.setTerrain({source:'dem',exaggeration:1}); map.easeTo({pitch:62,bearing:-18,zoom:Math.min(map.getZoom()+0.8,15),duration:1600}); }
+  else { map.easeTo({pitch:0,bearing:0,duration:1100}); setTimeout(()=>{ if(!terrainOn) map.setTerrain(null); },1150); } };
+$('bReset').onclick=()=>{
+  S.sel=null; renderMarkers(); renderPanel(); openSheet(false);
+  if(terrainOn){ terrainOn=false; $('b3d').setAttribute('aria-pressed',false); setTimeout(()=>{ if(!terrainOn) map.setTerrain(null); },1250); }
+  const cam=map.cameraForBounds(BOUNDS,{padding:fitPad()});
+  map.flyTo({center:cam.center,zoom:cam.zoom,pitch:0,bearing:0,duration:1200,essential:true});
+};
+let tt; function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>el.classList.remove('on'),1300); }
+addEventListener('resize',()=>{ if(!S.sel) map.fitBounds(BOUNDS,{padding:fitPad(),duration:0}); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ if(!map.getLayer('ocean')) return; map.setPaintProperty('bg','background-color',css('--ocean')); map.setPaintProperty('ocean','fill-color',css('--ocean')); map.setPaintProperty('halo','fill-color',css('--shelf')); map.setPaintProperty('islands','fill-color',css('--isle')); });
+setInterval(()=>{ if(S.loaded) { renderMarkers(); if(!S.sel) renderPanel(); } }, 5*60e3);
+
+renderPanelPlaceholder();
+function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="padding-top:14px">Loading the map…</p>'; }
+
+/* ---------- conditions data (refreshed daily by a scheduled task) ---------- */
+(async () => {
+  const get = n => fetch('data/'+n+'.json?v='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);
+  const [sn,su,ti,ev] = await Promise.all(['snorkel','surf','tides','events'].map(get));
+  S.snorkel=sn; S.surf=su; S.tides=ti; S.events=ev; S.dbState='ok'; renderAll();
+})();
+})();
+</script>
+
+</body>
+</html>
