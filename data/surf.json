@@ -1,59 +1,35 @@
 {
- "issued": "8:09 AM HST Fri Nov 27",
- "source": "NWS Honolulu surf forecast (SRF) + Open-Meteo marine",
- "days": {
-  "2026-11-27": {
-   "north": {
-    "am": "20-30",
-    "pm": "20-25"
-   },
-   "west": {
-    "am": "6-8",
-    "pm": "5-7"
-   },
-   "south": {
-    "am": "1-3",
-    "pm": "1-3"
-   },
-   "east": {
-    "am": "5-7",
-    "pm": "5-7"
-   },
-   "swell": {
-    "north": "NNW 8.7 ft @ 10s (model, 7 AM)",
-    "south": "W 2.0 ft @ 7s (model, 7 AM)",
-    "west": "N 3.3 ft @ 9s (model, 7 AM)",
-    "east": "N 4.7 ft @ 9s (model, 7 AM)"
-   },
-   "warning": "High Surf Warning for north-facing shores"
+  "days": {
+    "2026-11-29": {
+      "east": {
+        "am": "6-8",
+        "pm": "6-8"
+      },
+      "north": {
+        "am": "6-8",
+        "pm": "6-8"
+      },
+      "south": {
+        "am": "2-4",
+        "pm": "2-4"
+      },
+      "swell": {
+        "east": "NNE 5.1 ft @ 8s (model, 7 AM)",
+        "north": "NNE 6.8 ft @ 8s (model, 7 AM)",
+        "south": "S 1.7 ft @ 12s (model, 7 AM)",
+        "west": "NNE 2.7 ft @ 9s (model, 7 AM)"
+      },
+      "warning": "High Surf Advisory for east-facing shores",
+      "west": {
+        "am": "2-4",
+        "pm": "2-4"
+      }
+    }
   },
-  "2026-11-28": {
-   "north": {
-    "am": "10-14",
-    "pm": "8-12"
-   },
-   "west": {
-    "am": "3-5",
-    "pm": "3-5"
-   },
-   "south": {
-    "am": "1-3",
-    "pm": "2-4"
-   },
-   "east": {
-    "am": "6-8",
-    "pm": "6-8"
-   },
-   "swell": {
-    "north": "NNE 6.4 ft @ 8s (model, 7 AM)",
-    "south": "S 1.4 ft @ 11s (model, 7 AM)",
-    "west": "NNE 3.3 ft @ 9s (model, 7 AM)",
-    "east": "NNE 5.5 ft @ 9s (model, 7 AM)"
-   }
-  }
- },
- "outlook": {
-  "north": "Big NNW swell fading through the weekend. A small-to-moderate NW swell arrives late Sunday, peaks Monday. A larger NW swell arrives Wednesday and peaks late next week.",
-  "south": "Tiny to small, with a possible small bump Saturday into Sunday."
- }
+  "issued": "3:52 PM HST Sat Nov 28",
+  "outlook": {
+    "north": "The north-northeast swell eases into Sunday. A small to moderate northwest swell arrives Sunday night and peaks Monday, then a larger long-period northwest swell builds Wednesday and peaks near advisory levels Thursday into Friday.",
+    "south": "A small long-period south swell bumped south shores up modestly Saturday. Small to flat background surf returns next week."
+  },
+  "source": "NWS Honolulu surf forecast (SRF) + Open-Meteo marine"
 }

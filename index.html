@@ -203,6 +203,13 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .wxchip .nm{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wxchip .num{font-size:12px}
 .rain{color:#2F7FD0;font-size:11px;font-weight:700;font-family:var(--body)}
+.sech.tog{cursor:pointer;user-select:none;margin:-4px -6px 4px;padding:4px 6px;border-radius:8px}
+.sech.tog:hover{background:var(--panel-2)}
+.sech .chev{width:14px;height:14px;flex:none;color:var(--ink-3);transition:transform .2s}
+.sec.collapsed{padding-bottom:10px}
+.sec.collapsed>.sech{margin-bottom:-4px}
+.sec.collapsed>.sech .chev{transform:rotate(-90deg)}
+.sec.collapsed>*:not(.sech){display:none}
 .toast{position:absolute;z-index:9;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-20px);opacity:0;background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:999px;font-weight:700;font-size:12px;transition:.3s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
@@ -339,7 +346,7 @@ function surfFor(spot, ds){
   else if(n[0]>spot.max || mid>spot.range[1]+ (spot.max-spot.range[1])) st={k:'poor',t:'Too big'};
   else if(mid>spot.range[1]) st={k:'fair',t:'Big, experienced only'};
   else st={k:'good',t: spot.expert?'Working · experts':'Good size'};
-  return {range:r, slot, am:sh.am, pm:sh.pm, swell:d.swell?.[spot.shore], status:st};
+  return {range:r, slot, am:sh.am, pm:sh.pm, swell:liveSwell(spot.shore,ds)||d.swell?.[spot.shore], status:st};
 }
 const rateClass = r => r>=7?'good':r>=4?'fair':'poor';
 const rateColor = r => getComputedStyle(document.documentElement).getPropertyValue('--'+rateClass(r)).trim();
@@ -405,10 +412,37 @@ const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude='+TOWNS.map(t=>t
 const WX_KEY='mdm-weather-v1';
 try{ const c=JSON.parse(localStorage.getItem(WX_KEY)||'null'); if(c && c.towns && Date.now()-c.at<6*36e5){ S.wx=c; S.wxState='cached'; } }catch(e){}
 let wxBusy=false;
-async function fetchWx(ms){
+async function fetchJSON(url,ms){
   const ac=new AbortController(), t=setTimeout(()=>ac.abort(),ms);
-  try{ const r=await fetch(WX_URL,{cache:'no-store',signal:ac.signal}); if(!r.ok) throw new Error('wx '+r.status); return await r.json(); }
+  try{ const r=await fetch(url,{cache:'no-store',signal:ac.signal}); if(!r.ok) throw new Error('http '+r.status); return await r.json(); }
   finally{ clearTimeout(t); }
+}
+const fetchWx = ms => fetchJSON(WX_URL,ms);
+
+/* live swell model (Open-Meteo marine), refreshed on every page load */
+const SWELL_PTS={south:[20.68,-156.47],west:[20.83,-156.72],north:[21.00,-156.42],east:[20.80,-155.95]};
+const SWELL_URL='https://marine-api.open-meteo.com/v1/marine?latitude='+Object.values(SWELL_PTS).map(p=>p[0]).join(',')+'&longitude='+Object.values(SWELL_PTS).map(p=>p[1]).join(',')
+  +'&current=swell_wave_height,swell_wave_period,swell_wave_direction&hourly=swell_wave_height,swell_wave_period,swell_wave_direction&timezone=Pacific%2FHonolulu&forecast_days=6&length_unit=imperial';
+async function loadSwell(){
+  try{
+    let j; try{ j=await fetchJSON(SWELL_URL,7000); }catch(e){ await new Promise(r=>setTimeout(r,1500)); j=await fetchJSON(SWELL_URL,12000); }
+    if(j && j.error) throw new Error(j.reason||'swell error');
+    if(!Array.isArray(j)) j=[j];
+    const shores={};
+    Object.keys(SWELL_PTS).forEach((k,i)=>{ const x=j[i]; if(!x) return; const c=x.current||{}, hr=x.hourly||{}, days={};
+      (hr.time||[]).forEach((t,n)=>{ if(t.slice(11,16)==='07:00') days[t.slice(0,10)]={h:hr.swell_wave_height[n],p:hr.swell_wave_period[n],d:hr.swell_wave_direction[n]}; });
+      if(c.swell_wave_height==null && !Object.keys(days).length) return;
+      shores[k]={now:{h:c.swell_wave_height,p:c.swell_wave_period,d:c.swell_wave_direction},days}; });
+    if(Object.keys(shores).length){ S.swell={at:Date.now(),shores}; }
+  }catch(e){ console.warn('Swell model failed to load',e); }
+  renderAll();
+}
+function swellPill(shore,ds){ const sh=S.swell?.shores?.[shore]; const o= ds===todayStr() ? sh?.now : sh?.days?.[ds]; return (o&&o.h!=null&&isFinite(o.h)) ? 'Swell '+(+o.h).toFixed(1)+' ft' : ''; }
+const swellTxt = o => (o && isFinite(o.h) && o.h!=null) ? compass(o.d)+' '+(+o.h).toFixed(1)+' ft @ '+Math.round(o.p)+'s' : null;
+function liveSwell(shore,ds){
+  const sh=S.swell?.shores?.[shore]; if(!sh) return null;
+  if(ds===todayStr()){ const t=swellTxt(sh.now); return t?t+' (model, now)':null; }
+  const t=swellTxt(sh.days[ds]); return t?t+' (model, 7 AM)':null;
 }
 async function loadWeather(){
   if(wxBusy) return; wxBusy=true;
@@ -681,6 +715,20 @@ function renderMarkers(){
 }
 
 /* ---------- panel ---------- */
+const COL_KEY='mdm-collapsed-v1';
+let COLLAPSED={}; try{ COLLAPSED=JSON.parse(localStorage.getItem(COL_KEY)||'{}')||{}; }catch(e){}
+const CHEV='<svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5L7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function makeCollapsible(root){
+  root.querySelectorAll(':scope > .sec').forEach(sec=>{
+    const hd=sec.querySelector(':scope > .sech'), h3=hd?.querySelector('h3'); if(!h3) return;
+    const key=h3.textContent.trim().toLowerCase();
+    hd.classList.add('tog'); hd.setAttribute('role','button'); hd.tabIndex=0; hd.insertAdjacentHTML('beforeend',CHEV);
+    const set=on=>{ sec.classList.toggle('collapsed',on); hd.setAttribute('aria-expanded',String(!on)); };
+    set(!!COLLAPSED[key]);
+    const flip=()=>{ COLLAPSED[key]=!COLLAPSED[key]; if(!COLLAPSED[key]) delete COLLAPSED[key]; set(!!COLLAPSED[key]); try{ localStorage.setItem(COL_KEY,JSON.stringify(COLLAPSED)); }catch(e){} };
+    hd.addEventListener('click',flip); hd.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); flip(); } });
+  });
+}
 function setTitle(t,back){ $('ptitle').textContent=t; $('back').hidden=!back; }
 function freshness(){
   if(S.dbState==='nodb') return '<p class="note">Live conditions appear when you open this map signed in to Claude.</p>';
@@ -689,7 +737,7 @@ function freshness(){
 }
 function renderPanel(){
   const sel=S.sel, b=$('pbody');
-  if(!sel){ b.innerHTML=overview(); }
+  if(!sel){ b.innerHTML=overview(); makeCollapsible(b); }
   else if(sel.type==='surf') b.innerHTML=surfCard(SURF.find(s=>s.id===sel.id));
   else if(sel.type==='tide') b.innerHTML=tideCard(TIDES.find(t=>t.id===sel.id));
   else if(sel.type==='zone') b.innerHTML=zoneCard(sel.id);
@@ -723,7 +771,7 @@ function overview(){
   h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--surf)"></span><h3>Surf</h3><small>${S.surf?.days?.[ds]? (isToday?'NWS Honolulu':'Forecast'):''}</small></div>`;
   if(warn) h+=`<div class="warn">${esc(warn)}</div>`;
   h+=SURF.map(s=>{ const r=surfFor(s,ds);
-    return `<button class="row" data-go="surf:${s.id}"><span class="nm">${esc(s.name)}<small>${esc(SHORE_NAME[s.shore])}${tideShort(s.station,ds)?' · '+esc(tideShort(s.station,ds)):''}</small></span>${r?`<span class="num">${esc(r.range)}′</span><span class="pill p-${r.status.k}">${esc(r.status.t)}</span>`:`<span class="pill p-mute">${isToday?'No data':'Check that morning'}</span>`}</button>`; }).join('');
+    return `<button class="row" data-go="surf:${s.id}"><span class="nm">${esc(s.name)}<small>${esc(SHORE_NAME[s.shore])}${tideShort(s.station,ds)?' · '+esc(tideShort(s.station,ds)):''}</small></span>${r?`<span class="num">${esc(r.range)}′</span><span class="pill p-${r.status.k}">${esc(r.status.t)}</span>`:`<span class="pill p-mute">${swellPill(s.shore,ds) || (isToday?'No data':'Check that morning')}</span>`}</button>`; }).join('');
   h+='</section>';
   // snorkel
   const live=S.snorkel && S.snorkel.date===ds;
@@ -744,7 +792,8 @@ const evRow = e => `<button class="row" data-go="event:${esc(e.id)}"><span class
 function surfCard(s){
   setTitle(s.name,true); const ds=activeDay(), r=surfFor(s,ds), L=dlab(ds);
   let h=`<p class="note" style="margin:12px 0 0">${esc(s.area)} · ${esc(SHORE_NAME[s.shore])}</p>`;
-  if(!r){ h+=`<div class="big"><span class="v muted">—</span><span class="u">${ds===todayStr()?'No forecast loaded':'The forecast for '+L.long+' isn’t out yet. Check that morning.'}</span></div>`; }
+  if(!r){ h+=`<div class="big"><span class="v muted">—</span><span class="u">${ds===todayStr()?'No forecast loaded':'The NWS forecast for '+L.long+' isn’t out yet.'}</span></div>`;
+    const ls=liveSwell(s.shore,ds); if(ls) h+=`<dl class="kv"><dt>Swell</dt><dd>${esc(ls)}</dd></dl>`; }
   else {
     h+=`<div class="big"><span class="v">${esc(r.range)}′</span><span class="u">${r.slot==='pm'?'this afternoon':ds===todayStr()?'this morning':L.long+' morning'}</span></div>`;
     h+=`<p style="margin:6px 0 0"><span class="pill p-${r.status.k}">${esc(r.status.t)}</span> <span class="muted" style="font-size:12px">Fun range here: ${s.range[0]}–${s.range[1]} ft</span></p>`;
@@ -897,7 +946,7 @@ addEventListener('resize',()=>{ if(!S.sel) map.fitBounds(BOUNDS,{padding:fitPad(
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ if(!map.getLayer('ocean')) return; map.setPaintProperty('bg','background-color',css('--ocean')); map.setPaintProperty('ocean','fill-color',css('--ocean')); map.setPaintProperty('halo','fill-color',css('--shelf')); map.setPaintProperty('islands','fill-color',css('--isle')); });
 setInterval(()=>{ if(S.loaded) { renderMarkers(); if(!S.sel) renderPanel(); } }, 5*60e3);
 
-loadWeather(); setInterval(loadWeather,15*60e3);
+loadWeather(); loadSwell(); setInterval(()=>{ loadWeather(); loadSwell(); },15*60e3);
 addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && S.wx && Date.now()-S.wx.at>10*60e3) loadWeather(); });
 renderPanelPlaceholder();
 function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="padding-top:14px">Loading the map…</p>'; }
