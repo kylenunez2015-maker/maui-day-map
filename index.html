@@ -938,6 +938,7 @@ function renderPanel(){
   else if(sel.type==='sky') b.innerHTML=skyCard();
   else if(sel.type==='town') b.innerHTML=townCard(sel.id);
   b.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{ const [type,id]=el.dataset.go.split(':'); select({type,id},true); });
+  b.querySelectorAll('[data-skytab]').forEach(el=>el.onclick=()=>{ S.skyTab=el.dataset.skytab; renderPanel(); });
   b.querySelectorAll('[data-evtab]').forEach(el=>el.onclick=()=>{ S.evTab=el.dataset.evtab; renderPanel(); });
   b.querySelectorAll('[data-wx-retry]').forEach(el=>el.onclick=()=>{ S.wxState='loading'; renderPanel(); loadWeather(); });
   b.querySelectorAll('[data-sky]').forEach(el=>el.onclick=()=>{ S.skyDay = S.skyDay===el.dataset.sky ? null : el.dataset.sky; renderPanel(); });
@@ -1062,20 +1063,20 @@ function zoneCard(id){
 }
 function skyExtras(){
   const ds=todayStr(), st=mwStatus(ds);
-  let h=`<section class="sec"><div class="sech"><h3>Milky Way</h3><small>${st.on?'In season':'Off season'}</small></div>`;
+  const tab=S.skyTab||'mw';
+  let mw=`<p class="wxsub" style="margin:2px 0 6px">${st.on?'In season':'Off season'}</p>`;
   if(st.start){
-    h+=`<p class="note" style="margin:0 0 4px">${esc(mwNote(ds))}.</p>`;
-    h+=`<p class="note" style="margin:0">Season from Kīhei: <b>${dlab(st.start).md} – ${dlab(st.end).md}, ${st.start.slice(0,4)}</b>. That’s when the galactic core is at least 10° up during full dark. It starts as a pre-dawn view and moves into the evening by late summer. Look south, away from town lights.</p>`;
+    mw+=`<p class="note" style="margin:0 0 4px">${esc(mwNote(ds))}.</p>`;
+    mw+=`<p class="note" style="margin:0">Season from Kīhei: <b>${dlab(st.start).md} – ${dlab(st.end).md}, ${st.start.slice(0,4)}</b>. That’s when the galactic core is at least 10° up during full dark. It starts as a pre-dawn view and moves into the evening by late summer. Look south, away from town lights.</p>`;
   }
-  h+='</section>';
   const today=ds, act=METEORS.filter(m=>today>=m.start && today<=m.end).sort((a,b)=>b.zhr-a.zhr);
   const next=METEORS.filter(m=>m.peak>=today && m.zhr>=15 && !act.includes(m)).sort((a,b)=>a.peak<b.peak?-1:1).slice(0,2);
   const row=(m,lbl)=>{ const d=dayDiff(today,m.peak), when = d===0?'Peak tonight': d>0?`Peak ${dlab(m.peak).dow} ${dlab(m.peak).md} night${d<=14?` (in ${d} night${d===1?'':'s'})`:''}`:`Peaked ${dlab(m.peak).md}; active through ${dlab(m.end).md}`;
     return `<div class="tday"><div class="tdh"><b>☄️ ${esc(m.name)}</b><span class="pill ${m.zhr>=50?'p-good':m.zhr>=15?'p-fair':'p-mute'}">up to ${m.zhr}/hr</span></div><p class="note" style="margin:0">${when}${d>=0?` · moon ${moonAtPeak(m)}% lit`:''}. ${esc(m.tip)}${lbl?' '+lbl:''}</p></div>`; };
-  h+=`<section class="sec"><div class="sech"><h3>Meteor showers</h3><small>${act.length?act.length+' active now':'None active'}</small></div>`;
-  h+= act.map(m=>row(m)).join('') + (next.length?`<p class="wxsub" style="margin-top:8px">Coming up</p>`+next.map(m=>row(m)).join(''):'');
-  h+=`<p class="foot" style="padding-top:6px">Rates are the best case under a perfectly dark sky with the radiant overhead; expect fewer. Dates: American Meteor Society and International Meteor Organization.</p></section>`;
-  return h;
+  let mt=`<p class="wxsub" style="margin:2px 0 6px">${act.length?act.length+' active now':'None active now'}</p>`;
+  mt+= act.map(m=>row(m)).join('') + (next.length?`<p class="wxsub" style="margin-top:8px">Coming up</p>`+next.map(m=>row(m)).join(''):'');
+  mt+=`<p class="foot" style="padding-top:6px">Rates are the best case under a perfectly dark sky with the radiant overhead; expect fewer. Dates: American Meteor Society and International Meteor Organization.</p>`;
+  return `<section class="sec"><div class="evtabs" role="tablist" aria-label="Sky extras"><button role="tab" data-skytab="mw" aria-selected="${tab==='mw'}">🌌 Milky Way</button><button role="tab" data-skytab="meteors" aria-selected="${tab==='meteors'}">☄️ Meteor showers${act.length?` <span>${act.length}</span>`:''}</button></div>${tab==='mw'?mw:mt}</section>`;
 }
 function eveningWin(ds,n){ const mid=dayStart(ds)+864e5; return n.wins.find(w=>w[0]<mid)||null; }
 function skyBar(ds,w){
@@ -1087,8 +1088,7 @@ function skyCard(){
   const days=[...Array(14)].map((_,i)=>ymd(new Date(hstNow().getTime()+i*864e5)));
   const rows=days.map(ds=>{ const n=night(ds), w=eveningWin(ds,n); return {ds,n,w,hrs:w?(w[1]-w[0])/36e5:0}; });
   const best=Math.max(...rows.map(r=>r.hrs));
-  let h=skyExtras();
-  h+=`<p class="note" style="margin:12px 0 4px">Evening dark-sky windows from Kīhei: full dark with the moon down. Bars run 6 PM to 1 AM, with tick marks at 9 PM and midnight. Tap a night for the full timeline.</p>
+  let h=`<p class="note" style="margin:12px 0 4px">Evening dark-sky windows from Kīhei: full dark with the moon down. Bars run 6 PM to 1 AM, with tick marks at 9 PM and midnight. Tap a night for the full timeline.</p>
 `;
   h+=rows.map(({ds,n,w,hrs})=>{
     const L=dlab(ds), open=S.skyDay===ds, isBest=hrs>0&&hrs===best;
@@ -1103,6 +1103,7 @@ function skyCard(){
     return r;
   }).join('');
   h+=`<section class="sec"><div class="sech"><h3>Where to look up</h3></div><p class="note">Haleakalā summit has the darkest sky on the island; bring warm layers, it is often near freezing after dark. From the beach, the south side past Mākena is the darkest close to home.</p></section>`;
+  h+=skyExtras();
   h+=`<p class="foot">Sun and moon times are calculated for Kīhei. Full dark means the sun is 18° below the horizon. Windows shorter than 30 minutes are left out.</p>`;
   return h;
 }
