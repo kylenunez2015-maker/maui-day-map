@@ -1,0 +1,72 @@
+// Shared test setup: serves the repo, opens index.html in headless Chromium with a fixed clock,
+// and answers every outside request (map libraries, weather, swell, Snorkel Store, imagery) locally.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import { chromium } from 'playwright';
+
+const require = createRequire(import.meta.url);
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FIX = path.join(ROOT, 'tests', 'fixtures');
+const TYPES = { '.html':'text/html', '.json':'application/json', '.js':'application/javascript', '.webp':'image/webp', '.png':'image/png', '.jpg':'image/jpeg' };
+
+/** Sunday Nov 29 2026, 4:00 PM Hawaiʻi time. */
+export const DEFAULT_NOW = '2026-11-30T02:00:00Z';
+
+export function startServer(){
+  const server = http.createServer((req,res)=>{
+    const p = path.join(ROOT, decodeURIComponent(new URL(req.url,'http://x').pathname));
+    if(!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()){ res.writeHead(404); return res.end(); }
+    res.writeHead(200,{'content-type':TYPES[path.extname(p)]||'application/octet-stream'}); fs.createReadStream(p).pipe(res);
+  });
+  return new Promise(r=>server.listen(0,'127.0.0.1',()=>r({ server, url:`http://127.0.0.1:${server.address().port}/` })));
+}
+
+/** Fake Open-Meteo forecast for any list of points: town i gets 75+i °F now. */
+export function weatherFor(url){
+  const u=new URL(url), n=u.searchParams.get('latitude').split(',').length;
+  const days=[...Array(6)].map((_,i)=>new Date(Date.parse('2026-11-29T12:00:00Z')+i*864e5).toISOString().slice(0,10));
+  return [...Array(n)].map((_,i)=>({
+    current:{ temperature_2m:75+i, apparent_temperature:77+i, relative_humidity_2m:60, weather_code:2, wind_speed_10m:12, wind_direction_10m:45, is_day:1 },
+    daily:{ time:days, weather_code:[2,3,61,80,0,1], temperature_2m_max:days.map((_,k)=>82+k), temperature_2m_min:days.map((_,k)=>68+k), precipitation_probability_max:[10,20,60,40,0,5] } }));
+}
+/** Fake Open-Meteo marine response: south/west/north/east points with fixed swell. */
+export function marineFor(){
+  const mk=(h,p,d)=>{ const time=[], H=[], P=[], D=[];
+    for(let i=0;i<6*24;i++){ const t=new Date(Date.parse('2026-11-29T00:00:00Z')+i*36e5).toISOString().slice(0,13)+':00'; time.push(t); H.push(h); P.push(p); D.push(d); }
+    return { current:{swell_wave_height:h,swell_wave_period:p,swell_wave_direction:d}, hourly:{time,swell_wave_height:H,swell_wave_period:P,swell_wave_direction:D} }; };
+  return [mk(1.7,12,180), mk(2.2,13,200), mk(6.4,8,22.5), mk(5,9,90)];
+}
+
+/**
+ * Opens the page. Options: now (ISO time), weather/swell/snorkel: 'ok' | 'fail' (default 'ok'),
+ * viewport, storage (localStorage entries to seed before the page runs).
+ */
+export async function openPage(browser, base, opts={}){
+  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', viewport={width:1280,height:900}, storage } = opts;
+  const ctx = await browser.newContext({ viewport });
+  const page = await ctx.newPage();
+  page.errors=[]; page.on('pageerror',e=>page.errors.push(e.message));
+  page.requests={weather:0, swell:0, snorkel:0};
+  await page.clock.setFixedTime(new Date(now));
+  if(storage) await ctx.addInitScript(s=>{ for(const [k,v] of Object.entries(s)) localStorage.setItem(k,v); }, storage);
+  await ctx.route('**/cdn.jsdelivr.net/**', r=>r.fulfill({ contentType:'application/javascript',
+    path: r.request().url().includes('maplibre') ? require.resolve('maplibre-gl/dist/maplibre-gl.js') : require.resolve('suncalc/suncalc.js') }));
+  await ctx.route('**/fonts.googleapis.com/**', r=>r.fulfill({ contentType:'text/css', body:'' }));
+  await ctx.route('**/server.arcgisonline.com/**', r=>r.fulfill({ status:404, body:'' }));
+  await ctx.route('**/api.open-meteo.com/**', r=>{ page.requests.weather++; return weather==='ok' ? r.fulfill({contentType:'application/json', body:JSON.stringify(weatherFor(r.request().url()))}) : r.fulfill({status:500,body:'down'}); });
+  await ctx.route('**/marine-api.open-meteo.com/**', r=>{ page.requests.swell++; return swell==='ok' ? r.fulfill({contentType:'application/json', body:JSON.stringify(marineFor())}) : r.fulfill({status:500,body:'down'}); });
+  await ctx.route('**/thesnorkelstore.com/**', r=>{ page.requests.snorkel++; return snorkel==='ok'
+    ? r.fulfill({contentType:'application/json', body:JSON.stringify([{modified:'2026-11-30T08:00:00', content:{rendered:fs.readFileSync(path.join(FIX,'snorkel.html'),'utf8')}}])})
+    : r.fulfill({status:500,body:'down'}); });
+  await page.goto(base+'index.html?mdmtest');
+  await page.waitForFunction(()=>window.__mdm && document.querySelector('#pbody .sec'), null, { timeout:20000 });
+  return page;
+}
+
+/** Run a function inside the page with the exposed internals as its first argument. */
+export const inPage = (page, fn, arg) => page.evaluate(([src,a])=>{ const f=new Function('return '+src)(); return f(window.__mdm,a); }, [fn.toString(), arg]);
+
+export async function launch(){ return chromium.launch(); }

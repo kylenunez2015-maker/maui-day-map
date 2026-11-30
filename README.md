@@ -8,3 +8,20 @@ A satellite and 3D terrain map of Maui for planning family days: surf at our fav
 - `geo.json` — coastline traced from 10 m elevation data, reef halo, snorkel zones
 
 Sources: Open-Meteo weather, The Shops at Wailea events page, The Snorkel Store Maui Snorkel Report, NWS Honolulu surf forecast, Open-Meteo marine, NOAA tide predictions, Maui Now and other Maui event calendars. Imagery © Esri and its partners.
+
+## Tests
+
+`tests/` holds an automated suite (Node's built-in test runner plus Playwright):
+
+- **logic** — the page's own functions with a fixed clock: Hawaiʻi dates, tides, surf ratings, live swell, weather parsing, Snorkel Store parsing, permanent venue schedules, event de-duplication, Milky Way season and meteor showers.
+- **data** — checks `data/*.json` (written by the scheduled tasks) for missing fields, off-island coordinates, bad dates and stray email addresses.
+- **ui** — what you see and tap: brief order, Kīhei weather, retry after a failed load, collapsible sections, Look Ahead, restaurant tab, snorkel caching, town and cam cards, stargazing tabs, phone layout.
+
+Every outside service (weather, swell, Snorkel Store, imagery, map libraries) is answered locally, so the tests run offline and give the same result every time.
+
+```
+cd tests
+npm install
+npx playwright install chromium   # first time only
+npm test
+```

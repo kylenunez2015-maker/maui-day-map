@@ -1,0 +1,169 @@
+// Unit tests for the page's own logic, run inside the real page with a fixed clock.
+import { test, before, after, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer, launch, openPage, inPage } from './helpers.mjs';
+
+let srv, browser, page;
+before(async()=>{ srv=await startServer(); browser=await launch(); page=await openPage(browser, srv.url); });
+after(async()=>{ await browser?.close(); srv?.server.close(); });
+
+describe('dates in Hawaiʻi time', ()=>{
+  test('today is the Hawaiʻi date, not the UTC date', async()=>{
+    // 02:00 UTC on Nov 30 is still Nov 29 in Hawaiʻi
+    assert.equal(await inPage(page, m=>m.todayStr()), '2026-11-29');
+  });
+  test('Look Ahead covers the next 5 days, starting tomorrow', async()=>{
+    assert.deepEqual(await inPage(page, m=>m.aheadDays()), ['2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04']);
+  });
+  test('day labels', async()=>{
+    assert.deepEqual(await inPage(page, m=>m.dlab('2026-12-13')), {dow:'Sun', md:'Dec 13', long:'Sunday'});
+    assert.equal(await inPage(page, m=>m.dayDiff('2026-11-29','2026-12-13')), 14);
+  });
+});
+
+describe('tides', ()=>{
+  test('interpolated height passes through each prediction and stays between neighbors', async()=>{
+    const r = await inPage(page, m=>{
+      const P=[{t:0,v:0.2,type:'L'},{t:6*36e5,v:2.0,type:'H'},{t:12*36e5,v:0.4,type:'L'}];
+      return { atLow:m.heightAt(0,P), atHigh:m.heightAt(6*36e5,P), mid:m.heightAt(3*36e5,P), outside:m.heightAt(-1,P) };
+    });
+    assert.ok(Math.abs(r.atLow-0.2)<1e-9); assert.ok(Math.abs(r.atHigh-2.0)<1e-9);
+    assert.ok(Math.abs(r.mid-1.1)<1e-9, 'halfway between low and high is the average');
+    assert.equal(r.outside, null);
+  });
+  test('daytime low-tide windows are found around a midday low', async()=>{
+    const w = await inPage(page, m=>{
+      const s=m.dayStart('2026-12-01'), P=[{t:s-3*36e5,v:1.8,type:'H'},{t:s+12*36e5,v:0.0,type:'L'},{t:s+24*36e5,v:1.9,type:'H'}];
+      return m.tideWindows('2026-12-01',P,'L').map(x=>({a:(x.a-s)/36e5, b:(x.b-s)/36e5}));
+    });
+    assert.equal(w.length, 1); assert.ok(w[0].a<12 && w[0].b>12, 'window brackets the low'); assert.ok(w[0].b-w[0].a>=0.5);
+  });
+});
+
+describe('surf', ()=>{
+  test('parses NWS height ranges', async()=>{
+    assert.deepEqual(await inPage(page, m=>[m.rangeNums('2-4'), m.rangeNums('10 – 15'), m.rangeNums('flat')]), [[2,4],[10,15],null]);
+  });
+  test('rates The Cove by its own fun range and picks AM/PM', async()=>{
+    const r = await inPage(page, m=>{
+      const cove=m.SURF.find(s=>s.id==='cove'), keep=m.S.surf, out={};
+      const day=(am,pm)=>({days:{'2026-11-29':{south:{am,pm}}}});
+      m.S.surf=day('0-1','0-1');  out.small=m.surfFor(cove,'2026-11-29').status.t;
+      m.S.surf=day('1-3','2-3');  out.good=m.surfFor(cove,'2026-11-29').status.k; out.slot=m.surfFor(cove,'2026-11-29').slot;
+      m.S.surf=day('8-12','8-12'); out.big=m.surfFor(cove,'2026-11-29').status.k;
+      m.S.surf=keep; return out;
+    });
+    assert.equal(r.small,'Small'); assert.equal(r.good,'good'); assert.equal(r.slot,'pm', '4 PM uses the afternoon number'); assert.equal(r.big,'poor');
+  });
+  test('live swell model text, and the compass', async()=>{
+    const r = await inPage(page, m=>({ now:m.liveSwell('south','2026-11-29'), later:m.liveSwell('north','2026-12-01'), pill:m.swellPill('south','2026-12-02'), c:[m.compass(0),m.compass(22.5),m.compass(200),m.compass(359)] }));
+    assert.equal(r.now, 'S 1.7 ft @ 12s (model, now)');
+    assert.equal(r.later, 'NNE 6.4 ft @ 8s (model, 7 AM)');
+    assert.equal(r.pill, 'Swell 1.7 ft');
+    assert.deepEqual(r.c, ['N','NNE','SSW','N']);
+  });
+});
+
+describe('weather', ()=>{
+  test('loads every town, with Kīhei first in the brief', async()=>{
+    const r = await inPage(page, m=>({ towns:Object.keys(m.S.wx.towns).length, n:m.TOWNS.length, kihei:m.S.wx.towns['Kīhei'].now.t, days:m.S.wx.towns['Kīhei'].days.length, state:m.S.wxState }));
+    assert.equal(r.towns, r.n); assert.equal(r.kihei, 76, 'Kīhei is the 2nd town → 75+1'); assert.equal(r.days, 6); assert.equal(r.state,'ok');
+  });
+  test('weather codes map to icons and words', async()=>{
+    const r = await inPage(page, m=>[m.wxInfo(0,1),m.wxInfo(0,0),m.wxInfo(2),m.wxInfo(63),m.wxInfo(81),m.wxInfo(95),m.deg(78.6),m.deg(null)]);
+    assert.deepEqual(r, [['☀️','Clear'],['🌙','Clear'],['⛅','Partly cloudy'],['🌧️','Rain'],['🌦️','Showers'],['⛈️','Thunderstorms'],'79°','—']);
+  });
+});
+
+describe('Snorkel Store report parsing', ()=>{
+  test('reads the date, three ratings, sentence notes and the summary', async()=>{
+    const r = await inPage(page, m=>m.parseSnorkel(`
+      <p>Monday, November 30 2026</p><h3>THE SKINNY</h3><p>Summary one. Summary two.</p>
+      <p><strong>Northwest: 3.5</strong></p><p>First note. Second note! Third note?</p>
+      <p><strong>Ka’anapali: 7.0</strong></p><p>Only note.</p>
+      <p><strong>South Shore: 8.5</strong> Inline one. Inline two.</p>`));
+    assert.equal(r.date,'2026-11-30');
+    assert.deepEqual(r.regions.northwest, {rating:3.5, notes:['First note.','Second note!','Third note?']});
+    assert.deepEqual(r.regions.kaanapali, {rating:7, notes:['Only note.']});
+    assert.deepEqual(r.regions.south, {rating:8.5, notes:['Inline one.','Inline two.']});
+    assert.equal(r.skinny,'Summary one. Summary two.');
+  });
+  test('refuses a page without a date, a missing zone, or an out-of-range rating', async()=>{
+    const r = await inPage(page, m=>[
+      m.parseSnorkel('<p>Northwest: 3</p><p>a.</p><p>Kaanapali: 4</p><p>b.</p><p>South Shore: 5</p><p>c.</p>'),
+      m.parseSnorkel('<p>Monday, November 30 2026</p><p>Northwest: 3</p><p>a.</p><p>South Shore: 5</p><p>c.</p>'),
+      m.parseSnorkel('<p>Monday, November 30 2026</p><p>Northwest: 30</p><p>a.</p><p>Kaanapali: 4</p><p>b.</p><p>South Shore: 5</p><p>c.</p>') ]);
+    assert.deepEqual(r,[null,null,null]);
+  });
+});
+
+describe('permanent venue events', ()=>{
+  const forDay = ds => inPage(page, (m,d)=>m.recurringEvents().filter(e=>e.days[0]===d).map(e=>({id:e.id.replace(/-\d{4}-\d\d-\d\d$/,''), time:e.time, lines:e.lines})), ds);
+  test('Monday: Shops at Wailea, Kīhei and Honokōwai markets; no Saturday markets', async()=>{
+    const ids=(await forDay('2026-11-30')).map(e=>e.id).sort();
+    assert.deepEqual(ids, ['honokowai-market','kihei-market','shops-wailea']);
+  });
+  test('Shops at Wailea time spans the day’s activities', async()=>{
+    const tue=(await forDay('2026-12-01')).find(e=>e.id==='shops-wailea');
+    assert.equal(tue.time,'2:30 PM–7 PM', 'wood carving runs until 7 PM'); assert.equal(tue.lines.length,3);
+  });
+  test('Whalers Village Friday movie night is timed after sunset', async()=>{
+    const fri=(await forDay('2026-12-04')).find(e=>e.id==='whalers');
+    const movie=fri.lines.find(l=>/Movie night/.test(l));
+    assert.match(movie, /^about 6:\d\d PM/); assert.equal(fri.time,'10:30 AM onward');
+  });
+  test('QKC monthly events land on the right week', async()=>{
+    const dec = await openPage(browser, srv.url, {now:'2026-12-16T02:00:00Z'});      // Tue Dec 15: events run to ~Dec 29
+    const day = ds => inPage(dec, (m,d)=>m.recurringEvents().find(e=>e.id==='qkc-'+d)?.lines||null, ds);
+    const thirdFri=await day('2026-12-18'), fourthFri=await day('2026-12-25'), fourthSun=await day('2026-12-27');
+    await dec.context().close();
+    assert.ok(thirdFri.some(l=>/Bingo/.test(l)));     assert.ok(!fourthFri.some(l=>/Bingo/.test(l)), 'Bingo is third Friday only');
+    assert.ok(fourthSun.some(l=>/hula show/.test(l)));
+    assert.equal(await inPage(page, m=>m.recurringEvents().find(e=>e.id==='qkc-2026-11-29')||null), null, 'Nov 29 is a 5th Sunday: nothing at QKC');
+  });
+  test('Saturday has the Upcountry market and Swap Meet, single-activity events have no sub-list', async()=>{
+    const sat=await forDay('2026-12-05'), up=sat.find(e=>e.id==='upcountry-market');
+    assert.ok(sat.some(e=>e.id==='swap-meet')); assert.equal(up.time,'7–11 AM'); assert.deepEqual(up.lines,[]);
+  });
+});
+
+describe('events list', ()=>{
+  test('drops duplicates of built-in classes, keeps one-off events, and splits restaurants out', async()=>{
+    const r = await inPage(page, m=>{
+      const keep=m.S.events;
+      m.S.events={items:[
+        {id:'dup', title:'Ukulele lessons', place:'The Shops at Wailea', days:['2026-11-30'], lat:20.69, lng:-156.44},
+        {id:'art', title:'Art Night', place:'The Shops at Wailea', days:['2026-11-30'], lat:20.69, lng:-156.44},
+        {id:'mkt', title:'Upcountry Farmers Market', place:'Kulamalu', days:['2026-11-30'], lat:20.83, lng:-156.34},
+        {id:'mbc', title:'Live music', place:'Maui Brewing Co.', category:'restaurant', days:['2026-11-30'], lat:20.74, lng:-156.44} ]};
+      const ids=m.allEvents().filter(e=>!e.recurring).map(e=>e.id), rest=m.allEvents().filter(m.isRestaurant).map(e=>e.id);
+      m.S.events=keep; return {ids, rest};
+    });
+    assert.deepEqual(r.ids.sort(), ['art','mbc']); assert.deepEqual(r.rest, ['mbc']);
+  });
+});
+
+describe('night sky', ()=>{
+  test('galactic center altitude from Kīhei peaks near 40° on a June midnight', async()=>{
+    const a=await inPage(page, m=>m.altGC(Date.UTC(2027,5,15,10,0)));
+    assert.ok(a>38 && a<41, `got ${a}`);
+  });
+  test('Milky Way season: off tonight, next season Jan–Nov 2027', async()=>{
+    const r=await inPage(page, m=>({ st:m.mwStatus('2026-11-29'), tonight:m.coreWindow('2026-11-29'), s27:m.mwSeason(2027), may:!!m.coreWindow('2027-05-01',true) }));
+    assert.equal(r.st.on,false); assert.equal(r.tonight,null);
+    assert.match(r.s27.first, /^2027-0[12]-/); assert.match(r.s27.last, /^2027-1[01]-/); assert.equal(r.st.start, r.s27.first);
+    assert.ok(r.may, 'core is up in full dark on May 1');
+  });
+  test('meteor list is well formed and peaks are found', async()=>{
+    const r=await inPage(page, m=>({ bad:m.METEORS.filter(x=>!(x.start<=x.peak && x.peak<=x.end) || !(x.zhr>0)).map(x=>x.name),
+      gem:m.peakOn('2026-12-13')?.name, soon:m.meteorNote('2026-12-10'), tonight:m.meteorNote('2026-12-13'), quiet:m.meteorNote('2027-03-01') }));
+    assert.deepEqual(r.bad, []); assert.equal(r.gem,'Geminids');
+    assert.match(r.soon, /Geminids peak in 3 nights/); assert.match(r.tonight, /Geminids peak tonight/); assert.equal(r.quiet,'');
+  });
+  test('moon phase name for tonight', async()=>{
+    const n=await inPage(page, m=>m.night('2026-11-29'));
+    assert.equal(n.name,'Waning gibbous'); assert.ok(n.frac>0.5 && n.frac<0.8);
+  });
+});
+
+test('no script errors while loading', ()=>{ assert.deepEqual(page.errors, []); });

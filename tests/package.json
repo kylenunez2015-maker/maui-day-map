@@ -1,0 +1,14 @@
+{
+  "name": "maui-day-map-tests",
+  "private": true,
+  "type": "module",
+  "description": "Tests for the Maui Day Map page and its data files.",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 *.test.mjs"
+  },
+  "devDependencies": {
+    "maplibre-gl": "4.7.1",
+    "playwright": "1.63.0",
+    "suncalc": "1.9.0"
+  }
+}

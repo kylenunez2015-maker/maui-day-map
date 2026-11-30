@@ -805,8 +805,9 @@ function recurringEvents(){
       acts=acts.map(a=>sunsetAct(a,ds,v.lat,v.lng)).sort((x,y)=>x[0]-y[0]);
       const single = acts.length===1 && (v.title===acts[0][2] || v.title.endsWith(acts[0][2]));
       const hm12 = n => { const h=Math.floor(n/100), m=n%100; return ((h%12)||12)+(m?':'+String(m).padStart(2,'0'):'')+(h>=12?' PM':' AM'); };
-      const last=acts[acts.length-1];
-      const time = acts.length===1 ? acts[0][1] : last[1].includes('–') ? hm12(acts[0][0])+'–'+last[1].split('–')[1] : hm12(acts[0][0])+' onward';
+      const endOf = t => { const m=t.split('–')[1]?.trim().match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/); return m ? ((+m[1])%12+(m[3]==='PM'?12:0))*100+(+(m[2]||0)) : null; };
+      const ends = acts.map(a=>({a,e:endOf(a[1])})), latest = ends.reduce((x,y)=>(y.e??-1)>(x.e??-1)?y:x);
+      const time = acts.length===1 ? acts[0][1] : ends.every(x=>x.e!==null) ? hm12(acts[0][0])+'–'+latest.a[1].split('–')[1] : hm12(acts[0][0])+' onward';
       out.push({id:v.id+'-'+ds, title:v.title, days:[ds], sort:acts[0][0], time, place:v.name, town:v.town, lat:v.lat, lng:v.lng,
         desc:v.desc, lines: single ? [] : acts.map(a=>a[1]+' · '+a[2]+(a[3]?' ('+a[3]+')':'')), caveat:v.caveat||'', url:v.url, recurring:true});
     }
@@ -1192,6 +1193,11 @@ function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="
   S.surf=su; S.tides=ti; S.events=ev; S.dbState='ok'; renderAll();
   loadSnorkel();
 })();
+/* ---------- test hook: only with ?mdmtest in the URL (used by tests/, invisible otherwise) ---------- */
+if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF, TIDES, VENUES, METEORS, TOWNS, HOME,
+  todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, liveSwell, swellTxt, swellPill, compass,
+  parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
+  peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll };
 })();
 </script>
 

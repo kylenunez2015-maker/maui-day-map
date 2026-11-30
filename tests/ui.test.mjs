@@ -1,0 +1,121 @@
+// End-to-end checks of what you see and tap, in a headless browser with a fixed clock.
+import { test, before, after, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer, launch, openPage, inPage } from './helpers.mjs';
+
+let srv, browser;
+before(async()=>{ srv=await startServer(); browser=await launch(); });
+after(async()=>{ await browser?.close(); srv?.server.close(); });
+const headings = page => page.$$eval('#pbody > .sec .sech h3', els=>els.map(e=>e.textContent.trim()));
+const section = (page,name) => page.locator('#pbody > .sec',{has:page.locator('h3',{hasText:name})});
+
+describe('the brief', ()=>{
+  test('sections are in the agreed order', async()=>{
+    const page=await openPage(browser, srv.url);
+    assert.deepEqual(await headings(page), ['Community events','Tides','Surf','Snorkel','Weather','Night sky']);
+    await page.context().close();
+  });
+  test('Kīhei leads the weather, with a 5-day strip and other towns below', async()=>{
+    const page=await openPage(browser, srv.url); await page.waitForSelector('.wxhome');
+    assert.match(await page.locator('.wxhome').innerText(), /Kīhei\s*76°/);
+    assert.equal(await page.locator('.wx5 > div').count(), 5);
+    assert.equal(await page.locator('.wxchip').count(), 12, '13 towns minus Kīhei');
+    assert.match(await page.locator('button.plabel.town',{hasText:'Kīhei'}).innerText(), /76°/, 'temperature on the map label');
+    await page.context().close();
+  });
+  test('weather failure shows a retry button, and retry recovers', async()=>{
+    const page=await openPage(browser, srv.url, {weather:'fail'});
+    await page.waitForSelector('[data-wx-retry]', {timeout:8000});
+    assert.ok(page.requests.weather>=2, 'it retried once before giving up');
+    await page.route('**/api.open-meteo.com/**', async r=>{ const { weatherFor }=await import('./helpers.mjs'); r.fulfill({contentType:'application/json', body:JSON.stringify(weatherFor(r.request().url()))}); });
+    await page.click('[data-wx-retry]'); await page.waitForSelector('.wxhome');
+    await page.context().close();
+  });
+  test('collapsing a section sticks after a reload', async()=>{
+    const page=await openPage(browser, srv.url);
+    await section(page,'Surf').locator('.sech').click();
+    assert.equal(await section(page,'Surf').getAttribute('class'), 'sec collapsed');
+    await page.reload(); await page.waitForSelector('#pbody .sec');
+    assert.match(await section(page,'Surf').getAttribute('class'), /collapsed/);
+    assert.doesNotMatch(await section(page,'Tides').getAttribute('class'), /collapsed/);
+    await page.context().close();
+  });
+  test('Look Ahead shows five day buttons and switches the brief', async()=>{
+    const page=await openPage(browser, srv.url);
+    await page.click('#vAhead'); assert.equal(await page.locator('.day').count(), 5);
+    await page.locator('.day').nth(4).click();
+    assert.match(await page.locator('#ptitle').innerText(), /Friday · Dec 4/);
+    assert.match(await section(page,'Community events').innerText(), /Whalers Village activities/);
+    await page.context().close();
+  });
+  test('restaurant events sit under their own tab', async()=>{
+    const page=await openPage(browser, srv.url);
+    await inPage(page, m=>{ m.S.events={items:[
+      {id:'r1',title:'Trivia night',place:'Test Brewery',town:'Kīhei',category:'restaurant',days:['2026-11-29'],sort:1900,lat:20.74,lng:-156.44},
+      {id:'c1',title:'Craft fair',place:'Test Park',town:'Kīhei',days:['2026-11-29'],sort:900,lat:20.74,lng:-156.44}]}; m.renderAll(); });
+    const ev=section(page,'Community events');
+    assert.doesNotMatch(await ev.innerText(), /Trivia night/); assert.match(await ev.innerText(), /Craft fair/);
+    await page.click('[data-evtab=restaurants]');
+    assert.match(await ev.innerText(), /Trivia night/); assert.doesNotMatch(await ev.innerText(), /Craft fair/);
+    await page.context().close();
+  });
+});
+
+describe('Snorkel Store report', ()=>{
+  test('before the day’s report: “Updates daily at 8 AM” with a link to the store', async()=>{
+    const page=await openPage(browser, srv.url, {snorkel:'fail'});
+    const sn=section(page,'Snorkel');
+    assert.match(await sn.innerText(), /Updates daily at 8 AM at The Snorkel Store/);
+    assert.equal(await sn.locator('a',{hasText:'The Snorkel Store'}).getAttribute('href'), 'https://thesnorkelstore.com/maui-snorkeling-conditions-reports/');
+    await page.context().close();
+  });
+  test('fetches today’s report once, then reuses it on reload', async()=>{
+    const page=await openPage(browser, srv.url, {now:'2026-11-30T19:00:00Z'});   // Mon 9 AM
+    const sn=section(page,'Snorkel'); await page.waitForFunction(()=>/8\.5/.test(document.querySelector('#pbody').innerText));
+    assert.match(await sn.innerText(), /Test summary sentence one/);
+    assert.equal(page.requests.snorkel, 1);
+    await page.reload(); await page.waitForSelector('#pbody .sec'); await page.waitForTimeout(1500);
+    assert.equal(page.requests.snorkel, 1, 'no second fetch once today’s report is saved');
+    assert.match(await section(page,'Snorkel').innerText(), /8\.5/);
+    await page.context().close();
+  });
+});
+
+describe('cards', ()=>{
+  test('tapping a town opens its weather card with a 5-day forecast', async()=>{
+    const page=await openPage(browser, srv.url); await page.waitForSelector('.wxhome');
+    await page.locator('button.plabel.town',{hasText:'Kula'}).evaluate(e=>e.click());
+    assert.equal(await page.locator('#ptitle').innerText(), 'Kula');
+    assert.equal(await page.locator('.wxd').count(), 5);
+    await page.context().close();
+  });
+  test('The Cove has a cam that only loads when tapped', async()=>{
+    const page=await openPage(browser, srv.url);
+    await page.route('**/live5.brownrice.com/**', r=>r.fulfill({contentType:'text/html', body:'<p>cam</p>'}));
+    await page.locator('.row',{hasText:'The Cove'}).first().click();
+    assert.equal(await page.locator('.cam iframe').count(), 0);
+    await page.click('[data-camplay]');
+    assert.equal(await page.locator('.cam iframe').getAttribute('src'), 'https://live5.brownrice.com/embed/mauirealestate1');
+    await page.context().close();
+  });
+  test('Stargazing: Milky Way and meteor tabs at the bottom', async()=>{
+    const page=await openPage(browser, srv.url);
+    await page.locator('.row[data-go="sky:x"]').click();
+    const last=page.locator('#pbody > .sec').last();
+    assert.match(await last.innerText(), /Milky Way season begins Jan/);
+    await page.click('[data-skytab=meteors]');
+    assert.match(await page.locator('#pbody > .sec').last().innerText(), /Geminids[\s\S]*up to 150\/hr/);
+    await page.context().close();
+  });
+});
+
+describe('phone layout', ()=>{
+  test('no horizontal overflow and day buttons fit at 390px wide', async()=>{
+    const page=await openPage(browser, srv.url, {viewport:{width:390,height:844}});
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), true);
+    await page.click('#vAhead');
+    const fits=await page.$$eval('.day', b=>b.every(x=>x.scrollWidth<=x.clientWidth+1));
+    assert.ok(fits, 'a day button’s label is cut off');
+    await page.context().close();
+  });
+});
