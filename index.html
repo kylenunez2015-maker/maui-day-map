@@ -653,7 +653,7 @@ function summitSection(){
   const today=todayStr(), tmr=ymd(new Date(hstNow().getTime()+864e5));
   h+=[[today,'Tonight'],[tmr,dlab(tmr).long+' night']].map(([ds,lbl])=>{ const sn=summitNight(ds); if(!sn) return '';
     const [w,cls]=skyWord(sn);
-    return `<div class="row" style="cursor:default"><span class="nm">${lbl}<small>Low ${deg(sn.low)} (feels ${deg(sn.feelsLow)}) · wind to ${Math.round(sn.wind)} mph, gusts ${Math.round(sn.gust)}${sn.rain>=30?` · ${Math.round(sn.rain)}% chance of rain`:''}</small></span><span class="pill ${cls}">${w} · ${sn.cloud}%</span></div>`; }).join('');
+    return `<div class="row" style="cursor:default"><span class="nm">${lbl}<small>Low ${deg(sn.low)} (feels ${deg(sn.feelsLow)}) · wind to ${Math.round(sn.wind)} mph, gusts ${Math.round(sn.gust)}${sn.rain>=30?` · ${Math.round(sn.rain)}% chance of rain`:''}</small></span><span class="pill ${cls}">${w}${sn.fog>=0.3?'':' · '+sn.cloud+'%'}</span></div>`; }).join('');
   h+=`<p class="foot" style="padding-top:4px">Forecast for the summit’s elevation; cloud % counts mid and high cloud over the dark hours, since low cloud usually sits below the summit. It’s often below freezing with wind chill after dark, so bring layers. Summit is often above the clouds even when Kīhei is overcast.</p></section>`;
   return h;
 }
