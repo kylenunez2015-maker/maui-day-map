@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#7FBCDC">
 <title>Maui Day Map</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,600;1,700&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
@@ -58,10 +59,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .seg button{position:relative;z-index:1;padding:7px 14px;font-weight:700;font-size:13px;border-radius:9px;color:var(--ink-2);transition:color .25s}
 .seg button[aria-pressed="true"]{color:var(--ink)}
 .seg .thumb{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);background:var(--panel);border-radius:9px;box-shadow:0 1px 3px rgba(0,0,0,.15);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
-.seg[data-v="weekend"] .thumb{transform:translateX(100%)}
+.seg[data-v="ahead"] .thumb{transform:translateX(100%)}
 .days{display:flex;gap:6px;overflow:hidden;max-height:0;opacity:0;transition:max-height .35s ease,opacity .25s}
 .days.on{max-height:60px;opacity:1}
-.day{flex:1;padding:6px 10px;border-radius:10px;background:var(--chip);display:flex;flex-direction:column;align-items:center;line-height:1.15;transition:background .2s,color .2s}
+.day{flex:1;min-width:0;padding:6px 4px;border-radius:10px;background:var(--chip);display:flex;flex-direction:column;align-items:center;line-height:1.15;transition:background .2s,color .2s}
 .day b{font-size:13px}.day small{font-size:11px;color:var(--ink-3);font-weight:600}
 .day[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
 .day[aria-pressed="true"] small{color:inherit;opacity:.75}
@@ -216,7 +217,7 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
   <div class="seg" id="seg" data-v="today">
     <span class="thumb"></span>
     <button id="vToday" aria-pressed="true">Today</button>
-    <button id="vWeekend" aria-pressed="false">This weekend</button>
+    <button id="vAhead" aria-pressed="false">Look Ahead</button>
   </div>
   <div class="days" id="days"></div>
 </header>
@@ -291,11 +292,9 @@ const dayStart = ds => { const [y,m,d]=ds.split('-').map(Number); return Date.UT
 const DOW=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const dlab = ds => { const d=new Date(dayStart(ds)-HST); return {dow:DOW[d.getUTCDay()], md:MON[d.getUTCMonth()]+' '+d.getUTCDate(), long:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'][d.getUTCDay()]}; };
 const clock = ms => { const d=new Date(ms-HST); let h=d.getUTCHours(), m=d.getUTCMinutes(); const ap=h>=12?'PM':'AM'; h=h%12||12; return h+':'+String(m).padStart(2,'0')+' '+ap; };
-function weekendDays(){
-  const n=hstNow(), dow=n.getUTCDay();
-  const off = dow===0 ? -2 : dow===6 ? -1 : 5-dow;       // Sun→Fri before, Sat→yesterday, else upcoming Fri
-  const f=new Date(n.getTime()+off*864e5);
-  return [0,1,2].map(i=>ymd(new Date(f.getTime()+i*864e5)));
+function aheadDays(){                                      // the next 5 days, starting tomorrow
+  const n=hstNow();
+  return [1,2,3,4,5].map(i=>ymd(new Date(n.getTime()+i*864e5)));
 }
 const activeDay = () => S.view==='today' ? todayStr() : S.day;
 
@@ -403,17 +402,29 @@ const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude='+TOWNS.map(t=>t
   +'&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day'
   +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max'
   +'&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=Pacific%2FHonolulu&forecast_days=6';
+const WX_KEY='mdm-weather-v1';
+try{ const c=JSON.parse(localStorage.getItem(WX_KEY)||'null'); if(c && c.towns && Date.now()-c.at<6*36e5){ S.wx=c; S.wxState='cached'; } }catch(e){}
+let wxBusy=false;
+async function fetchWx(ms){
+  const ac=new AbortController(), t=setTimeout(()=>ac.abort(),ms);
+  try{ const r=await fetch(WX_URL,{cache:'no-store',signal:ac.signal}); if(!r.ok) throw new Error('wx '+r.status); return await r.json(); }
+  finally{ clearTimeout(t); }
+}
 async function loadWeather(){
+  if(wxBusy) return; wxBusy=true;
   try{
-    const r=await fetch(WX_URL,{cache:'no-store'}); if(!r.ok) throw new Error('wx '+r.status);
-    let j=await r.json(); if(!Array.isArray(j)) j=[j];
+    let j; try{ j=await fetchWx(7000); }catch(e){ await new Promise(r=>setTimeout(r,1500)); j=await fetchWx(12000); }
+    if(j && j.error) throw new Error(j.reason||'wx error');
+    if(!Array.isArray(j)) j=[j];
     const towns={};
     TOWNS.forEach((t,i)=>{ const x=j[i]; if(!x||!x.current||!x.daily) return; const c=x.current, d=x.daily;
       towns[t.name]={ now:{t:c.temperature_2m,feels:c.apparent_temperature,rh:c.relative_humidity_2m,code:c.weather_code,wind:c.wind_speed_10m,dir:c.wind_direction_10m,day:c.is_day},
         days:(d.time||[]).map((ds,k)=>({d:ds,code:d.weather_code?.[k],hi:d.temperature_2m_max?.[k],lo:d.temperature_2m_min?.[k],rain:d.precipitation_probability_max?.[k]})) }; });
     if(!Object.keys(towns).length) throw new Error('wx empty');
     S.wx={at:Date.now(),towns}; S.wxState='ok';
-  }catch(e){ if(!S.wx) S.wxState='failed'; }
+    try{ localStorage.setItem(WX_KEY,JSON.stringify(S.wx)); }catch(e){}
+  }catch(e){ console.warn('Weather failed to load',e); S.wxState = S.wx ? 'stale' : 'failed'; }
+  finally{ wxBusy=false; }
   renderAll();
 }
 function wxInfo(code,day=1){ const c=+code;
@@ -431,15 +442,13 @@ function wxInfo(code,day=1){ const c=+code;
 }
 const deg = v => (v==null||!isFinite(v)) ? '—' : Math.round(v)+'°';
 const compass = d => ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round((((+d)%360)+360)%360/22.5)%16];
-const WEB_URL = 'https://kylenunez2015-maker.github.io/maui-day-map/';
 function wxMissing(){
   if(S.wxState!=='failed') return 'Loading the weather…';
-  return location.hostname.endsWith('github.io') ? 'The weather couldn’t load. Check your connection and reload the page.'
-    : `Live weather can’t load inside Claude. <a class="lnk" href="${WEB_URL}" target="_blank" rel="noopener">Open the web version ↗</a>`;
+  return 'The weather didn’t load. <button class="lnk" data-wx-retry>Try again</button>';
 }
 function wxSection(ds){
   const isToday=ds===todayStr();
-  let h=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--fair)"></span><h3>Weather</h3><small>${S.wx?(isToday?'Now · tap a town':'High / low'):''}</small></div>`;
+  let h=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--fair)"></span><h3>Weather</h3><small>${S.wx?(isToday?(S.wxState==='ok'?'Now':'As of '+clock(S.wx.at))+' · tap a town':'High / low'):''}</small></div>`;
   if(!S.wx) return h+`<p class="note">${wxMissing()}</p></section>`;
   h+='<div class="wxgrid">'+TOWNS.map(t=>{ const w=S.wx.towns[t.name]; if(!w) return '';
     let ic,val,lab;
@@ -627,9 +636,9 @@ function paddedFit(extra=60){ const p=fitPad(); return {top:p.top+extra/2,bottom
 function renderAll(){ if(!S.loaded) return; renderHeader(); renderMarkers(); updateEventSource(); drawEventMarkers(); renderPanel(); }
 function renderHeader(){
   const t=dlab(todayStr()); $('dateLbl').textContent=t.dow+' '+t.md;
-  $('seg').dataset.v=S.view; $('vToday').setAttribute('aria-pressed',S.view==='today'); $('vWeekend').setAttribute('aria-pressed',S.view==='weekend');
-  const wd=weekendDays(); if(!S.day || !wd.includes(S.day)) S.day = wd.includes(todayStr()) ? todayStr() : wd[0];
-  const box=$('days'); box.classList.toggle('on',S.view==='weekend');
+  $('seg').dataset.v=S.view; $('vToday').setAttribute('aria-pressed',S.view==='today'); $('vAhead').setAttribute('aria-pressed',S.view==='ahead');
+  const wd=aheadDays(); if(!S.day || !wd.includes(S.day)) S.day = wd[0];
+  const box=$('days'); box.classList.toggle('on',S.view==='ahead');
   box.innerHTML=wd.map(d=>{const l=dlab(d); return `<button class="day" data-d="${d}" aria-pressed="${d===S.day}"><b>${l.dow}</b><small>${l.md}</small></button>`;}).join('');
   box.querySelectorAll('.day').forEach(b=>b.onclick=()=>{ S.day=b.dataset.d; renderAll(); });
 }
@@ -689,26 +698,17 @@ function renderPanel(){
   else if(sel.type==='sky') b.innerHTML=skyCard();
   else if(sel.type==='town') b.innerHTML=townCard(sel.id);
   b.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{ const [type,id]=el.dataset.go.split(':'); select({type,id},true); });
+  b.querySelectorAll('[data-wx-retry]').forEach(el=>el.onclick=()=>{ S.wxState='loading'; renderPanel(); loadWeather(); });
   b.querySelectorAll('[data-sky]').forEach(el=>el.onclick=()=>{ S.skyDay = S.skyDay===el.dataset.sky ? null : el.dataset.sky; renderPanel(); });
 }
 function overview(){
   const ds=activeDay(), L=dlab(ds), isToday=ds===todayStr();
   setTitle(isToday ? 'Today · '+L.dow+' '+L.md : L.long+' · '+L.md, false);
   let h=freshness();
-  h+=wxSection(ds);
-  // snorkel
-  const live=S.snorkel && S.snorkel.date===ds;
-  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:conic-gradient(var(--poor) 0 33%,var(--fair) 0 66%,var(--good) 0)"></span><h3>Snorkel</h3><small>${live?'The Snorkel Store':''}</small></div>`;
-  if(live){ h+=Object.entries(ZONES).map(([id,z])=>{ const r=S.snorkel.regions?.[id]; if(!r) return ''; const v=+r.rating;
-      return `<button class="row" data-go="zone:${id}"><span class="score" style="background:${rateColor(v)}">${v.toFixed(1)}</span><span class="nm">${esc(z.name)}<small>${esc(r.notes?.[0]||z.areas)}</small></span></button>`; }).join(''); }
-  else h+=`<p class="note">${S.snorkel? 'The report posts each morning. Check back '+(isToday?'tomorrow':L.dow+' morning')+'.' : 'Waiting for the first report.'}</p>`;
-  h+='</section>';
-  // surf
-  const warn=S.surf?.days?.[ds]?.warning;
-  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--surf)"></span><h3>Surf</h3><small>${S.surf?.days?.[ds]? (isToday?'NWS Honolulu':'Forecast'):''}</small></div>`;
-  if(warn) h+=`<div class="warn">${esc(warn)}</div>`;
-  h+=SURF.map(s=>{ const r=surfFor(s,ds);
-    return `<button class="row" data-go="surf:${s.id}"><span class="nm">${esc(s.name)}<small>${esc(SHORE_NAME[s.shore])}${tideShort(s.station,ds)?' · '+esc(tideShort(s.station,ds)):''}</small></span>${r?`<span class="num">${esc(r.range)}′</span><span class="pill p-${r.status.k}">${esc(r.status.t)}</span>`:`<span class="pill p-mute">${isToday?'No data':'Check that morning'}</span>`}</button>`; }).join('');
+  // events
+  const ev=eventItems().sort((a,b)=>(a.sort||0)-(b.sort||0));
+  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--event)"></span><h3>Community events</h3><small>${ev.length? ev.length+' on '+L.dow:''}</small></div>`;
+  h+= ev.length ? ev.map(evRow).join('') : `<p class="note">${S.events?'Nothing on the list for '+L.long+' yet.':'Events are loading.'}</p>`;
   h+='</section>';
   // tides
   const P=preds('makena');
@@ -718,15 +718,25 @@ function overview(){
     h+=TIDES.map(t=>`<button class="row" data-go="tide:${t.id}"><span class="nm">${esc(t.name)}<small>${esc(t.area)}</small></span><span class="muted">›</span></button>`).join('');
   } else h+='<p class="note">Tide predictions are loading.</p>';
   h+='</section>';
+  // surf
+  const warn=S.surf?.days?.[ds]?.warning;
+  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--surf)"></span><h3>Surf</h3><small>${S.surf?.days?.[ds]? (isToday?'NWS Honolulu':'Forecast'):''}</small></div>`;
+  if(warn) h+=`<div class="warn">${esc(warn)}</div>`;
+  h+=SURF.map(s=>{ const r=surfFor(s,ds);
+    return `<button class="row" data-go="surf:${s.id}"><span class="nm">${esc(s.name)}<small>${esc(SHORE_NAME[s.shore])}${tideShort(s.station,ds)?' · '+esc(tideShort(s.station,ds)):''}</small></span>${r?`<span class="num">${esc(r.range)}′</span><span class="pill p-${r.status.k}">${esc(r.status.t)}</span>`:`<span class="pill p-mute">${isToday?'No data':'Check that morning'}</span>`}</button>`; }).join('');
+  h+='</section>';
+  // snorkel
+  const live=S.snorkel && S.snorkel.date===ds;
+  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:conic-gradient(var(--poor) 0 33%,var(--fair) 0 66%,var(--good) 0)"></span><h3>Snorkel</h3><small>${live?'The Snorkel Store':''}</small></div>`;
+  if(live){ h+=Object.entries(ZONES).map(([id,z])=>{ const r=S.snorkel.regions?.[id]; if(!r) return ''; const v=+r.rating;
+      return `<button class="row" data-go="zone:${id}"><span class="score" style="background:${rateColor(v)}">${v.toFixed(1)}</span><span class="nm">${esc(z.name)}<small>${esc(r.notes?.[0]||z.areas)}</small></span></button>`; }).join(''); }
+  else h+=`<p class="note">${S.snorkel? 'The report posts each morning. Check back '+(isToday?'tomorrow':L.dow+' morning')+'.' : 'Waiting for the first report.'}</p>`;
+  h+='</section>';
+  h+=wxSection(ds);
   // night sky
   const n=night(ds), sc=c=>clock(c).replace(' AM','a').replace(' PM','p');
   h+=`<section class="sec"><div class="sech"><span class="dot" style="background:#3E4AA8"></span><h3>Night sky</h3><small>${isToday?'Tonight':L.dow+' night'}</small></div>
     <button class="row" data-go="sky:x"><span>${moonSvg(n.phase,n.frac,14)}</span><span class="nm">${n.name}<small>${Math.round(n.frac*100)}% lit · ${n.rise?'rises '+sc(n.rise):'no moonrise'} · ${n.set?'sets '+sc(n.set):'no moonset'}</small></span><span class="num" style="font-size:12px">${n.wins.length?sc(n.wins[0][0])+'–'+sc(n.wins[0][1]):'Bright moon'}</span></button></section>`;
-  // events
-  const ev=eventItems().sort((a,b)=>(a.sort||0)-(b.sort||0));
-  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--event)"></span><h3>Events</h3><small>${ev.length? ev.length+' on '+L.dow:''}</small></div>`;
-  h+= ev.length ? ev.map(evRow).join('') : `<p class="note">${S.events?'Nothing on the list for '+L.long+' yet.':'Events are loading.'}</p>`;
-  h+='</section>';
   h+=`<p class="foot">Snorkel ratings: The Snorkel Store daily report. Surf: NWS Honolulu surf forecast and Open-Meteo swell model. Tides: NOAA predictions. Weather: Open-Meteo. Imagery: Esri World Imagery. Terrain: AWS Terrain Tiles.</p>`;
   return h;
 }
@@ -870,7 +880,7 @@ $('grip').onclick=()=>openSheet(!$('panel').classList.contains('open'));
 
 /* controls */
 function setView(v){ S.view=v; S.sel=null; renderAll(); }
-$('vToday').onclick=()=>setView('today'); $('vWeekend').onclick=()=>setView('weekend');
+$('vToday').onclick=()=>setView('today'); $('vAhead').onclick=()=>setView('ahead');
 document.querySelectorAll('.lyr[data-l]').forEach(b=>b.onclick=()=>{ const l=b.dataset.l; S.layers[l]=!S.layers[l]; b.setAttribute('aria-pressed',S.layers[l]); renderMarkers(); drawEventMarkers(); toast((S.layers[l]?'Showing ':'Hiding ')+b.textContent.trim().toLowerCase()); });
 let terrainOn=false;
 $('b3d').onclick=()=>{ terrainOn=!terrainOn; $('b3d').setAttribute('aria-pressed',terrainOn);
