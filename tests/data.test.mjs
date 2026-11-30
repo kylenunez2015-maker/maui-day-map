@@ -3,7 +3,10 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT } from './helpers.mjs';
+import { fileURLToPath } from 'node:url';
+
+// Plain Node only (no npm install), so the scheduled tasks can run it before they push:  node --test tests/data.test.mjs
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const read = n => JSON.parse(fs.readFileSync(path.join(ROOT,'data',n+'.json'),'utf8'));
 const DAY = /^\d{4}-\d\d-\d\d$/;
