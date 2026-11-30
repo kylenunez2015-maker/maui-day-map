@@ -623,6 +623,7 @@ const BUOYS = {
   '233':{name:'Pearl Harbor, Oʻahu',   short:'Pearl Harbor'},
   '188':{name:'Hilo, Hawaiʻi Island',  short:'Hilo'},
 };
+const BUOY_ORDER=['187','239','106','098','233','188'];   // Maui first (object keys like '187' would otherwise sort numerically)
 const BUOY_API='https://pae-paha.pacioos.hawaii.edu/erddap/tabledap/cdip_wave_agg.json';
 const BUOY_IDS=Object.keys(BUOYS).join('|');
 // Which buoys can speak for each Maui shore, best first, and the swell directions (degrees, coming from) that reach it.
@@ -677,7 +678,7 @@ function buoySection(){
     return `<div class="row" style="cursor:default"><span class="nm">${r.label}<small>${esc(buoyTxt(r.src))} at ${esc(BUOYS[r.src.id].short)}${BUOYS[r.src.id].maui?'':' · '+lagTxt(r.lag)}${r.shadowed?' · '+esc(r.shadowNote):''}</small></span><span class="num">≈${esc(r.est)}′</span></div>`;
   }).join('');
   h+=`<p class="wxsub" style="margin-top:8px">Buoy readings</p>`;
-  h+=Object.entries(BUOYS).map(([id,meta])=>{ const b=S.buoys.byId[id];
+  h+=BUOY_ORDER.map(id=>{ const meta=BUOYS[id], b=S.buoys.byId[id];
     if(!b || b.offline) return `<div class="row" style="cursor:default;opacity:.6"><span class="nm">${esc(meta.name)}<small>${b?.last?'Offline since '+dlab(ymd(new Date(b.last-HST))).md:'Not reporting'}</small></span><span class="pill p-mute">Offline</span></div>`;
     return `<div class="row" style="cursor:default"><span class="nm">${esc(meta.name)}<small>${agoTxt(b.t)}</small></span><span class="num" style="font-size:12px">${esc(buoyTxt(b))}</span></div>`;
   }).join('');

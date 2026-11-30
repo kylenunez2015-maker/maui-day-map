@@ -92,6 +92,7 @@ describe('buoys', ()=>{
     assert.match(t, /West shore\s*No swell aimed this way/);
     assert.match(t, /Pauwela, Maui\s*Offline since Oct 13/); assert.match(t, /Lānaʻi Southwest\s*Offline since Jul 12/);
     assert.match(t, /Waimea Bay, Oʻahu\s*45 min ago/);
+    assert.match(t, /Buoy readings\s*Pauwela[\s\S]*Lānaʻi Southwest[\s\S]*Waimea Bay[\s\S]*Mokapu Point[\s\S]*Pearl Harbor[\s\S]*Hilo/i, 'Maui buoys listed first');
     await page.click('#vAhead');
     assert.deepEqual((await headings(page)).includes('Buoys'), false, 'buoys are live readings, so only on Today');
     await page.context().close();
