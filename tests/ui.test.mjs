@@ -48,6 +48,18 @@ describe('the brief', ()=>{
     assert.match(await section(page,'Community events').innerText(), /Whalers Village activities/);
     await page.context().close();
   });
+  test('Look Ahead shows estimated surf, marked ≈, past the NWS forecast', async()=>{
+    const page=await openPage(browser, srv.url);
+    await page.waitForFunction(()=>window.__mdm.S.swell);
+    await inPage(page, m=>{ m.S.surf={issued:'x', days:{'2026-11-29':{north:{am:'6-8',pm:'6-8'},west:{am:'1-2',pm:'1-2'},south:{am:'2-4',pm:'2-4'},east:{am:'6-8',pm:'6-8'}}}}; m.renderAll(); });
+    await page.click('#vAhead'); await page.locator('.day').nth(3).click();       // Thu Dec 3
+    const surf=section(page,'Surf');
+    assert.match(await surf.innerText(), /Model estimate/); assert.match(await surf.innerText(), /NWS doesn’t forecast this far out/);
+    assert.match(await surf.locator('.row',{hasText:'The Cove'}).innerText(), /≈2-4′/);
+    await page.locator('.row',{hasText:'The Cove'}).click();
+    assert.match(await page.locator('.big').innerText(), /≈2-4′[\s\S]*estimated from the swell model/);
+    await page.context().close();
+  });
   test('restaurant events sit under their own tab', async()=>{
     const page=await openPage(browser, srv.url);
     await inPage(page, m=>{ m.S.events={items:[

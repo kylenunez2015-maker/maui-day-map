@@ -55,6 +55,19 @@ describe('surf', ()=>{
     });
     assert.equal(r.small,'Small'); assert.equal(r.good,'good'); assert.equal(r.slot,'pm', '4 PM uses the afternoon number'); assert.equal(r.big,'poor');
   });
+  test('surf estimate from swell (Komar–Gaughan) matches hand-worked cases', async()=>{
+    const r = await inPage(page, m=>[m.surfEstimate({h:1.7,p:12}), m.surfEstimate({h:6.4,p:8}), m.surfEstimate({h:0.2,p:6}), m.surfEstimate(null), m.surfEstimate({h:2,p:null})]);
+    assert.deepEqual(r, ['2-4','6-10','0-1',null,null]);
+  });
+  test('days NWS covers use NWS; later days fall back to the model estimate', async()=>{
+    const r = await inPage(page, m=>{
+      const cove=m.SURF.find(s=>s.id==='cove'), keep=m.S.surf;
+      m.S.surf={days:{'2026-11-29':{south:{am:'1-2',pm:'1-2'}}}};
+      const nws=m.surfFor(cove,'2026-11-29'), est=m.surfFor(cove,'2026-12-03'), none=m.surfFor(cove,'2026-12-20');
+      m.S.surf=keep; return {nws:[nws.range,nws.est], est:[est.range,est.est,est.status.k], none};
+    });
+    assert.deepEqual(r.nws, ['1-2',false]); assert.deepEqual(r.est, ['2-4',true,'good']); assert.equal(r.none, null, 'beyond the model: nothing');
+  });
   test('live swell model text, and the compass', async()=>{
     const r = await inPage(page, m=>({ now:m.liveSwell('south','2026-11-29'), later:m.liveSwell('north','2026-12-01'), pill:m.swellPill('south','2026-12-02'), c:[m.compass(0),m.compass(22.5),m.compass(200),m.compass(359)] }));
     assert.equal(r.now, 'S 1.7 ft @ 12s (model, now)');

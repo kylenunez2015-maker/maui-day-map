@@ -355,9 +355,21 @@ function tideShort(station, ds){
 }
 /* ---------- surf ---------- */
 function rangeNums(r){ const m=String(r||'').match(/(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)/); return m?[+m[1],+m[2]]:null; }
+/* Estimated breaking-wave (face) height in feet from a deep-water swell, Komar & Gaughan (1972):
+   Hb = 0.39 · g^0.2 · (T · H0²)^0.4, with H0 in meters and T in seconds. Shown as a range of ±20%. */
+function surfEstimate(o){
+  if(!o || o.h==null || o.p==null || !isFinite(o.h) || !isFinite(o.p) || o.h<=0 || o.p<=0) return null;
+  const H0=o.h*0.3048, hb=0.39*Math.pow(9.81,0.2)*Math.pow(o.p*H0*H0,0.4)/0.3048;
+  if(hb<1) return '0-1';
+  const lo=Math.floor(hb*0.8), hi=Math.max(lo+1,Math.ceil(hb*1.2)); return lo+'-'+hi;
+}
+function modelSurf(shore, ds){
+  const m=S.swell?.shores?.[shore]?.days?.[ds]; if(!m) return null;
+  const am=surfEstimate(m), pm=surfEstimate(m.pm||m); return am||pm ? {am, pm, est:true} : null;
+}
 function surfFor(spot, ds){
-  const d=S.surf?.days?.[ds]; if(!d) return null;
-  const sh=d[spot.shore]; if(!sh) return null;
+  const d=S.surf?.days?.[ds];
+  const sh=d?.[spot.shore] || modelSurf(spot.shore, ds); if(!sh) return null;
   const isToday = ds===todayStr();
   const slot = isToday && hstNow().getUTCHours()>=12 && sh.pm ? 'pm' : (sh.am ? 'am' : 'pm');
   const r = sh[slot]; const n=rangeNums(r); if(!n) return null;
@@ -366,7 +378,7 @@ function surfFor(spot, ds){
   else if(n[0]>spot.max || mid>spot.range[1]+ (spot.max-spot.range[1])) st={k:'poor',t:'Too big'};
   else if(mid>spot.range[1]) st={k:'fair',t:'Big, experienced only'};
   else st={k:'good',t: spot.expert?'Working · experts':'Good size'};
-  return {range:r, slot, am:sh.am, pm:sh.pm, swell:liveSwell(spot.shore,ds)||d.swell?.[spot.shore], status:st};
+  return {range:r, slot, am:sh.am, pm:sh.pm, swell:liveSwell(spot.shore,ds)||d?.swell?.[spot.shore], status:st, est:!!sh.est};
 }
 const rateClass = r => r>=7?'good':r>=4?'fair':'poor';
 const rateColor = r => getComputedStyle(document.documentElement).getPropertyValue('--'+rateClass(r)).trim();
@@ -510,7 +522,10 @@ async function loadSwell(){
     if(!Array.isArray(j)) j=[j];
     const shores={};
     Object.keys(SWELL_PTS).forEach((k,i)=>{ const x=j[i]; if(!x) return; const c=x.current||{}, hr=x.hourly||{}, days={};
-      (hr.time||[]).forEach((t,n)=>{ if(t.slice(11,16)==='07:00') days[t.slice(0,10)]={h:hr.swell_wave_height[n],p:hr.swell_wave_period[n],d:hr.swell_wave_direction[n]}; });
+      const pmAt={};
+      (hr.time||[]).forEach((t,n)=>{ const o={h:hr.swell_wave_height[n],p:hr.swell_wave_period[n],d:hr.swell_wave_direction[n]};
+        if(t.slice(11,16)==='07:00') days[t.slice(0,10)]=o; if(t.slice(11,16)==='14:00') pmAt[t.slice(0,10)]=o; });
+      Object.keys(days).forEach(k=>{ if(pmAt[k]) days[k].pm=pmAt[k]; });
       if(c.swell_wave_height==null && !Object.keys(days).length) return;
       shores[k]={now:{h:c.swell_wave_height,p:c.swell_wave_period,d:c.swell_wave_direction},days}; });
     if(Object.keys(shores).length){ S.swell={at:Date.now(),shores}; }
@@ -881,7 +896,7 @@ function renderMarkers(){
     const o=M.surf[s.id], r=surfFor(s,ds), tag=o.el.querySelector('.tag');
     const col = !r ? '#8FA6B6' : r.status.k==='good' ? css('--surf') : r.status.k==='poor' ? css('--poor') : r.status.k==='fair' ? '#7A5CE0' : '#86B4E0';
     o.el.querySelector('.board').firstElementChild.outerHTML=boardSvg(col);
-    tag.textContent = r ? r.range+' ft' : (ds===todayStr()?'—':'Check AM'); tag.classList.toggle('dim',!r);
+    tag.textContent = r ? (r.est?'≈':'')+r.range+' ft' : (ds===todayStr()?'—':'Check AM'); tag.classList.toggle('dim',!r||r.est);
     o.el.classList.toggle('hide',!S.layers.surf); o.el.classList.toggle('sel',S.sel?.type==='surf'&&S.sel.id===s.id);
   });
   TIDES.forEach(t=>{
@@ -977,10 +992,11 @@ function overview(){
   h+='</section>';
   // surf
   const warn=S.surf?.days?.[ds]?.warning;
-  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--surf)"></span><h3>Surf</h3><small>${S.surf?.days?.[ds]? (isToday?'NWS Honolulu':'Forecast'):''}</small></div>`;
+  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--surf)"></span><h3>Surf</h3><small>${S.surf?.days?.[ds]? (isToday?'NWS Honolulu':'NWS forecast') : S.swell?'Model estimate':''}</small></div>`;
+  if(!S.surf?.days?.[ds] && S.swell) h+=`<p class="note" style="margin:0 0 6px">NWS doesn’t forecast this far out yet. ≈ heights are estimated from the swell model and firm up when NWS covers the day.</p>`;
   if(warn) h+=`<div class="warn">${esc(warn)}</div>`;
   h+=SURF.map(s=>{ const r=surfFor(s,ds);
-    return `<button class="row" data-go="surf:${s.id}"><span class="nm">${esc(s.name)}${s.cam?' <span class="camtag" title="Live cam">● cam</span>':''}<small>${esc(SHORE_NAME[s.shore])}${tideShort(s.station,ds)?' · '+esc(tideShort(s.station,ds)):''}</small></span>${r?`<span class="num">${esc(r.range)}′</span><span class="pill p-${r.status.k}">${esc(r.status.t)}</span>`:`<span class="pill p-mute">${swellPill(s.shore,ds) || (isToday?'No data':'Check that morning')}</span>`}</button>`; }).join('');
+    return `<button class="row" data-go="surf:${s.id}"><span class="nm">${esc(s.name)}${s.cam?' <span class="camtag" title="Live cam">● cam</span>':''}<small>${esc(SHORE_NAME[s.shore])}${tideShort(s.station,ds)?' · '+esc(tideShort(s.station,ds)):''}</small></span>${r?`<span class="num">${r.est?'≈':''}${esc(r.range)}′</span><span class="pill p-${r.status.k}">${esc(r.status.t)}</span>`:`<span class="pill p-mute">${swellPill(s.shore,ds) || (isToday?'No data':'Check that morning')}</span>`}</button>`; }).join('');
   h+='</section>';
   // snorkel
   const live=S.snorkel && S.snorkel.date===ds;
@@ -1007,9 +1023,9 @@ function surfCard(s){
   if(!r){ h+=`<div class="big"><span class="v muted">—</span><span class="u">${ds===todayStr()?'No forecast loaded':'The NWS forecast for '+L.long+' isn’t out yet.'}</span></div>`;
     const ls=liveSwell(s.shore,ds); if(ls) h+=`<dl class="kv"><dt>Swell</dt><dd>${esc(ls)}</dd></dl>`; }
   else {
-    h+=`<div class="big"><span class="v">${esc(r.range)}′</span><span class="u">${r.slot==='pm'?'this afternoon':ds===todayStr()?'this morning':L.long+' morning'}</span></div>`;
+    h+=`<div class="big"><span class="v">${r.est?'≈':''}${esc(r.range)}′</span><span class="u">${r.slot==='pm'?'this afternoon':ds===todayStr()?'this morning':L.long+' morning'}${r.est?' · estimated from the swell model':''}</span></div>`;
     h+=`<p style="margin:6px 0 0"><span class="pill p-${r.status.k}">${esc(r.status.t)}</span> <span class="muted" style="font-size:12px">Fun range here: ${s.range[0]}–${s.range[1]} ft</span></p>`;
-    const w=S.surf.days[ds].warning; if(w && s.shore==='north') h+=`<div class="warn">${esc(w)}</div>`;
+    const w=S.surf?.days?.[ds]?.warning; if(w && s.shore==='north') h+=`<div class="warn">${esc(w)}</div>`;
     h+=`<dl class="kv"><dt>Morning</dt><dd class="num">${esc(r.am||'—')} ft</dd><dt>Afternoon</dt><dd class="num">${esc(r.pm||'—')} ft</dd>`;
     if(r.swell) h+=`<dt>Swell</dt><dd>${esc(r.swell)}</dd>`;
     h+='</dl>';
@@ -1195,7 +1211,7 @@ function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="
 })();
 /* ---------- test hook: only with ?mdmtest in the URL (used by tests/, invisible otherwise) ---------- */
 if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF, TIDES, VENUES, METEORS, TOWNS, HOME,
-  todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, liveSwell, swellTxt, swellPill, compass,
+  todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll };
 })();
