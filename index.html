@@ -210,6 +210,12 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .sec.collapsed>.sech{margin-bottom:-4px}
 .sec.collapsed>.sech .chev{transform:rotate(-90deg)}
 .sec.collapsed>*:not(.sech){display:none}
+.wxhome .wic{font-size:30px;line-height:1;width:36px;text-align:center}
+.wxhome .nm{font-size:15px}.wxhome .nm .num{font-size:15px;margin-left:4px}
+.wx5{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:4px 0 12px}
+.wx5 div{display:flex;flex-direction:column;align-items:center;gap:1px;background:var(--panel-2);border-radius:9px;padding:6px 0;font-size:12px}
+.wx5 b{font-size:11px;color:var(--ink-2)}.wx5 span[role=img]{font-size:17px}.wx5 small{color:var(--ink-3);font-size:11px}
+.wxsub{margin:4px 0 6px;font-size:11px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em}
 .toast{position:absolute;z-index:9;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-20px);opacity:0;background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:999px;font-weight:700;font-size:12px;transition:.3s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
@@ -425,7 +431,7 @@ const SWELL_URL='https://marine-api.open-meteo.com/v1/marine?latitude='+Object.v
   +'&current=swell_wave_height,swell_wave_period,swell_wave_direction&hourly=swell_wave_height,swell_wave_period,swell_wave_direction&timezone=Pacific%2FHonolulu&forecast_days=6&length_unit=imperial';
 async function loadSwell(){
   try{
-    let j; try{ j=await fetchJSON(SWELL_URL,7000); }catch(e){ await new Promise(r=>setTimeout(r,1500)); j=await fetchJSON(SWELL_URL,12000); }
+    let j; try{ j=await fetchJSON(SWELL_URL,30000); }catch(e){ await new Promise(r=>setTimeout(r,1000)); j=await fetchJSON(SWELL_URL,30000); }
     if(j && j.error) throw new Error(j.reason||'swell error');
     if(!Array.isArray(j)) j=[j];
     const shores={};
@@ -447,7 +453,7 @@ function liveSwell(shore,ds){
 async function loadWeather(){
   if(wxBusy) return; wxBusy=true;
   try{
-    let j; try{ j=await fetchWx(7000); }catch(e){ await new Promise(r=>setTimeout(r,1500)); j=await fetchWx(12000); }
+    let j; try{ j=await fetchWx(30000); }catch(e){ await new Promise(r=>setTimeout(r,1000)); j=await fetchWx(30000); }
     if(j && j.error) throw new Error(j.reason||'wx error');
     if(!Array.isArray(j)) j=[j];
     const towns={};
@@ -480,16 +486,31 @@ function wxMissing(){
   if(S.wxState!=='failed') return 'Loading the weather…';
   return 'The weather didn’t load. <button class="lnk" data-wx-retry>Try again</button>';
 }
+const HOME='Kīhei';
 function wxSection(ds){
-  const isToday=ds===todayStr();
-  let h=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--fair)"></span><h3>Weather</h3><small>${S.wx?(isToday?(S.wxState==='ok'?'Now':'As of '+clock(S.wx.at))+' · tap a town':'High / low'):''}</small></div>`;
+  const isToday=ds===todayStr(), today=todayStr();
+  let h=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--fair)"></span><h3>Weather</h3><small>${S.wx?(S.wxState==='ok'?'Open-Meteo':'As of '+clock(S.wx.at)):''}</small></div>`;
   if(!S.wx) return h+`<p class="note">${wxMissing()}</p></section>`;
-  h+='<div class="wxgrid">'+TOWNS.map(t=>{ const w=S.wx.towns[t.name]; if(!w) return '';
+  const w=S.wx.towns[HOME];
+  if(w){
+    if(isToday){
+      const [ic,txt]=wxInfo(w.now.code,w.now.day), td=w.days.find(x=>x.d===today);
+      h+=`<button class="row wxhome" data-go="town:${esc(HOME)}"><span class="wic" role="img" aria-label="${esc(txt)}">${ic}</span><span class="nm">${esc(HOME)} <span class="num">${deg(w.now.t)}</span><small>${esc(txt)}${td?' · H '+deg(td.hi)+' L '+deg(td.lo):''}${td&&td.rain!=null?' · '+Math.round(td.rain)+'% rain':''}</small></span><span class="muted">›</span></button>`;
+      const next=w.days.filter(x=>x.d>today).slice(0,5);
+      if(next.length) h+='<div class="wx5">'+next.map(x=>{ const [i2,t2]=wxInfo(x.code,1); return `<div><b>${dlab(x.d).dow}</b><span role="img" aria-label="${esc(t2)}">${i2}</span><span class="num">${deg(x.hi)}</span><small class="num">${deg(x.lo)}</small></div>`; }).join('')+'</div>';
+    } else {
+      const d=w.days.find(x=>x.d===ds);
+      if(d){ const [ic,txt]=wxInfo(d.code,1);
+        h+=`<button class="row wxhome" data-go="town:${esc(HOME)}"><span class="wic" role="img" aria-label="${esc(txt)}">${ic}</span><span class="nm">${esc(HOME)} <span class="num">${deg(d.hi)} / ${deg(d.lo)}</span><small>${esc(txt)}${d.rain!=null?' · '+Math.round(d.rain)+'% rain':''}</small></span><span class="muted">›</span></button>`; }
+    }
+  }
+  const others=TOWNS.filter(t=>t.name!==HOME).map(t=>{ const x=S.wx.towns[t.name]; if(!x) return '';
     let ic,val,lab;
-    if(isToday){ const x=wxInfo(w.now.code,w.now.day); ic=x[0]; lab=x[1]; val=deg(w.now.t); }
-    else { const d=w.days.find(x=>x.d===ds); if(!d) return ''; const x=wxInfo(d.code,1); ic=x[0]; lab=x[1]; val=deg(d.hi)+' / '+deg(d.lo); }
-    return `<button class="wxchip" data-go="town:${esc(t.name)}"><span role="img" aria-label="${esc(lab)}">${ic}</span><span class="nm">${esc(t.name)}</span><span class="num">${val}</span></button>`; }).join('')+'</div></section>';
-  return h;
+    if(isToday){ const q=wxInfo(x.now.code,x.now.day); ic=q[0]; lab=q[1]; val=deg(x.now.t); }
+    else { const d=x.days.find(y=>y.d===ds); if(!d) return ''; const q=wxInfo(d.code,1); ic=q[0]; lab=q[1]; val=deg(d.hi)+' / '+deg(d.lo); }
+    return `<button class="wxchip" data-go="town:${esc(t.name)}"><span role="img" aria-label="${esc(lab)}">${ic}</span><span class="nm">${esc(t.name)}</span><span class="num">${val}</span></button>`; }).join('');
+  if(others) h+=`<p class="wxsub">Other towns</p><div class="wxgrid">${others}</div>`;
+  return h+'</section>';
 }
 function townCard(name){
   setTitle(name,true); const w=S.wx?.towns?.[name];
