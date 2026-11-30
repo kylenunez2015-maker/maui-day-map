@@ -45,11 +45,11 @@ export function marineFor(){
  * viewport, storage (localStorage entries to seed before the page runs).
  */
 export async function openPage(browser, base, opts={}){
-  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', viewport={width:1280,height:900}, storage } = opts;
+  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', viewport={width:1280,height:900}, storage } = opts;
   const ctx = await browser.newContext({ viewport });
   const page = await ctx.newPage();
   page.errors=[]; page.on('pageerror',e=>page.errors.push(e.message));
-  page.requests={weather:0, swell:0, snorkel:0};
+  page.requests={weather:0, swell:0, snorkel:0, buoys:0};
   await page.clock.setFixedTime(new Date(now));
   if(storage) await ctx.addInitScript(s=>{ for(const [k,v] of Object.entries(s)) localStorage.setItem(k,v); }, storage);
   await ctx.route('**/cdn.jsdelivr.net/**', r=>r.fulfill({ contentType:'application/javascript',
@@ -58,6 +58,12 @@ export async function openPage(browser, base, opts={}){
   await ctx.route('**/server.arcgisonline.com/**', r=>r.fulfill({ status:404, body:'' }));
   await ctx.route('**/api.open-meteo.com/**', r=>{ page.requests.weather++; return weather==='ok' ? r.fulfill({contentType:'application/json', body:JSON.stringify(weatherFor(r.request().url()))}) : r.fulfill({status:500,body:'down'}); });
   await ctx.route('**/marine-api.open-meteo.com/**', r=>{ page.requests.swell++; return swell==='ok' ? r.fulfill({contentType:'application/json', body:JSON.stringify(marineFor())}) : r.fulfill({status:500,body:'down'}); });
+  page.requests.buoys=0;
+  await ctx.route('**/pae-paha.pacioos.hawaii.edu/**', r=>{ page.requests.buoys++; if(buoys!=='ok') return r.fulfill({status:500,body:'down'});
+    const u=decodeURIComponent(r.request().url()), recent=u.includes('now-3days'), t=new Date(Date.parse(now)-45*6e4).toISOString().replace(/\.\d+Z$/,'Z');
+    const rows = recent ? [['098',t,3.05,11.11,20.25,21.41451,-157.6814],['106',t,2.55,11.11,16.03,21.67,-158.1177],['188',t,2.54,11.76,18.84,19.779,-154.97],['233',t,0.73,14.29,165.2,21.29735,-157.95895]]
+                        : [['187','2026-10-13T18:30:00Z'],['239','2026-07-13T03:30:00Z']];
+    return r.fulfill({contentType:'application/json', body:JSON.stringify({table:{columnNames:[], rows}})}); });
   await ctx.route('**/thesnorkelstore.com/**', r=>{ page.requests.snorkel++; return snorkel==='ok'
     ? r.fulfill({contentType:'application/json', body:JSON.stringify([{modified:'2026-11-30T08:00:00', content:{rendered:fs.readFileSync(path.join(FIX,'snorkel.html'),'utf8')}}])})
     : r.fulfill({status:500,body:'down'}); });

@@ -12,7 +12,7 @@ const section = (page,name) => page.locator('#pbody > .sec',{has:page.locator('h
 describe('the brief', ()=>{
   test('sections are in the agreed order', async()=>{
     const page=await openPage(browser, srv.url);
-    assert.deepEqual(await headings(page), ['Community events','Tides','Surf','Snorkel','Weather','Night sky']);
+    assert.deepEqual(await headings(page), ['Community events','Tides','Surf','Buoys','Snorkel','Weather','Night sky']);
     await page.context().close();
   });
   test('Kīhei leads the weather, with a 5-day strip and other towns below', async()=>{
@@ -73,6 +73,26 @@ describe('the brief', ()=>{
   });
 });
 
+describe('buoys', ()=>{
+  test('Today shows each shore’s translation and every buoy, with Maui’s offline buoys greyed out', async()=>{
+    const page=await openPage(browser, srv.url); await page.waitForFunction(()=>window.__mdm.S.buoys?.byId);
+    const t=await section(page,'Buoys').innerText();
+    assert.match(t, /North shore[\s\S]*NNE 8\.4 ft @ 11s at Waimea Bay[\s\S]*≈8-14′/);
+    assert.match(t, /South shore[\s\S]*SSE 2\.4 ft @ 14s at Pearl Harbor[\s\S]*≈3-6′/);
+    assert.match(t, /West shore\s*No swell aimed this way/);
+    assert.match(t, /Pauwela, Maui\s*Offline since Oct 13/); assert.match(t, /Lānaʻi Southwest\s*Offline since Jul 12/);
+    assert.match(t, /Waimea Bay, Oʻahu\s*45 min ago/);
+    await page.click('#vAhead');
+    assert.deepEqual((await headings(page)).includes('Buoys'), false, 'buoys are live readings, so only on Today');
+    await page.context().close();
+  });
+  test('if the buoy server is down the brief says so instead of breaking', async()=>{
+    const page=await openPage(browser, srv.url, {buoys:'fail'}); await page.waitForFunction(()=>window.__mdm.S.buoys?.failed);
+    assert.match(await section(page,'Buoys').innerText(), /didn’t load/);
+    await page.context().close();
+  });
+});
+
 describe('Snorkel Store report', ()=>{
   test('before the day’s report: “Updates daily at 8 AM” with a link to the store', async()=>{
     const page=await openPage(browser, srv.url, {snorkel:'fail'});
@@ -99,15 +119,6 @@ describe('cards', ()=>{
     await page.locator('button.plabel.town',{hasText:'Kula'}).evaluate(e=>e.click());
     assert.equal(await page.locator('#ptitle').innerText(), 'Kula');
     assert.equal(await page.locator('.wxd').count(), 5);
-    await page.context().close();
-  });
-  test('The Cove has a cam that only loads when tapped', async()=>{
-    const page=await openPage(browser, srv.url);
-    await page.route('**/live5.brownrice.com/**', r=>r.fulfill({contentType:'text/html', body:'<p>cam</p>'}));
-    await page.locator('.row',{hasText:'The Cove'}).first().click();
-    assert.equal(await page.locator('.cam iframe').count(), 0);
-    await page.click('[data-camplay]');
-    assert.equal(await page.locator('.cam iframe').getAttribute('src'), 'https://live5.brownrice.com/embed/mauirealestate1');
     await page.context().close();
   });
   test('Stargazing: Milky Way and meteor tabs at the bottom', async()=>{

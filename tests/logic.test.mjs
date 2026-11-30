@@ -77,6 +77,29 @@ describe('surf', ()=>{
   });
 });
 
+describe('buoys → Maui shores', ()=>{
+  test('direction arcs wrap through north', async()=>{
+    assert.deepEqual(await inPage(page, m=>[m.inArc(10,[290,60]), m.inArc(300,[290,60]), m.inArc(180,[290,60]), m.inArc(200,[135,250])]), [true,true,false,true]);
+  });
+  test('a NW swell at Waimea reaches Maui’s north shore a few hours later (deep-water group speed)', async()=>{
+    const lag=await inPage(page, m=>m.swellLag({d:330,p:14,lat:21.67,lng:-158.1177}, m.SHORES.north.target));
+    assert.ok(lag>3 && lag<5.5, `got ${lag}`);   // 161 km at 39 km/h ≈ 4.1 h
+  });
+  test('shore picks: Maui buoy first, Oʻahu stand-in otherwise, shadow factor for the west', async()=>{
+    const r=await inPage(page, m=>{ const keep=m.S.buoys, now=Date.now();
+      const b=(id,d,h,p)=>({id,t:now,h,p,d,lat:21.6,lng:-158.1});
+      m.S.buoys={byId:{'187':{id:'187',offline:true}, '239':{id:'239',offline:true}, '106':b('106',315,8,14), '098':b('098',30,6,9), '233':b('233',190,2,15), '188':b('188',60,5,9)}};
+      const north=m.shoreFromBuoys('north'), west=m.shoreFromBuoys('west'), south=m.shoreFromBuoys('south'), east=m.shoreFromBuoys('east');
+      m.S.buoys.byId['187']={id:'187',t:now,h:5,p:12,d:340,lat:21.02,lng:-156.42};
+      const northMaui=m.shoreFromBuoys('north'); m.S.buoys=keep;
+      return {north:north.src.id, west:[west.src.id, west.shadowed, west.est], westFull:m.surfEstimate({h:8,p:14}), south:south.src.id, east:east.src.id, northMaui:[northMaui.src.id, northMaui.lag]};
+    });
+    assert.equal(r.north,'106'); assert.equal(r.south,'233'); assert.equal(r.east,'188');
+    assert.equal(r.west[0],'106'); assert.equal(r.west[1],true); assert.notEqual(r.west[2], r.westFull, 'west is reduced for the Molokaʻi/Lānaʻi shadow');
+    assert.deepEqual(r.northMaui, ['187',0], 'Pauwela takes over when it reports');
+  });
+});
+
 describe('weather', ()=>{
   test('loads every town, with Kīhei first in the brief', async()=>{
     const r = await inPage(page, m=>({ towns:Object.keys(m.S.wx.towns).length, n:m.TOWNS.length, kihei:m.S.wx.towns['Kīhei'].now.t, days:m.S.wx.towns['Kīhei'].days.length, state:m.S.wxState }));
