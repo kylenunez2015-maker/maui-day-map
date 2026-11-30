@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#7FBCDC">
 <title>Maui Day Map</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
 <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,600;1,700&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -582,7 +583,7 @@ const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).
 const BOUNDS=[[-156.75,20.52],[-155.92,21.08]];
 const map = new maplibregl.Map({
   container:'map', attributionControl:false, dragRotate:true, pitchWithRotate:true,
-  bounds:BOUNDS, fitBoundsOptions:{padding:fitPad()}, maxBounds:[[-157.6,20.2],[-155.4,21.45]], minZoom:8, maxZoom:17.5, maxPitch:75,
+  bounds:BOUNDS, fitBoundsOptions:{padding:fitPad()}, maxBounds:[[-157.6,20.2],[-155.4,21.45]], minZoom:8, maxZoom:19, maxPitch:75,
   style:{version:8, sources:{}, layers:[{id:'bg',type:'background',paint:{'background-color':css('--ocean')}}]}
 });
 function fitPad(){ const w=innerWidth; return w>=760 ? {top:70,bottom:30,left:90,right:410} : {top:150,bottom:200,left:24,right:10}; }
@@ -598,8 +599,15 @@ map.on('load', async () => {
   map.addSource('demh',{type:'raster-dem',tiles:['pack://dem/{z}/{x}/{y}'],tileSize:256,minzoom:8,maxzoom:14,encoding:'terrarium',bounds:tb});
   ['ocean','halo','islands','snorkel'].forEach(k=>map.addSource(k,{type:'geojson',data:geo[k]}));
   map.addLayer({id:'sat',type:'raster',source:'sat',paint:{'raster-fade-duration':250,'raster-saturation':0.12,'raster-contrast':0.06}});
+  // Live high-resolution imagery streamed from Esri as you zoom (down to ~0.3 m per pixel). The bundled tiles above
+  // stay underneath so the island appears instantly and still shows offline. On sharp (retina) screens, request the
+  // next zoom level's tiles so the imagery stays crisp at every zoom.
+  const HD = (window.devicePixelRatio||1) >= 1.5;
+  map.addSource('sathd',{type:'raster',tiles:['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+    tileSize:HD?128:256, minzoom:0, maxzoom:19, bounds:[-156.75,20.5,-155.9,21.1], attribution:'Esri, Maxar, Earthstar Geographics'});
+  map.addLayer({id:'sathd',type:'raster',source:'sathd',paint:{'raster-fade-duration':350,'raster-saturation':0.12,'raster-contrast':0.06}});
   map.addLayer({id:'hill',type:'hillshade',source:'demh',paint:{'hillshade-exaggeration':0.22,'hillshade-shadow-color':'#0B1A12','hillshade-highlight-color':'#FFFFFF','hillshade-accent-color':'#0B1A12','hillshade-illumination-direction':315}});
-  const fade=['interpolate',['linear'],['zoom'],15.5,1,17,0];
+  const fade=['interpolate',['linear'],['zoom'],14.5,1,16,0];
   try{ if(map.setSky) map.setSky({'sky-color':'#7FB8DE','horizon-color':'#D8ECF6','fog-color':'#D8ECF6','sky-horizon-blend':0.5,'horizon-fog-blend':0.6,'fog-ground-blend':0.6}); }catch(e){}
   map.addLayer({id:'ocean',type:'fill',source:'ocean',paint:{'fill-color':css('--ocean'),'fill-antialias':true,'fill-opacity':fade}});
   map.addLayer({id:'halo',type:'fill',source:'halo',paint:{'fill-color':css('--shelf'),'fill-opacity':fade}});
@@ -913,7 +921,7 @@ function overview(){
   const n=night(ds), sc=c=>clock(c).replace(' AM','a').replace(' PM','p');
   h+=`<section class="sec"><div class="sech"><span style="display:grid;place-items:center;width:16px;height:16px">${moonSvg(n.phase,n.frac,6)}</span><h3>Night sky</h3><small>${isToday?'Tonight':L.dow+' night'}</small></div>
     <button class="row" data-go="sky:x"><span>${moonSvg(n.phase,n.frac,14)}</span><span class="nm">${n.name}<small>${Math.round(n.frac*100)}% lit · ${n.rise?'rises '+sc(n.rise):'no moonrise'} · ${n.set?'sets '+sc(n.set):'no moonset'}</small></span><span class="num" style="font-size:12px">${n.wins.length?sc(n.wins[0][0])+'–'+sc(n.wins[0][1]):'Bright moon'}</span></button></section>`;
-  h+=`<p class="foot">Snorkel ratings: The Snorkel Store daily report. Surf: NWS Honolulu surf forecast and Open-Meteo swell model. Tides: NOAA predictions. Weather: Open-Meteo. Imagery: Esri World Imagery. Terrain: AWS Terrain Tiles.</p>`;
+  h+=`<p class="foot">Snorkel ratings: The Snorkel Store daily report. Surf: NWS Honolulu surf forecast and Open-Meteo swell model. Tides: NOAA predictions. Weather: Open-Meteo. Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Terrain: AWS Terrain Tiles.</p>`;
   return h;
 }
 const isRestaurant = e => e.category==='restaurant';
