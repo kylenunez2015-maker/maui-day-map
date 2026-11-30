@@ -613,6 +613,45 @@ function townCard(name){
   return h;
 }
 
+/* ---------- Haleakalā summit weather (Open-Meteo at the summit's real elevation, read live) ---------- */
+const SUMMIT_URL='https://api.open-meteo.com/v1/forecast?latitude=20.7097&longitude=-156.2533&elevation=3055'
+  +'&current=temperature_2m,apparent_temperature,wind_speed_10m,wind_gusts_10m,weather_code,is_day'
+  +'&hourly=temperature_2m,apparent_temperature,cloud_cover_mid,cloud_cover_high,wind_speed_10m,wind_gusts_10m,precipitation_probability'
+  +'&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=Pacific%2FHonolulu&forecast_days=3';
+async function loadSummit(){
+  try{ let j; try{ j=await fetchJSON(SUMMIT_URL,30000); }catch(e){ await new Promise(r=>setTimeout(r,1000)); j=await fetchJSON(SUMMIT_URL,30000); }
+    if(!j || j.error || !j.current || !j.hourly) throw new Error(j?.reason||'summit');
+    S.summit={at:Date.now(), now:j.current, hr:j.hourly}; S.summitState='ok';
+  }catch(e){ console.warn('Summit weather failed to load',e); S.summitState = S.summit ? 'stale' : 'failed'; }
+  renderAll();
+}
+// Summit conditions over one night's dark hours (dusk to dawn). Clouds = the larger of mid and high cloud,
+// since low cloud usually sits below the 10,000 ft summit.
+function summitNight(ds){
+  const hr=S.summit?.hr; if(!hr) return null;
+  const n=night(ds), idx=[];
+  hr.time.forEach((t,i)=>{ const ms=parseT(t.replace('T',' ')); if(ms>=n.dusk && ms<=n.dawn) idx.push(i); });
+  if(!idx.length) return null;
+  const v=k=>idx.map(i=>hr[k][i]).filter(x=>x!=null);
+  const clouds=idx.map(i=>Math.max(hr.cloud_cover_mid[i]??0, hr.cloud_cover_high[i]??0));
+  const avgCloud=clouds.reduce((a,b)=>a+b,0)/clouds.length;
+  return { low:Math.min(...v('temperature_2m')), feelsLow:Math.min(...v('apparent_temperature')), wind:Math.max(...v('wind_speed_10m')),
+    gust:Math.max(...v('wind_gusts_10m')), rain:Math.max(0,...v('precipitation_probability')), cloud:Math.round(avgCloud) };
+}
+const skyWord = c => c<=20 ? ['Clear','p-good'] : c<=50 ? ['Partly cloudy','p-fair'] : ['Cloudy','p-poor'];
+function summitSection(){
+  let h=`<section class="sec"><div class="sech"><span class="dot" style="background:#3E4AA8"></span><h3>Summit weather</h3><small>Haleakalā · 10,023 ft</small></div>`;
+  if(!S.summit) return h+`<p class="note">${S.summitState==='failed'?'Summit weather didn’t load. <button class="lnk" data-summit-retry>Try again</button>':'Loading summit weather…'}</p></section>`;
+  const c=S.summit.now, [ic,txt]=wxInfo(c.weather_code,c.is_day);
+  h+=`<div class="row" style="cursor:default"><span class="wic" style="font-size:26px" role="img" aria-label="${esc(txt)}">${ic}</span><span class="nm">Right now <span class="num">${deg(c.temperature_2m)}</span><small>${esc(txt)} · feels like ${deg(c.apparent_temperature)} · wind ${Math.round(c.wind_speed_10m)} mph, gusts ${Math.round(c.wind_gusts_10m)}</small></span></div>`;
+  const today=todayStr(), tmr=ymd(new Date(hstNow().getTime()+864e5));
+  h+=[[today,'Tonight'],[tmr,dlab(tmr).long+' night']].map(([ds,lbl])=>{ const sn=summitNight(ds); if(!sn) return '';
+    const [w,cls]=skyWord(sn.cloud);
+    return `<div class="row" style="cursor:default"><span class="nm">${lbl}<small>Low ${deg(sn.low)} (feels ${deg(sn.feelsLow)}) · wind to ${Math.round(sn.wind)} mph, gusts ${Math.round(sn.gust)}${sn.rain>=30?` · ${Math.round(sn.rain)}% chance of rain`:''}</small></span><span class="pill ${cls}">${w} · ${sn.cloud}%</span></div>`; }).join('');
+  h+=`<p class="foot" style="padding-top:4px">Forecast for the summit’s elevation; cloud % counts mid and high cloud over the dark hours, since low cloud usually sits below the summit. It’s often below freezing with wind chill after dark, so bring layers. Summit is often above the clouds even when Kīhei is overcast.</p></section>`;
+  return h;
+}
+
 /* ---------- wave buoys (CDIP via PacIOOS ERDDAP, read live in the viewer's browser) ----------
    Maui's own buoys come first when they're reporting; Oʻahu and Hilo buoys stand in while they're not. */
 const BUOYS = {
@@ -1028,6 +1067,7 @@ function renderPanel(){
   else if(sel.type==='sky') b.innerHTML=skyCard();
   else if(sel.type==='town') b.innerHTML=townCard(sel.id);
   b.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{ const [type,id]=el.dataset.go.split(':'); select({type,id},true); });
+  b.querySelectorAll('[data-summit-retry]').forEach(el=>el.onclick=()=>{ S.summitState='loading'; renderPanel(); loadSummit(); });
   b.querySelectorAll('[data-skytab]').forEach(el=>el.onclick=()=>{ S.skyTab=el.dataset.skytab; renderPanel(); });
   b.querySelectorAll('[data-evtab]').forEach(el=>el.onclick=()=>{ S.evTab=el.dataset.evtab; renderPanel(); });
   b.querySelectorAll('[data-wx-retry]').forEach(el=>el.onclick=()=>{ S.wxState='loading'; renderPanel(); loadWeather(); });
@@ -1180,7 +1220,8 @@ function skyCard(){
   const days=[...Array(14)].map((_,i)=>ymd(new Date(hstNow().getTime()+i*864e5)));
   const rows=days.map(ds=>{ const n=night(ds), w=eveningWin(ds,n); return {ds,n,w,hrs:w?(w[1]-w[0])/36e5:0}; });
   const best=Math.max(...rows.map(r=>r.hrs));
-  let h=`<p class="note" style="margin:12px 0 4px">Evening dark-sky windows from Kīhei: full dark with the moon down. Bars run 6 PM to 1 AM, with tick marks at 9 PM and midnight. Tap a night for the full timeline.</p>
+  let h=summitSection();
+  h+=`<p class="note" style="margin:12px 0 4px">Evening dark-sky windows from Kīhei: full dark with the moon down. Bars run 6 PM to 1 AM, with tick marks at 9 PM and midnight. Tap a night for the full timeline.</p>
 `;
   h+=rows.map(({ds,n,w,hrs})=>{
     const L=dlab(ds), open=S.skyDay===ds, isBest=hrs>0&&hrs===best;
@@ -1255,7 +1296,7 @@ addEventListener('resize',()=>{ if(!S.sel) map.fitBounds(BOUNDS,{padding:fitPad(
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ if(!map.getLayer('ocean')) return; map.setPaintProperty('bg','background-color',css('--ocean')); map.setPaintProperty('ocean','fill-color',css('--ocean')); map.setPaintProperty('halo','fill-color',css('--shelf')); map.setPaintProperty('islands','fill-color',css('--isle')); });
 setInterval(()=>{ if(S.loaded) { renderMarkers(); if(!S.sel) renderPanel(); } }, 5*60e3);
 
-loadWeather(); loadSwell(); loadBuoys(); setInterval(()=>{ loadWeather(); loadSwell(); loadSnorkel(); loadBuoys(); },15*60e3);
+loadWeather(); loadSwell(); loadBuoys(); loadSummit(); setInterval(()=>{ loadWeather(); loadSwell(); loadSnorkel(); loadBuoys(); loadSummit(); },15*60e3);
 addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && S.wx && Date.now()-S.wx.at>10*60e3) loadWeather(); });
 renderPanelPlaceholder();
 function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="padding-top:14px">Loading the map…</p>'; }
@@ -1272,7 +1313,7 @@ function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="
 if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF, TIDES, VENUES, METEORS, TOWNS, HOME,
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
-  peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc };
+  peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit };
 })();
 </script>
 

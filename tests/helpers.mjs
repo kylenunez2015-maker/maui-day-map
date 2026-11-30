@@ -32,6 +32,15 @@ export function weatherFor(url){
     current:{ temperature_2m:75+i, apparent_temperature:77+i, relative_humidity_2m:60, weather_code:2, wind_speed_10m:12, wind_direction_10m:45, is_day:1 },
     daily:{ time:days, weather_code:[2,3,61,80,0,1], temperature_2m_max:days.map((_,k)=>82+k), temperature_2m_min:days.map((_,k)=>68+k), precipitation_probability_max:[10,20,60,40,0,5] } }));
 }
+/** Fake Haleakalā summit forecast: clear tonight (Nov 29), cloudy the next night, coldest 38°F before dawn. */
+export function summitFixture(){
+  const time=[], T=[], A=[], M=[], H=[], W=[], G=[], P=[];
+  for(let i=0;i<72;i++){ const ms=Date.parse('2026-11-29T00:00:00Z')+i*36e5, d=new Date(ms), t=d.toISOString().slice(0,13)+':00', hr=d.getUTCHours(), day=Math.floor(i/24);
+    const night = hr>=19 || hr<=5; time.push(t); T.push(night? (hr===5?38:42) : 55); A.push(night?30:50);
+    M.push(night ? (day===0||(day===1&&hr<=5) ? 10 : 70) : 40); H.push(night ? 5 : 20); W.push(night?18:10); G.push(night?30:15); P.push(night?10:0); }
+  return { current:{temperature_2m:45,apparent_temperature:37,wind_speed_10m:14,wind_gusts_10m:25,weather_code:0,is_day:1},
+    hourly:{time,temperature_2m:T,apparent_temperature:A,cloud_cover_mid:M,cloud_cover_high:H,wind_speed_10m:W,wind_gusts_10m:G,precipitation_probability:P} };
+}
 /** Fake Open-Meteo marine response: south/west/north/east points with fixed swell. */
 export function marineFor(){
   const mk=(h,p,d)=>{ const time=[], H=[], P=[], D=[];
@@ -49,7 +58,7 @@ export async function openPage(browser, base, opts={}){
 }
 /** Same as openPage, but in a context you made (e.g. with extra routes). */
 export async function openPageIn(ctx, base, opts={}){
-  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', storage } = opts;
+  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', summit='ok', storage } = opts;
   const page = await ctx.newPage();
   page.errors=[]; page.on('pageerror',e=>page.errors.push(e.message));
   page.requests={weather:0, swell:0, snorkel:0, buoys:0};
@@ -59,7 +68,8 @@ export async function openPageIn(ctx, base, opts={}){
     path: r.request().url().includes('maplibre') ? require.resolve('maplibre-gl/dist/maplibre-gl.js') : require.resolve('suncalc/suncalc.js') }));
   await ctx.route('**/fonts.googleapis.com/**', r=>r.fulfill({ contentType:'text/css', body:'' }));
   await ctx.route('**/server.arcgisonline.com/**', r=>r.fulfill({ status:404, body:'' }));
-  await ctx.route('**/api.open-meteo.com/**', r=>{ page.requests.weather++; return weather==='ok' ? r.fulfill({contentType:'application/json', body:JSON.stringify(weatherFor(r.request().url()))}) : r.fulfill({status:500,body:'down'}); });
+  await ctx.route('**/api.open-meteo.com/**', r=>{ if(r.request().url().includes('elevation=3055')) return summit==='ok' ? r.fulfill({contentType:'application/json', body:JSON.stringify(summitFixture())}) : r.fulfill({status:500,body:'down'});
+    page.requests.weather++; return weather==='ok' ? r.fulfill({contentType:'application/json', body:JSON.stringify(weatherFor(r.request().url()))}) : r.fulfill({status:500,body:'down'}); });
   await ctx.route('**/marine-api.open-meteo.com/**', r=>{ page.requests.swell++; return swell==='ok' ? r.fulfill({contentType:'application/json', body:JSON.stringify(marineFor())}) : r.fulfill({status:500,body:'down'}); });
   page.requests.buoys=0;
   await ctx.route('**/pae-paha.pacioos.hawaii.edu/**', r=>{ page.requests.buoys++; if(buoys!=='ok') return r.fulfill({status:500,body:'down'});

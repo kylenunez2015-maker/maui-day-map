@@ -132,6 +132,21 @@ describe('cards', ()=>{
     assert.equal(await page.locator('.wxd').count(), 5);
     await page.context().close();
   });
+  test('Stargazing opens with Haleakalā summit weather: now, tonight and tomorrow night', async()=>{
+    const page=await openPage(browser, srv.url); await page.waitForFunction(()=>window.__mdm.S.summit);
+    await page.locator('.row[data-go="sky:x"]').click();
+    const first=page.locator('#pbody > .sec').first(), t=await first.innerText();
+    assert.match(t, /Summit weather/i); assert.match(t, /Right now\s*45°[\s\S]*feels like 37°[\s\S]*gusts 25/);
+    assert.match(t, /Tonight\s*Low 38°[\s\S]*Clear · 10%/);
+    assert.match(t, /Monday night[\s\S]*Cloudy · 70%/);
+    await page.context().close();
+  });
+  test('summit weather failure offers a retry', async()=>{
+    const page=await openPage(browser, srv.url, {summit:'fail'}); await page.waitForFunction(()=>window.__mdm.S.summitState==='failed', null, {timeout:8000});
+    await page.locator('.row[data-go="sky:x"]').click();
+    assert.equal(await page.locator('[data-summit-retry]').count(), 1);
+    await page.context().close();
+  });
   test('Stargazing: Milky Way and meteor tabs at the bottom', async()=>{
     const page=await openPage(browser, srv.url);
     await page.locator('.row[data-go="sky:x"]').click();
