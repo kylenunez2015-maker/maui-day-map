@@ -532,6 +532,47 @@ function townCard(name){
   return h;
 }
 
+/* ---------- snorkel report (The Snorkel Store website, read in the viewer's browser) ---------- */
+const SNORKEL_SITE='https://thesnorkelstore.com/maui-snorkeling-conditions-reports/';
+const SNORKEL_API='https://thesnorkelstore.com/wp-json/wp/v2/pages?slug=maui-snorkeling-conditions-reports&_fields=modified,content';
+const SN_KEY='mdm-snorkel-v1';
+const storeLink = () => `<a class="lnk" href="${SNORKEL_SITE}" target="_blank" rel="noopener">The Snorkel Store</a>`;
+const snorkelWait = () => `Updates daily at 8 AM at ${storeLink()}.`;
+try{ const c=JSON.parse(localStorage.getItem(SN_KEY)||'null'); if(c && c.regions && c.date) S.snorkel=c; }catch(e){}
+function parseSnorkel(html){
+  const doc=new DOMParser().parseFromString(html,'text/html');
+  const blocks=[...doc.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li')].map(e=>e.textContent.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const MONTHS=['january','february','march','april','may','june','july','august','september','october','november','december'];
+  let date=null;
+  for(const b of blocks){ const m=b.match(/(?:sun|mon|tues|wednes|thurs|fri|satur)day,?\s+([a-z]+)\s+(\d{1,2}),?\s+(\d{4})/i);
+    if(m){ const mo=MONTHS.indexOf(m[1].toLowerCase()); if(mo>=0){ date=m[3]+'-'+String(mo+1).padStart(2,'0')+'-'+String(+m[2]).padStart(2,'0'); break; } } }
+  if(!date) return null;
+  const pats={northwest:/^north\s*-?west\b/i, kaanapali:/^ka\W?anapali\b/i, south:/^south\s*shore\b/i};
+  const isZone=b=>Object.values(pats).some(re=>re.test(b));
+  const regions={};
+  for(const [k,re] of Object.entries(pats)){
+    const i=blocks.findIndex(b=>re.test(b) && /:\s*\d+(\.\d+)?/.test(b)); if(i<0) continue;
+    const m=blocks[i].match(/:\s*(\d+(?:\.\d+)?)\s*(.*)$/); const rating=+m[1]; if(!(rating>=0 && rating<=10)) continue;
+    let text=m[2].trim(); if(!text && blocks[i+1] && !isZone(blocks[i+1])) text=blocks[i+1];
+    const notes=(text.match(/[^.!?]+[.!?]+(?=\s|$)/g)||[text]).map(x=>x.trim()).filter(Boolean);
+    regions[k]={rating, notes};
+  }
+  if(Object.keys(regions).length<3) return null;
+  const si=blocks.findIndex(b=>/^the skinny$/i.test(b));
+  return {date, source:'The Snorkel Store Maui Snorkel Report', regions, skinny: si>=0 && blocks[si+1] && !isZone(blocks[si+1]) ? blocks[si+1] : ''};
+}
+let snBusy=false;
+async function loadSnorkel(){
+  if(S.snorkel?.date===todayStr() || snBusy) return;           // today's report is already here: no need to fetch
+  snBusy=true;
+  try{
+    const j=await fetchJSON(SNORKEL_API,30000), page=Array.isArray(j)?j[0]:j;
+    const r=parseSnorkel(page?.content?.rendered||'');
+    if(r && (!S.snorkel || r.date>=S.snorkel.date)){ S.snorkel=r; if(r.date===todayStr()){ try{ localStorage.setItem(SN_KEY,JSON.stringify(r)); }catch(e){} } renderAll(); }
+  }catch(e){ console.warn('Snorkel report failed to load',e); }
+  finally{ snBusy=false; }
+}
+
 /* ---------- map ---------- */
 const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const BOUNDS=[[-156.75,20.52],[-155.92,21.08]];
@@ -797,9 +838,11 @@ function overview(){
   // snorkel
   const live=S.snorkel && S.snorkel.date===ds;
   h+=`<section class="sec"><div class="sech"><span class="dot" style="background:conic-gradient(var(--poor) 0 33%,var(--fair) 0 66%,var(--good) 0)"></span><h3>Snorkel</h3><small>${live?'The Snorkel Store':''}</small></div>`;
+  if(live && S.snorkel.skinny) h+=`<p class="note" style="margin:0 0 6px">${esc(S.snorkel.skinny)}</p>`;
   if(live){ h+=Object.entries(ZONES).map(([id,z])=>{ const r=S.snorkel.regions?.[id]; if(!r) return ''; const v=+r.rating;
       return `<button class="row" data-go="zone:${id}"><span class="score" style="background:${rateColor(v)}">${v.toFixed(1)}</span><span class="nm">${esc(z.name)}<small>${esc(r.notes?.[0]||z.areas)}</small></span></button>`; }).join(''); }
-  else h+=`<p class="note">${S.snorkel? 'The report posts each morning. Check back '+(isToday?'tomorrow':L.dow+' morning')+'.' : 'Waiting for the first report.'}</p>`;
+  else h+=`<p class="note">${snorkelWait()}</p>`;
+  if(live) h+=`<p class="foot" style="padding-top:4px">Today’s Maui Snorkel Report from ${storeLink()}.</p>`;
   h+='</section>';
   h+=wxSection(ds);
   // night sky
@@ -874,13 +917,13 @@ function tideChart(s0,P,ws,isToday){
 function zoneCard(id){
   const z=ZONES[id]; setTitle(z.name+' snorkel',true); const ds=activeDay(), live=S.snorkel&&S.snorkel.date===ds, r=S.snorkel?.regions?.[id];
   let h=`<p class="note" style="margin:12px 0 0">${esc(z.areas)}</p>`;
-  if(!live||!r) return h+`<p class="note" style="margin-top:14px">${S.snorkel? 'The Snorkel Store posts this zone’s rating each morning. '+(S.snorkel.date<ds?'Check back that morning.':''):'Waiting for the first report.'}</p>`;
+  if(!live||!r) return h+`<p class="note" style="margin-top:14px">${snorkelWait()}</p>`;
   const v=+r.rating;
   h+=`<div class="big"><span class="v" style="color:${rateColor(v)}">${v.toFixed(1)}</span><span class="u">out of 10 · ${v>=7?'Go snorkel':v>=4?'Use caution':'Stay out of the water'}</span></div>`;
   h+=`<ul class="bul">${(r.notes||[]).map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`;
   const best=Object.entries(S.snorkel.regions).sort((a,b)=>b[1].rating-a[1].rating)[0];
   if(best && best[0]!==id) h+=`<section class="sec"><div class="sech"><h3>Best zone today</h3></div><button class="row" data-go="zone:${best[0]}"><span class="score" style="background:${rateColor(+best[1].rating)}">${(+best[1].rating).toFixed(1)}</span><span class="nm">${esc(ZONES[best[0]].name)}</span><span class="muted">›</span></button></section>`;
-  h+=`<p class="foot">The Snorkel Store Maui Snorkel Report, ${esc(dlab(S.snorkel.date).long)} ${esc(dlab(S.snorkel.date).md)}. Always follow lifeguard and official ocean safety guidance.</p>`;
+  h+=`<p class="foot">Maui Snorkel Report from ${storeLink()}, ${esc(dlab(S.snorkel.date).long)} ${esc(dlab(S.snorkel.date).md)}. Updates daily at 8 AM. Always follow lifeguard and official ocean safety guidance.</p>`;
   return h;
 }
 function eveningWin(ds,n){ const mid=dayStart(ds)+864e5; return n.wins.find(w=>w[0]<mid)||null; }
@@ -967,7 +1010,7 @@ addEventListener('resize',()=>{ if(!S.sel) map.fitBounds(BOUNDS,{padding:fitPad(
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ if(!map.getLayer('ocean')) return; map.setPaintProperty('bg','background-color',css('--ocean')); map.setPaintProperty('ocean','fill-color',css('--ocean')); map.setPaintProperty('halo','fill-color',css('--shelf')); map.setPaintProperty('islands','fill-color',css('--isle')); });
 setInterval(()=>{ if(S.loaded) { renderMarkers(); if(!S.sel) renderPanel(); } }, 5*60e3);
 
-loadWeather(); loadSwell(); setInterval(()=>{ loadWeather(); loadSwell(); },15*60e3);
+loadWeather(); loadSwell(); setInterval(()=>{ loadWeather(); loadSwell(); loadSnorkel(); },15*60e3);
 addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && S.wx && Date.now()-S.wx.at>10*60e3) loadWeather(); });
 renderPanelPlaceholder();
 function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="padding-top:14px">Loading the map…</p>'; }
@@ -976,7 +1019,9 @@ function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="
 (async () => {
   const get = n => fetch('data/'+n+'.json?v='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);
   const [sn,su,ti,ev] = await Promise.all(['snorkel','surf','tides','events'].map(get));
-  S.snorkel=sn; S.surf=su; S.tides=ti; S.events=ev; S.dbState='ok'; renderAll();
+  if(sn && sn.regions && (!S.snorkel || (sn.date||'')>(S.snorkel.date||''))) S.snorkel=sn;
+  S.surf=su; S.tides=ti; S.events=ev; S.dbState='ok'; renderAll();
+  loadSnorkel();
 })();
 })();
 </script>
