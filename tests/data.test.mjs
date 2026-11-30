@@ -49,6 +49,11 @@ describe('surf.json', ()=>{
   });
 });
 
+test('surf.json is not stale: it covers the day the tides were refreshed (both written by the same run)', ()=>{
+  const su=read('surf'), ti=read('tides');
+  assert.ok(Object.keys(su.days).some(d=>d>=ti.updated), `surf forecast (issued ${su.issued}) has no day on or after ${ti.updated}; the NWS page was probably an old copy`);
+});
+
 describe('tides.json', ()=>{
   const ti = read('tides');
   test('both stations have time-ordered high/low predictions', ()=>{
