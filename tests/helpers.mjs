@@ -34,12 +34,12 @@ export function weatherFor(url){
 }
 /** Fake Haleakalā summit forecast: clear tonight (Nov 29), cloudy the next night, coldest 38°F before dawn. */
 export function summitFixture(){
-  const time=[], T=[], A=[], M=[], H=[], W=[], G=[], P=[];
+  const time=[], T=[], A=[], M=[], H=[], W=[], G=[], P=[], C=[];
   for(let i=0;i<72;i++){ const ms=Date.parse('2026-11-29T00:00:00Z')+i*36e5, d=new Date(ms), t=d.toISOString().slice(0,13)+':00', hr=d.getUTCHours(), day=Math.floor(i/24);
     const night = hr>=19 || hr<=5; time.push(t); T.push(night? (hr===5?38:42) : 55); A.push(night?30:50);
-    M.push(night ? (day===0||(day===1&&hr<=5) ? 10 : 70) : 40); H.push(night ? 5 : 20); W.push(night?18:10); G.push(night?30:15); P.push(night?10:0); }
+    M.push(night ? (day===0||(day===1&&hr<=5) ? 10 : 70) : 40); H.push(night ? 5 : 20); W.push(night?18:10); G.push(night?30:15); P.push(night?10:0); C.push(0); }
   return { current:{temperature_2m:45,apparent_temperature:37,wind_speed_10m:14,wind_gusts_10m:25,weather_code:0,is_day:1},
-    hourly:{time,temperature_2m:T,apparent_temperature:A,cloud_cover_mid:M,cloud_cover_high:H,wind_speed_10m:W,wind_gusts_10m:G,precipitation_probability:P} };
+    hourly:{time,temperature_2m:T,apparent_temperature:A,cloud_cover_mid:M,cloud_cover_high:H,wind_speed_10m:W,wind_gusts_10m:G,precipitation_probability:P,weather_code:C} };
 }
 /** Fake Open-Meteo marine response: south/west/north/east points with fixed swell. */
 export function marineFor(){

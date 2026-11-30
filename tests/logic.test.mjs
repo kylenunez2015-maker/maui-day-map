@@ -196,6 +196,14 @@ describe('night sky', ()=>{
     assert.deepEqual(r.bad, []); assert.equal(r.gem,'Geminids');
     assert.match(r.soon, /Geminids peak in 3 nights/); assert.match(r.tonight, /Geminids peak tonight/); assert.equal(r.quiet,'');
   });
+  test('summit sky label: clear, showers possible, and fog overriding a clear upper sky', async()=>{
+    const r=await inPage(page, m=>[m.skyWord({cloud:6,rain:10,fog:0}), m.skyWord({cloud:6,rain:47,fog:0}), m.skyWord({cloud:6,rain:47,fog:0.5}), m.skyWord({cloud:35,rain:0,fog:0}), m.skyWord({cloud:70,rain:60,fog:0.1})]);
+    assert.deepEqual(r, [['Clear','p-good'],['Clear, showers possible','p-fair'],['Fog or showers','p-poor'],['Partly cloudy','p-fair'],['Cloudy','p-poor']]);
+  });
+  test('summit night summary covers only the dark hours', async()=>{
+    const sn=await inPage(page, m=>m.summitNight('2026-11-29'));
+    assert.equal(sn.low, 38); assert.equal(sn.cloud, 10); assert.equal(sn.fog, 0);
+  });
   test('moon phase name for tonight', async()=>{
     const n=await inPage(page, m=>m.night('2026-11-29'));
     assert.equal(n.name,'Waning gibbous'); assert.ok(n.frac>0.5 && n.frac<0.8);
