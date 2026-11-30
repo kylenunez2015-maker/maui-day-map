@@ -73,6 +73,16 @@ describe('the brief', ()=>{
   });
 });
 
+describe('robustness', ()=>{
+  test('the brief appears even when the map can’t finish loading (e.g. a background tab)', async()=>{
+    const ctx=await browser.newContext(); await ctx.route('**/geo.json', ()=>{});   // never answers, so the map never loads
+    const { openPageIn }=await import('./helpers.mjs'); const page=await openPageIn(ctx, srv.url);
+    assert.equal(await page.evaluate(()=>window.__mdm.S.loaded), false);
+    assert.deepEqual((await headings(page)).slice(0,3), ['Community events','Tides','Surf']);
+    await ctx.close();
+  });
+});
+
 describe('buoys', ()=>{
   test('Today shows each shore’s translation and every buoy, with Maui’s offline buoys greyed out', async()=>{
     const page=await openPage(browser, srv.url); await page.waitForFunction(()=>window.__mdm.S.buoys?.byId);

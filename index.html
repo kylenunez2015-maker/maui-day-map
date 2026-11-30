@@ -945,7 +945,7 @@ async function zoomCluster(id,c){
 function paddedFit(extra=60){ const p=fitPad(); return {top:p.top+extra/2,bottom:p.bottom+extra/2,left:p.left+extra/2,right:p.right+extra/2}; }
 
 /* ---------- render ---------- */
-function renderAll(){ if(!S.loaded) return; renderHeader(); renderMarkers(); updateEventSource(); drawEventMarkers(); renderPanel(); }
+function renderAll(){ renderHeader(); renderPanel(); if(!S.loaded) return; renderMarkers(); updateEventSource(); drawEventMarkers(); }   // the brief never waits for the map (a background tab pauses map drawing)
 function renderHeader(){
   const t=dlab(todayStr()); $('dateLbl').textContent=t.dow+' '+t.md;
   $('seg').dataset.v=S.view; $('vToday').setAttribute('aria-pressed',S.view==='today'); $('vAhead').setAttribute('aria-pressed',S.view==='ahead');

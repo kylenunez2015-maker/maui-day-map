@@ -45,8 +45,11 @@ export function marineFor(){
  * viewport, storage (localStorage entries to seed before the page runs).
  */
 export async function openPage(browser, base, opts={}){
-  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', viewport={width:1280,height:900}, storage } = opts;
-  const ctx = await browser.newContext({ viewport });
+  return openPageIn(await browser.newContext({ viewport: opts.viewport||{width:1280,height:900} }), base, opts);
+}
+/** Same as openPage, but in a context you made (e.g. with extra routes). */
+export async function openPageIn(ctx, base, opts={}){
+  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', storage } = opts;
   const page = await ctx.newPage();
   page.errors=[]; page.on('pageerror',e=>page.errors.push(e.message));
   page.requests={weather:0, swell:0, snorkel:0, buoys:0};
