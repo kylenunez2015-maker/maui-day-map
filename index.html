@@ -414,6 +414,66 @@ function moonSvg(p,f,r=20){
   return `<svg width="${r*2+4}" height="${r*2+4}" viewBox="${-r-2} ${-r-2} ${r*2+4} ${r*2+4}" aria-hidden="true"><circle r="${r}" fill="#2B3A55"/><path d="M0 ${-r}A${r} ${r} 0 0 ${s1} 0 ${r}A${rx} ${r} 0 0 ${s2} 0 ${-r}Z" fill="#F4F1DE"/><circle r="${r}" fill="none" stroke="#fff" stroke-opacity=".35"/></svg>`;
 }
 
+/* ---------- Milky Way core (galactic center) from Kīhei ---------- */
+const GC={ra:266.405, dec:-29.008};                       // Sagittarius A*, J2000
+function altGC(ms){ const r=Math.PI/180, jd=ms/864e5+2440587.5, gmst=280.46061837+360.98564736629*(jd-2451545);
+  const ha=((gmst+SKY.lng-GC.ra)%360+540)%360-180;
+  return Math.asin(Math.sin(SKY.lat*r)*Math.sin(GC.dec*r)+Math.cos(SKY.lat*r)*Math.cos(GC.dec*r)*Math.cos(ha*r))/r; }
+// first stretch of full dark (sun 18° down) on the night that starts on ds when the core is at least 10° up; moonless=true also needs the moon down
+function coreWindow(ds,moonless){
+  const s0=dayStart(ds), t1=SunCalc.getTimes(new Date(s0+12*36e5),SKY.lat,SKY.lng), t2=SunCalc.getTimes(new Date(s0+36*36e5),SKY.lat,SKY.lng);
+  const dusk=+t1.night, dawn=+t2.nightEnd; if(!isFinite(dusk)||!isFinite(dawn)) return null;
+  const thin = moonless ? SunCalc.getMoonIllumination(new Date(s0+21*36e5)).fraction<0.15 : true;
+  let a=null,b=null;
+  for(let m=dusk;m<=dawn;m+=6e5){ const ok = altGC(m)>=10 && (thin || SunCalc.getMoonPosition(new Date(m),SKY.lat,SKY.lng).altitude<0);
+    if(ok){ if(a===null) a=m; b=m; } else if(a!==null) break; }
+  return a!==null && b-a>=30*6e4 ? [a,b] : null;
+}
+const _mw={};
+function mwSeason(y){ if(_mw[y]) return _mw[y]; let first=null,last=null;
+  for(let t=Date.UTC(y,0,1); new Date(t).getUTCFullYear()===y; t+=864e5){ const ds=ymd(new Date(t)); if(coreWindow(ds)){ if(!first) first=ds; last=ds; } }
+  return _mw[y]={first,last}; }
+const dayDiff=(a,b)=>Math.round((dayStart(b)-dayStart(a))/864e5);
+function mwStatus(ds){ const y=+ds.slice(0,4), s=mwSeason(y);
+  if(s.first && ds>=s.first && ds<=s.last) return {on:true, start:s.first, end:s.last};
+  const nx = s.first && ds<s.first ? mwSeason(y) : mwSeason(y+1); return {on:false, start:nx.first, end:nx.last}; }
+
+/* ---------- meteor showers (American Meteor Society 2026 list; International Meteor Organization 2027 calendar) ----------
+   peak = the evening the peak night begins, Hawaiʻi time. Extend this list each year. */
+const METEORS=[
+  ['Northern Taurids','2026-10-20','2026-12-10','2026-11-11',5,'Few but slow, bright fireballs; the radiant is highest around midnight.'],
+  ['Leonids','2026-11-06','2026-11-30','2026-11-16',15,'Best after midnight.'],
+  ['Geminids','2026-12-04','2026-12-17','2026-12-13',150,'The year’s best shower. The radiant is up by about 10 PM, so it’s good all night.'],
+  ['Ursids','2026-12-17','2026-12-26','2026-12-21',10,'The radiant sits low in the north from Hawaiʻi; best just before dawn.'],
+  ['Quadrantids','2026-12-28','2027-01-12','2027-01-03',120,'A sharp peak lasting only hours; look before dawn.'],
+  ['Lyrids','2027-04-14','2027-04-30','2027-04-22',18,'Best before dawn.'],
+  ['Eta Aquariids','2027-04-19','2027-05-28','2027-05-05',50,'Great from Hawaiʻi’s southern latitude, with no moon this year; best in the hour before dawn.'],
+  ['Southern Delta Aquariids','2027-07-12','2027-08-23','2027-07-30',25,'Best after midnight, low in the south.'],
+  ['Alpha Capricornids','2027-07-03','2027-08-15','2027-07-30',5,'Few but bright, slow fireballs; good in the evening.'],
+  ['Perseids','2027-07-17','2027-08-24','2027-08-12',110,'Best after midnight.'],
+  ['Draconids','2027-10-06','2027-10-10','2027-10-08',5,'An evening shower; best soon after dark.'],
+  ['Orionids','2027-10-02','2027-11-07','2027-10-21',20,'Best after midnight.'],
+  ['Southern Taurids','2027-09-20','2027-11-20','2027-11-05',7,'Few but slow, bright fireballs; the radiant is highest around midnight.'],
+  ['Northern Taurids','2027-10-20','2027-12-10','2027-11-12',5,'Few but slow, bright fireballs; the radiant is highest around midnight.'],
+  ['Leonids','2027-11-06','2027-11-30','2027-11-17',15,'Best after midnight.'],
+  ['Geminids','2027-12-04','2027-12-20','2027-12-13',150,'The year’s best shower; good from about 10 PM on.'],
+  ['Ursids','2027-12-17','2027-12-26','2027-12-22',10,'The radiant sits low in the north from Hawaiʻi; best just before dawn.'],
+].map(([name,start,end,peak,zhr,tip])=>({name,start,end,peak,zhr,tip}));
+const peakOn = ds => METEORS.find(m=>m.peak===ds);
+const moonAtPeak = m => Math.round(SunCalc.getMoonIllumination(new Date(dayStart(m.peak)+25*36e5)).fraction*100);
+function meteorNote(ds){
+  const pk=peakOn(ds); if(pk) return `☄️ ${pk.name} peak tonight, up to ${pk.zhr} an hour in a dark sky`;
+  const soon=METEORS.find(m=>m.zhr>=15 && m.peak>ds && dayDiff(ds,m.peak)<=4); if(soon){ const n=dayDiff(ds,soon.peak); return `☄️ ${soon.name} peak ${n===1?'tomorrow night':'in '+n+' nights'} (${dlab(soon.peak).dow} ${dlab(soon.peak).md})`; }
+  const act=METEORS.find(m=>m.zhr>=15 && ds>=m.start && ds<=m.end); if(act) return `☄️ ${act.name} active; peak ${act.peak<ds?'was':'is'} ${dlab(act.peak).md}`;
+  return '';
+}
+function mwNote(ds){
+  const st=mwStatus(ds); if(!st.start) return '';
+  if(st.on){ const w=coreWindow(ds,true), w0=w||coreWindow(ds), left=dayDiff(ds,st.end);
+    return '🌌 '+(w?`Milky Way core in full dark ${hm(w[0])}–${hm(w[1])}`: w0?`Milky Way core up ${hm(w0[0])}–${hm(w0[1])}, but the moon is up`:'Milky Way season, but the core isn’t up in full dark tonight')+(left<=21?` · season ends ${dlab(st.end).md}`:''); }
+  const n=dayDiff(ds,st.start); return `🌌 Milky Way season begins ${dlab(st.start).md}${n<=60?` (in ${n} days)`:''}, with the core rising before dawn`;
+}
+
 /* ---------- weather (live from Open-Meteo, in the viewer's browser) ---------- */
 const TOWNS = LABELS.filter(l=>l[3]==='town').map(([name,lng,lat])=>({name,lng,lat}));
 const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude='+TOWNS.map(t=>t.lat).join(',')+'&longitude='+TOWNS.map(t=>t.lng).join(',')
@@ -826,7 +886,8 @@ function renderMarkers(){
     l.el.classList.toggle('sel',S.sel?.type==='town'&&S.sel.id===l.t); });
   { const il=SunCalc.getMoonIllumination(new Date()), sw=document.querySelector('.lyr[data-l="sky"] .sw');
     if(sw){ sw.innerHTML=moonSvg(il.phase,il.fraction,7); sw.title=PHASES.find(p=>il.phase<p[0])[1]+', '+Math.round(il.fraction*100)+'% lit'; } }
-  if(M.sky){ const n=night(ds); M.sky.el.querySelector('.mn').innerHTML=moonSvg(n.phase,n.frac,13);
+  if(M.sky){ const n=night(ds), pk=peakOn(ds); M.sky.el.querySelector('.mn').innerHTML=moonSvg(n.phase,n.frac,13);
+    M.sky.el.querySelector('.tag').textContent = pk ? '☄️ '+pk.name+' tonight' : 'Stargazing';
     M.sky.el.classList.toggle('hide',!S.layers.sky); M.sky.el.classList.toggle('sel',S.sel?.type==='sky'); }
   const live = S.snorkel && S.snorkel.date===ds;
   const regions = S.snorkel?.regions||{};
@@ -920,7 +981,7 @@ function overview(){
   // night sky
   const n=night(ds), sc=c=>clock(c).replace(' AM','a').replace(' PM','p');
   h+=`<section class="sec"><div class="sech"><span style="display:grid;place-items:center;width:16px;height:16px">${moonSvg(n.phase,n.frac,6)}</span><h3>Night sky</h3><small>${isToday?'Tonight':L.dow+' night'}</small></div>
-    <button class="row" data-go="sky:x"><span>${moonSvg(n.phase,n.frac,14)}</span><span class="nm">${n.name}<small>${Math.round(n.frac*100)}% lit · ${n.rise?'rises '+sc(n.rise):'no moonrise'} · ${n.set?'sets '+sc(n.set):'no moonset'}</small></span><span class="num" style="font-size:12px">${n.wins.length?sc(n.wins[0][0])+'–'+sc(n.wins[0][1]):'Bright moon'}</span></button></section>`;
+    <button class="row" data-go="sky:x"><span>${moonSvg(n.phase,n.frac,14)}</span><span class="nm">${n.name}<small>${Math.round(n.frac*100)}% lit · ${n.rise?'rises '+sc(n.rise):'no moonrise'} · ${n.set?'sets '+sc(n.set):'no moonset'}</small></span><span class="num" style="font-size:12px">${n.wins.length?sc(n.wins[0][0])+'–'+sc(n.wins[0][1]):'Bright moon'}</span></button>${[meteorNote(ds),mwNote(ds)].filter(Boolean).map(t=>`<p class="note" style="margin:2px 0 4px">${esc(t)}</p>`).join('')}</section>`;
   h+=`<p class="foot">Snorkel ratings: The Snorkel Store daily report. Surf: NWS Honolulu surf forecast and Open-Meteo swell model. Tides: NOAA predictions. Weather: Open-Meteo. Imagery: Esri World Imagery (Esri, Maxar, Earthstar Geographics). Terrain: AWS Terrain Tiles.</p>`;
   return h;
 }
@@ -999,6 +1060,23 @@ function zoneCard(id){
   h+=`<p class="foot">Maui Snorkel Report from ${storeLink()}, ${esc(dlab(S.snorkel.date).long)} ${esc(dlab(S.snorkel.date).md)}. Updates daily at 8 AM. Always follow lifeguard and official ocean safety guidance.</p>`;
   return h;
 }
+function skyExtras(){
+  const ds=todayStr(), st=mwStatus(ds);
+  let h=`<section class="sec"><div class="sech"><h3>Milky Way</h3><small>${st.on?'In season':'Off season'}</small></div>`;
+  if(st.start){
+    h+=`<p class="note" style="margin:0 0 4px">${esc(mwNote(ds))}.</p>`;
+    h+=`<p class="note" style="margin:0">Season from Kīhei: <b>${dlab(st.start).md} – ${dlab(st.end).md}, ${st.start.slice(0,4)}</b>. That’s when the galactic core is at least 10° up during full dark. It starts as a pre-dawn view and moves into the evening by late summer. Look south, away from town lights.</p>`;
+  }
+  h+='</section>';
+  const today=ds, act=METEORS.filter(m=>today>=m.start && today<=m.end).sort((a,b)=>b.zhr-a.zhr);
+  const next=METEORS.filter(m=>m.peak>=today && m.zhr>=15 && !act.includes(m)).sort((a,b)=>a.peak<b.peak?-1:1).slice(0,2);
+  const row=(m,lbl)=>{ const d=dayDiff(today,m.peak), when = d===0?'Peak tonight': d>0?`Peak ${dlab(m.peak).dow} ${dlab(m.peak).md} night${d<=14?` (in ${d} night${d===1?'':'s'})`:''}`:`Peaked ${dlab(m.peak).md}; active through ${dlab(m.end).md}`;
+    return `<div class="tday"><div class="tdh"><b>☄️ ${esc(m.name)}</b><span class="pill ${m.zhr>=50?'p-good':m.zhr>=15?'p-fair':'p-mute'}">up to ${m.zhr}/hr</span></div><p class="note" style="margin:0">${when}${d>=0?` · moon ${moonAtPeak(m)}% lit`:''}. ${esc(m.tip)}${lbl?' '+lbl:''}</p></div>`; };
+  h+=`<section class="sec"><div class="sech"><h3>Meteor showers</h3><small>${act.length?act.length+' active now':'None active'}</small></div>`;
+  h+= act.map(m=>row(m)).join('') + (next.length?`<p class="wxsub" style="margin-top:8px">Coming up</p>`+next.map(m=>row(m)).join(''):'');
+  h+=`<p class="foot" style="padding-top:6px">Rates are the best case under a perfectly dark sky with the radiant overhead; expect fewer. Dates: American Meteor Society and International Meteor Organization.</p></section>`;
+  return h;
+}
 function eveningWin(ds,n){ const mid=dayStart(ds)+864e5; return n.wins.find(w=>w[0]<mid)||null; }
 function skyBar(ds,w){
   const s0=dayStart(ds)+18*36e5, e0=dayStart(ds)+25*36e5, X=t=>Math.max(0,Math.min(100,(t-s0)/(e0-s0)*100));
@@ -1009,12 +1087,13 @@ function skyCard(){
   const days=[...Array(14)].map((_,i)=>ymd(new Date(hstNow().getTime()+i*864e5)));
   const rows=days.map(ds=>{ const n=night(ds), w=eveningWin(ds,n); return {ds,n,w,hrs:w?(w[1]-w[0])/36e5:0}; });
   const best=Math.max(...rows.map(r=>r.hrs));
-  let h=`<p class="note" style="margin:12px 0 4px">Evening dark-sky windows from Kīhei: full dark with the moon down. Bars run 6 PM to 1 AM, with tick marks at 9 PM and midnight. Tap a night for the full timeline.</p>
+  let h=skyExtras();
+  h+=`<p class="note" style="margin:12px 0 4px">Evening dark-sky windows from Kīhei: full dark with the moon down. Bars run 6 PM to 1 AM, with tick marks at 9 PM and midnight. Tap a night for the full timeline.</p>
 `;
   h+=rows.map(({ds,n,w,hrs})=>{
     const L=dlab(ds), open=S.skyDay===ds, isBest=hrs>0&&hrs===best;
     let r=`<button class="row skyrow" data-sky="${ds}" aria-expanded="${open}"><span>${moonSvg(n.phase,n.frac,10)}</span>
-      <span class="nm">${ds===todayStr()?'Tonight':L.dow+' '+L.md}${isBest?' <span class="pill p-good">Best</span>':''}<small>${w?`${hm(w[0])} – ${hm(w[1])}`:'Moon up after dark'}</small></span>
+      <span class="nm">${ds===todayStr()?'Tonight':L.dow+' '+L.md}${isBest?' <span class="pill p-good">Best</span>':''}${peakOn(ds)?` <span class="pill p-fair">☄️ ${esc(peakOn(ds).name)}</span>`:''}<small>${w?`${hm(w[0])} – ${hm(w[1])}`:'Moon up after dark'}${(()=>{ const c=coreWindow(ds,true); return c?` · 🌌 core ${hm(c[0])}–${hm(c[1])}`:''; })()}</small></span>
       ${skyBar(ds,w)}<span class="num skyh">${w?hrs.toFixed(1)+'h':'—'}</span></button>`;
     if(open){
       const ev=[['Sunset',n.sunset],['Full dark',n.dusk],n.rise&&['Moonrise',n.rise],n.set&&['Moonset',n.set],['First light',n.dawn],['Sunrise',n.sunrise]].filter(Boolean).sort((a,b)=>a[1]-b[1]);
