@@ -1,37 +1,44 @@
 {
-  "from": "2026-11-30",
-  "to": "2026-12-07",
-  "updated": "2026-11-30",
+  "from": "2026-12-01",
+  "to": "2026-12-08",
+  "updated": "2026-12-01",
   "sources": [
     "Maui Now",
     "The Shops at Wailea",
     "Hawaiʻi Public Radio community calendar",
     "County of Maui",
     "Maui Family Magazine",
+    "Maui Arts & Cultural Center",
     "Maui Brewing Co. Kīhei",
     "Pāʻia Bay Coffee & Bar"
   ],
   "items": [
     {
-      "id": "paia-market",
-      "title": "Sunday farmers market",
+      "id": "hui-marketplace",
+      "title": "Hui Holiday Marketplace",
       "days": [
-        "2026-12-06"
+        "2026-12-01",
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05",
+        "2026-12-07",
+        "2026-12-08"
       ],
-      "time": "8 AM–1 PM",
-      "sort": 800,
-      "place": "499 Baldwin Ave",
-      "town": "Pāʻia",
-      "lat": 20.9102,
-      "lng": -156.3786,
-      "desc": "Weekly Sunday farmers market in Pāʻia.",
-      "url": "https://mauifamilymagazine.com/events/month/2026-11/"
+      "time": "9 AM–4 PM",
+      "sort": 900,
+      "place": "Hui Noʻeau Visual Arts Center, 2841 Baldwin Ave",
+      "town": "Makawao",
+      "lat": 20.86,
+      "lng": -156.326,
+      "desc": "Free holiday market of Hawaiʻi artists and makers: ceramics, jewelry, keiki gifts and ornaments. Open Monday–Saturday through Dec 24.",
+      "caveat": "Map pin is approximate.",
+      "url": "https://mauinow.com/2026/11/13/hui-noeau-celebrates-the-holiday-season-with-hui-holidays-2026-at-kaluanui-estate/"
     },
     {
       "id": "shops-wailea-santa",
       "title": "Free photos with Santa",
       "days": [
-        "2026-11-30",
         "2026-12-01",
         "2026-12-02",
         "2026-12-03",
@@ -51,6 +58,105 @@
       "url": "https://www.theshopsatwailea.com/events"
     },
     {
+      "id": "world-aids-day-proarts",
+      "title": "World AIDS Day program",
+      "days": [
+        "2026-12-01"
+      ],
+      "time": "2–4 PM",
+      "sort": 1400,
+      "place": "ProArts Playhouse, 1280 S Kīhei Rd (Azeka Mauka)",
+      "town": "Kīhei",
+      "lat": 20.7622,
+      "lng": -156.4573,
+      "desc": "Maui AIDS Foundation performances and speakers. Free, with free parking and refreshments.",
+      "url": "https://www.hawaiipublicradio.org/community-calendar/event/world-aids-day-26-11-2026-23-15-43"
+    },
+    {
+      "id": "qkc-kamehameha-band",
+      "title": "Kamehameha Schools Maui band, ʻukulele & guitar ensemble",
+      "days": [
+        "2026-12-01"
+      ],
+      "time": "",
+      "sort": 1700,
+      "desc": "Free holiday performance by Kamehameha Schools Maui middle and high school musicians.",
+      "caveat": "Time and stage aren’t given in the announcement.",
+      "url": "https://mauinow.com/2026/11/25/queen-ka%CA%BBahumanu-center-rings-in-holiday-season-with-festive-events-shopping-opportunities/",
+      "place": "Queen Kaʻahumanu Center, 275 W Kaʻahumanu Ave",
+      "town": "Kahului",
+      "lat": 20.8868,
+      "lng": -156.4767
+    },
+    {
+      "id": "napili-keiki-hula",
+      "title": "Napili Kai Foundation keiki hula show",
+      "days": [
+        "2026-12-01",
+        "2026-12-08"
+      ],
+      "time": "5:30–6:30 PM",
+      "sort": 1730,
+      "desc": "Keiki of the Napili Kai Foundation dance hula; doors at 5 PM. $10 for adults.",
+      "caveat": "Children’s price isn’t listed.",
+      "url": "https://mauifamilymagazine.com/event/napili-kai-foundation-keiki-hula-show-2-2/2026-12-08/",
+      "place": "Hale Aloha Pavilion, Napili Kai Beach Resort, 5900 Honoapiʻilani Rd",
+      "town": "Nāpili",
+      "lat": 20.9978,
+      "lng": -156.6672
+    },
+    {
+      "id": "mbc-kihei-trivia",
+      "title": "Trivia night",
+      "days": [
+        "2026-12-01"
+      ],
+      "time": "7–8:30 PM",
+      "sort": 1900,
+      "desc": "First- and third-Tuesday trivia in the MBC Kīhei tasting room; doors open at 6 PM.",
+      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
+      "town": "Kīhei",
+      "lat": 20.7445,
+      "lng": -156.444,
+      "url": "https://www.mbcrestaurants.com/kihei/",
+      "category": "restaurant"
+    },
+    {
+      "id": "jo-koy-macc",
+      "title": "Jo Koy: Koy Meets World Tour",
+      "days": [
+        "2026-12-01",
+        "2026-12-02"
+      ],
+      "time": "7 PM",
+      "sort": 1900,
+      "place": "Maui Arts & Cultural Center",
+      "town": "Kahului",
+      "lat": 20.8889,
+      "lng": -156.4722,
+      "desc": "Stand-up comedy from Jo Koy. Ticketed.",
+      "caveat": "The MACC listing doesn’t show the theater, prices or age limit.",
+      "url": "https://mauiarts.org/events"
+    },
+    {
+      "id": "ultimate-air-toddler",
+      "title": "Toddler Time at Ultimate Air Maui",
+      "days": [
+        "2026-12-02",
+        "2026-12-04",
+        "2026-12-07"
+      ],
+      "time": "10 AM–12 PM",
+      "sort": 1000,
+      "place": "Ultimate Air Maui, 21 Laʻa St",
+      "town": "Wailuku",
+      "lat": 20.8866,
+      "lng": -156.4919,
+      "desc": "Trampoline-park time set aside for toddlers.",
+      "caveat": "Cost isn’t listed; map pin is approximate.",
+      "url": "https://mauifamilymagazine.com/event/ultimate-air-maui-toddler-time/2026-12-07/"
+    },
+    {
       "id": "shops-wailea-nevah",
       "title": "Mele Kalikimaka Show: Nevah Too Late",
       "days": [
@@ -67,25 +173,67 @@
       "url": "https://www.theshopsatwailea.com/events"
     },
     {
-      "id": "hui-marketplace",
-      "title": "Hui Holiday Marketplace",
+      "id": "qkc-bingo-bells",
+      "title": "Bingo Bells",
       "days": [
-        "2026-11-30",
-        "2026-12-01",
-        "2026-12-02",
-        "2026-12-03",
-        "2026-12-04",
-        "2026-12-05"
+        "2026-12-02"
       ],
-      "time": "9 AM–4 PM",
-      "sort": 900,
+      "time": "5–7 PM",
+      "sort": 1700,
+      "desc": "Free holiday bingo in center court; repeats Wednesdays through Dec 23.",
+      "url": "https://mauinow.com/2026/11/25/queen-ka%CA%BBahumanu-center-rings-in-holiday-season-with-festive-events-shopping-opportunities/",
+      "place": "Queen Kaʻahumanu Center, 275 W Kaʻahumanu Ave",
+      "town": "Kahului",
+      "lat": 20.8868,
+      "lng": -156.4767
+    },
+    {
+      "id": "mbc-kihei-2026-12-02",
+      "title": "Live music: Brian & Carisa Santana",
+      "days": [
+        "2026-12-02"
+      ],
+      "time": "6–8 PM",
+      "sort": 1800,
+      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei. Happy hour is 3–5 PM daily.",
+      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
+      "town": "Kīhei",
+      "lat": 20.7445,
+      "lng": -156.444,
+      "url": "https://www.mbcrestaurants.com/kihei/",
+      "category": "restaurant"
+    },
+    {
+      "id": "pbcb-trivia",
+      "title": "Trivia night",
+      "days": [
+        "2026-12-02"
+      ],
+      "time": "6–8 PM",
+      "sort": 1800,
+      "desc": "Weekly Wednesday trivia hosted by Trish Da Dish; open to all.",
+      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
+      "town": "Pāʻia",
+      "lat": 20.9106,
+      "lng": -156.3817,
+      "url": "https://www.paiabaycoffeeandbar.com/event",
+      "category": "restaurant"
+    },
+    {
+      "id": "hui-keiki-storytime",
+      "title": "Keiki Craft & Storytime",
+      "days": [
+        "2026-12-03"
+      ],
+      "time": "10–11 AM",
+      "sort": 1000,
       "place": "Hui Noʻeau Visual Arts Center, 2841 Baldwin Ave",
       "town": "Makawao",
       "lat": 20.86,
       "lng": -156.326,
-      "desc": "Free holiday market of Hawaiʻi artists and makers: ceramics, jewelry, keiki gifts and ornaments. Open Monday–Saturday through Dec 24.",
-      "caveat": "Map pin is approximate.",
-      "url": "https://mauinow.com/2026/11/13/hui-noeau-celebrates-the-holiday-season-with-hui-holidays-2026-at-kaluanui-estate/"
+      "desc": "A story followed by a hands-on art project for little ones and their grown-ups.",
+      "caveat": "Cost isn’t listed; map pin is approximate.",
+      "url": "https://mauifamilymagazine.com/event/keiki-craft-storytime/2026-12-03/"
     },
     {
       "id": "kaluanui-night-market",
@@ -104,6 +252,55 @@
       "url": "https://mauinow.com/2026/11/13/hui-noeau-celebrates-the-holiday-season-with-hui-holidays-2026-at-kaluanui-estate/"
     },
     {
+      "id": "mbc-kihei-2026-12-03",
+      "title": "Live music: Ikaika Cosma",
+      "days": [
+        "2026-12-03"
+      ],
+      "time": "6–8 PM",
+      "sort": 1800,
+      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei. Happy hour is 3–5 PM daily.",
+      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
+      "town": "Kīhei",
+      "lat": 20.7445,
+      "lng": -156.444,
+      "url": "https://www.mbcrestaurants.com/kihei/",
+      "category": "restaurant"
+    },
+    {
+      "id": "mulligans-magic",
+      "title": "Mulligan’s Magic Show with Brenton Keith",
+      "days": [
+        "2026-12-03"
+      ],
+      "time": "6:30–8 PM",
+      "sort": 1830,
+      "place": "Mulligan’s on the Blue, 100 Kaukahi St",
+      "town": "Wailea",
+      "lat": 20.6826,
+      "lng": -156.4372,
+      "category": "restaurant",
+      "desc": "Weekly Thursday family magic show. $10 adults; kids 5 and under free.",
+      "caveat": "The listing doesn’t name the venue; it’s assumed from the show name.",
+      "url": "https://mauifamilymagazine.com/event/mulligans-magic-show-with-brenton-keith/2026-12-03/"
+    },
+    {
+      "id": "pbcb-karaoke",
+      "title": "Live band karaoke",
+      "days": [
+        "2026-12-03"
+      ],
+      "time": "7–11 PM",
+      "sort": 1900,
+      "desc": "First-Thursday live band karaoke with Jeremy Savo & Friends.",
+      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
+      "town": "Pāʻia",
+      "lat": 20.9106,
+      "lng": -156.3817,
+      "url": "https://www.paiabaycoffeeandbar.com/event",
+      "category": "restaurant"
+    },
+    {
       "id": "kulanihakoi-band",
       "title": "Kūlanihākoʻi High School Band and Choir",
       "days": [
@@ -117,6 +314,22 @@
       "lat": 20.6879,
       "lng": -156.4412,
       "url": "https://www.theshopsatwailea.com/events"
+    },
+    {
+      "id": "qkc-frosty-fun-friday",
+      "title": "Frosty Fun Fridays",
+      "days": [
+        "2026-12-04"
+      ],
+      "time": "5:30–8:30 PM",
+      "sort": 1730,
+      "desc": "Holiday-themed activities and festivities in center court.",
+      "caveat": "Cost isn’t stated.",
+      "url": "https://mauinow.com/2026/11/25/queen-ka%CA%BBahumanu-center-rings-in-holiday-season-with-festive-events-shopping-opportunities/",
+      "place": "Queen Kaʻahumanu Center, 275 W Kaʻahumanu Ave",
+      "town": "Kahului",
+      "lat": 20.8868,
+      "lng": -156.4767
     },
     {
       "id": "wailuku-first-friday",
@@ -134,6 +347,38 @@
       "url": "https://mauinow.com/2026/11/17/winter-in-wailuku-brings-holiday-cheer-to-dec-4-first-friday/"
     },
     {
+      "id": "mbc-kihei-2026-12-04",
+      "title": "Live music: Peter & Josh",
+      "days": [
+        "2026-12-04"
+      ],
+      "time": "6–8 PM",
+      "sort": 1800,
+      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei. Happy hour is 3–5 PM daily.",
+      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
+      "town": "Kīhei",
+      "lat": 20.7445,
+      "lng": -156.444,
+      "url": "https://www.mbcrestaurants.com/kihei/",
+      "category": "restaurant"
+    },
+    {
+      "id": "pbcb-fnl",
+      "title": "Friday Night Live",
+      "days": [
+        "2026-12-04"
+      ],
+      "time": "7–11 PM",
+      "sort": 1900,
+      "desc": "Friday night live music in Pāʻia.",
+      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
+      "town": "Pāʻia",
+      "lat": 20.9106,
+      "lng": -156.3817,
+      "url": "https://www.paiabaycoffeeandbar.com/event",
+      "category": "restaurant"
+    },
+    {
       "id": "mcfcu-holiday-fair",
       "title": "MCFCU Holiday Fair",
       "days": [
@@ -148,6 +393,22 @@
       "desc": "Free fair of member-owned small businesses with Santa photos and door prizes. Bring a non-perishable food donation for the Maui Food Bank.",
       "caveat": "Map pin is approximate.",
       "url": "https://mauinow.com/2026/11/26/maui-county-federal-credit-union-to-host-third-annual-holiday-fair-showcasing-member-owned-businesses/"
+    },
+    {
+      "id": "waldorf-holiday-faire",
+      "title": "Haleakalā Waldorf School Holiday Faire",
+      "days": [
+        "2026-12-05"
+      ],
+      "time": "9 AM–4 PM",
+      "sort": 900,
+      "place": "Haleakalā Waldorf School, 4160 Lower Kula Rd",
+      "town": "Kula",
+      "lat": 20.7905,
+      "lng": -156.3265,
+      "desc": "Live entertainment, silent auction, vendors, wreaths and crafts, bakery, children’s games and a puppet show.",
+      "caveat": "Seen in Maui Family Magazine’s December listing; confirm the date with the school. Map pin is approximate.",
+      "url": "https://mauifamilymagazine.com/events/month/2026-12/"
     },
     {
       "id": "maui-choral-arts",
@@ -221,155 +482,26 @@
       "sort": 1800,
       "place": "A&B Amphitheater, Maui Arts & Cultural Center",
       "town": "Kahului",
-      "lat": 20.889,
-      "lng": -156.4575,
+      "lat": 20.8889,
+      "lng": -156.4722,
       "desc": "Reggae-rock band Iration; gates at 5 PM. Ticketed, prices rise on show day.",
       "url": "https://mauinow.com/2026/11/06/iration-brings-reggae-rock-to-ab-amphitheater-dec-5-discounted-tickets-end-tuesday/"
     },
     {
-      "id": "mbc-kihei-2026-11-30",
-      "title": "Live music: M.i.G",
+      "id": "mbc-kihei-2026-12-05",
+      "title": "Live music: Cam Ferguson",
       "days": [
-        "2026-11-30"
+        "2026-12-05"
       ],
-      "time": "6–8 PM",
-      "sort": 1800,
-      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei. Happy hour is 3–5 PM daily.",
       "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
       "town": "Kīhei",
       "lat": 20.7445,
       "lng": -156.444,
+      "category": "restaurant",
       "url": "https://www.mbcrestaurants.com/kihei/",
-      "category": "restaurant"
-    },
-    {
-      "id": "mbc-kihei-2026-12-02",
-      "title": "Live music: Brian & Carisa Santana",
-      "days": [
-        "2026-12-02"
-      ],
       "time": "6–8 PM",
       "sort": 1800,
-      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei. Happy hour is 3–5 PM daily.",
-      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
-      "town": "Kīhei",
-      "lat": 20.7445,
-      "lng": -156.444,
-      "url": "https://www.mbcrestaurants.com/kihei/",
-      "category": "restaurant"
-    },
-    {
-      "id": "mbc-kihei-2026-12-03",
-      "title": "Live music: Ikaika Cosma",
-      "days": [
-        "2026-12-03"
-      ],
-      "time": "6–8 PM",
-      "sort": 1800,
-      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei. Happy hour is 3–5 PM daily.",
-      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
-      "town": "Kīhei",
-      "lat": 20.7445,
-      "lng": -156.444,
-      "url": "https://www.mbcrestaurants.com/kihei/",
-      "category": "restaurant"
-    },
-    {
-      "id": "mbc-kihei-2026-12-04",
-      "title": "Live music: Peter & Josh",
-      "days": [
-        "2026-12-04"
-      ],
-      "time": "6–8 PM",
-      "sort": 1800,
-      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei. Happy hour is 3–5 PM daily.",
-      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
-      "town": "Kīhei",
-      "lat": 20.7445,
-      "lng": -156.444,
-      "url": "https://www.mbcrestaurants.com/kihei/",
-      "category": "restaurant"
-    },
-    {
-      "id": "mbc-kihei-trivia",
-      "title": "Trivia night",
-      "days": [
-        "2026-12-01"
-      ],
-      "time": "7–8:30 PM",
-      "sort": 1900,
-      "desc": "First- and third-Tuesday trivia in the MBC Kīhei tasting room; doors open at 6 PM.",
-      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
-      "town": "Kīhei",
-      "lat": 20.7445,
-      "lng": -156.444,
-      "url": "https://www.mbcrestaurants.com/kihei/",
-      "category": "restaurant"
-    },
-    {
-      "id": "pbcb-open-mic",
-      "title": "Comedy open mic",
-      "days": [
-        "2026-11-30"
-      ],
-      "time": "7 PM",
-      "sort": 1900,
-      "desc": "Weekly comedy open mic hosted by Chino LaForge; sign-ups at 6:30 PM.",
-      "caveat": "The listing doesn’t say whether it’s 21+.",
-      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
-      "town": "Pāʻia",
-      "lat": 20.9106,
-      "lng": -156.3817,
-      "url": "https://www.paiabaycoffeeandbar.com/event",
-      "category": "restaurant"
-    },
-    {
-      "id": "pbcb-trivia",
-      "title": "Trivia night",
-      "days": [
-        "2026-12-02"
-      ],
-      "time": "6–8 PM",
-      "sort": 1800,
-      "desc": "Weekly Wednesday trivia hosted by Trish Da Dish; open to all.",
-      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
-      "town": "Pāʻia",
-      "lat": 20.9106,
-      "lng": -156.3817,
-      "url": "https://www.paiabaycoffeeandbar.com/event",
-      "category": "restaurant"
-    },
-    {
-      "id": "pbcb-karaoke",
-      "title": "Live band karaoke",
-      "days": [
-        "2026-12-03"
-      ],
-      "time": "7–11 PM",
-      "sort": 1900,
-      "desc": "First-Thursday live band karaoke with Jeremy Savo & Friends.",
-      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
-      "town": "Pāʻia",
-      "lat": 20.9106,
-      "lng": -156.3817,
-      "url": "https://www.paiabaycoffeeandbar.com/event",
-      "category": "restaurant"
-    },
-    {
-      "id": "pbcb-fnl",
-      "title": "Friday Night Live",
-      "days": [
-        "2026-12-04"
-      ],
-      "time": "7–11 PM",
-      "sort": 1900,
-      "desc": "Friday night live music in Pāʻia.",
-      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
-      "town": "Pāʻia",
-      "lat": 20.9106,
-      "lng": -156.3817,
-      "url": "https://www.paiabaycoffeeandbar.com/event",
-      "category": "restaurant"
+      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei; all ages welcome. Happy hour is 3–5 PM daily."
     },
     {
       "id": "pbcb-mickey-avalon",
@@ -387,6 +519,117 @@
       "lng": -156.3817,
       "url": "https://www.paiabaycoffeeandbar.com/event",
       "category": "restaurant"
+    },
+    {
+      "id": "paia-market",
+      "title": "Sunday farmers market",
+      "days": [
+        "2026-12-06"
+      ],
+      "time": "8 AM–1 PM",
+      "sort": 800,
+      "place": "499 Baldwin Ave",
+      "town": "Pāʻia",
+      "lat": 20.9102,
+      "lng": -156.3786,
+      "desc": "Weekly Sunday farmers market in Pāʻia.",
+      "url": "https://mauifamilymagazine.com/events/month/2026-11/"
+    },
+    {
+      "id": "maui-pops-holiday",
+      "title": "Maui Pops Orchestra: Holiday Pops",
+      "days": [
+        "2026-12-06"
+      ],
+      "time": "3 PM",
+      "sort": 1500,
+      "place": "Castle Theater, Maui Arts & Cultural Center",
+      "town": "Kahului",
+      "lat": 20.8889,
+      "lng": -156.4722,
+      "desc": "“Holiday in High Fidelity” with vocalist Joan Ellison. Tickets $37–$80; students 18 and under half price (except $37 seats). Bring a canned good for the Maui Food Bank.",
+      "url": "https://mauiarts.org/show-details/maui-pops-orchestra-holiday-pops-2026"
+    },
+    {
+      "id": "mbc-kihei-2026-12-06",
+      "title": "Live music: Gabi June",
+      "days": [
+        "2026-12-06"
+      ],
+      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
+      "town": "Kīhei",
+      "lat": 20.7445,
+      "lng": -156.444,
+      "category": "restaurant",
+      "url": "https://www.mbcrestaurants.com/kihei/",
+      "time": "6–8 PM",
+      "sort": 1800,
+      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei; all ages welcome. Happy hour is 3–5 PM daily."
+    },
+    {
+      "id": "qkc-mele-monday",
+      "title": "Mele Mondays",
+      "days": [
+        "2026-12-07"
+      ],
+      "time": "5–7 PM",
+      "sort": 1700,
+      "desc": "Live music and holiday entertainment from local bands and artists.",
+      "caveat": "Cost and stage aren’t stated.",
+      "url": "https://mauinow.com/2026/11/25/queen-ka%CA%BBahumanu-center-rings-in-holiday-season-with-festive-events-shopping-opportunities/",
+      "place": "Queen Kaʻahumanu Center, 275 W Kaʻahumanu Ave",
+      "town": "Kahului",
+      "lat": 20.8868,
+      "lng": -156.4767
+    },
+    {
+      "id": "pbcb-open-mic",
+      "title": "Comedy open mic",
+      "days": [
+        "2026-12-07"
+      ],
+      "time": "7 PM",
+      "sort": 1900,
+      "desc": "Weekly comedy open mic hosted by Chino LaForge; sign-ups at 6:30 PM, 5 minutes per comic.",
+      "caveat": "The listing doesn’t say whether it’s 21+.",
+      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
+      "town": "Pāʻia",
+      "lat": 20.9106,
+      "lng": -156.3817,
+      "category": "restaurant",
+      "url": "https://www.paiabaycoffeeandbar.com/event"
+    },
+    {
+      "id": "qkc-kalama-band",
+      "title": "Kalama Intermediate School Band",
+      "days": [
+        "2026-12-08"
+      ],
+      "time": "",
+      "sort": 1700,
+      "desc": "Holiday performance by the Kalama Intermediate band.",
+      "caveat": "Time and stage aren’t given in the announcement.",
+      "url": "https://mauinow.com/2026/11/25/queen-ka%CA%BBahumanu-center-rings-in-holiday-season-with-festive-events-shopping-opportunities/",
+      "place": "Queen Kaʻahumanu Center, 275 W Kaʻahumanu Ave",
+      "town": "Kahului",
+      "lat": 20.8868,
+      "lng": -156.4767
+    },
+    {
+      "id": "mbc-kihei-2026-12-08",
+      "title": "Live music: Randall Rospond",
+      "days": [
+        "2026-12-08"
+      ],
+      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
+      "town": "Kīhei",
+      "lat": 20.7445,
+      "lng": -156.444,
+      "category": "restaurant",
+      "url": "https://www.mbcrestaurants.com/kihei/",
+      "time": "6–8 PM",
+      "sort": 1800,
+      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei; all ages welcome. Happy hour is 3–5 PM daily."
     }
   ]
 }
