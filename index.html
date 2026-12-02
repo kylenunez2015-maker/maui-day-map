@@ -218,6 +218,18 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .wx5 div{display:flex;flex-direction:column;align-items:center;gap:1px;background:var(--panel-2);border-radius:9px;padding:6px 0;font-size:12px}
 .wx5 b{font-size:11px;color:var(--ink-2)}.wx5 span[role=img]{font-size:17px}.wx5 small{color:var(--ink-3);font-size:11px}
 .wxsub{margin:4px 0 6px;font-size:11px;font-weight:700;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em}
+.ask{padding:12px 0 8px;border-bottom:1px solid var(--line)}
+.ask form{display:flex;gap:6px}
+.ask input{flex:1;min-width:0;font:500 14px var(--body);color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.ask input:focus{outline:2px solid var(--surf);outline-offset:0;border-color:transparent}
+.ask form button{font:700 13px var(--body);background:var(--surf);color:#fff;border-radius:10px;padding:0 14px}
+.askchips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.askchips button{flex:none;font:600 12px var(--body);color:var(--ink-2);background:var(--chip);border-radius:999px;padding:5px 10px}
+.askout{padding-top:6px}
+.linkbtn{font:inherit;color:var(--surf);font-weight:700;padding:0;text-decoration:underline}
+.askout .ah{font-size:12px;color:var(--ink-3);font-weight:600;margin:4px 0 2px}
+.awic{width:28px;text-align:center;font-size:19px;line-height:1;flex:none}
+.placemk .c{background:#FF7A59}
 .evtabs{display:flex;gap:4px;background:var(--chip);border-radius:10px;padding:3px;margin:0 0 6px}
 .evtabs button{flex:1;padding:6px 8px;border-radius:8px;font-weight:700;font-size:12.5px;color:var(--ink-2);transition:background .2s,color .2s}
 .evtabs button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -243,6 +255,7 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 
 <nav class="rail" aria-label="Map layers">
   <button class="lyr" id="bReset" aria-label="Reset the map view"><span class="sw" style="background:var(--ink);color:var(--panel);font:700 12px var(--body)">⤢</span>Reset</button>
+  <button class="lyr" data-l="aw" aria-pressed="true"><span class="sw" style="background:#FF7A59"></span>After work</button>
   <button class="lyr" data-l="surf" aria-pressed="true"><span class="sw surf"></span>Surf</button>
   <button class="lyr" data-l="tide" aria-pressed="true"><span class="sw tide"></span>Tides</button>
   <button class="lyr" data-l="snorkel" aria-pressed="true"><span class="sw snork"></span>Snorkel</button>
@@ -295,7 +308,7 @@ const LABELS = [
 ];
 
 /* ---------- state ---------- */
-const S = { view:'today', day:null, layers:{surf:true,tide:true,snorkel:true,event:true,sky:true}, sel:null,
+const S = { view:'today', day:null, layers:{aw:true,surf:true,tide:true,snorkel:true,event:true,sky:true}, sel:null,
   snorkel:null, surf:null, tides:null, events:null, loaded:false, dbState:'loading' };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -359,11 +372,11 @@ function modelSurf(shore, ds){
   const m=S.swell?.shores?.[shore]?.days?.[ds]; if(!m) return null;
   const am=surfEstimate(m), pm=surfEstimate(m.pm||m); return am||pm ? {am, pm, est:true} : null;
 }
-function surfFor(spot, ds){
+function surfFor(spot, ds, want){
   const d=S.surf?.days?.[ds];
   const sh=d?.[spot.shore] || modelSurf(spot.shore, ds); if(!sh) return null;
   const isToday = ds===todayStr();
-  const slot = isToday && hstNow().getUTCHours()>=12 && sh.pm ? 'pm' : (sh.am ? 'am' : 'pm');
+  const slot = want && sh[want] ? want : isToday && hstNow().getUTCHours()>=12 && sh.pm ? 'pm' : (sh.am ? 'am' : 'pm');
   const r = sh[slot]; const n=rangeNums(r); if(!n) return null;
   const mid=(n[0]+n[1])/2; let st;
   if(mid<spot.range[0]) st={k:'mute',t:'Small'};
@@ -822,7 +835,7 @@ map.on('load', async () => {
 });
 
 /* static markers */
-const M={surf:{},tide:{},zone:{},labels:[],sky:null};
+const M={surf:{},tide:{},zone:{},place:{},labels:[],sky:null};
 const STAR={name:'Haleakalā summit',area:'Best dark sky on Maui · 10,023 ft',lng:-156.2502,lat:20.7146};
 const boardSvg = (c='#1E6FD9') => `<svg width="18" height="44" viewBox="0 0 18 44" aria-hidden="true" style="transform:rotate(-24deg)"><path d="M9 1C4 8 2 18 2 26c0 9 3 16 7 17 4-1 7-8 7-17 0-8-2-18-7-25z" fill="${c}" stroke="#fff" stroke-width="1.6"/><path d="M9 4v37" stroke="#fff" stroke-opacity=".7" stroke-width="1"/><path d="M7 38l2 4 2-4" fill="#fff" opacity=".9"/></svg>`;
 function mk(el,lng,lat,anchor='center'){ const lbl=el.getAttribute('aria-label'); const m=new maplibregl.Marker({element:el,anchor}).setLngLat([lng,lat]).addTo(map); if(lbl) el.setAttribute('aria-label',lbl); else el.setAttribute('aria-hidden','true'); return m; }
@@ -855,6 +868,12 @@ function buildStaticMarkers(){
     el.innerHTML='<div class="skymk"><span class="mn"></span><span class="tag">Stargazing</span></div>';
     el.addEventListener('click',ev=>{ev.stopPropagation(); select({type:'sky'},true);});
     M.sky={el,m:mk(el,STAR.lng,STAR.lat,'bottom')}; }
+  PLACES.forEach(p=>{
+    const el=document.createElement('button'); el.className='mk'; el.setAttribute('aria-label',p.name);
+    el.innerHTML=`<div class="tidemk placemk"><span class="c" style="font-size:12px">${p.icon}</span><span class="tag"></span></div>`; el.querySelector('.tag').textContent=p.short;
+    el.addEventListener('click',ev=>{ev.stopPropagation(); select({type:'place',id:p.id},true);});
+    M.place[p.id]={el,m:mk(el,p.lng,p.lat,'top')};
+  });
   labelZoom();
 }
 function labelZoom(){ const z=map.getZoom(); M.labels.forEach(l=>{ l.el.style.opacity = (l.k==='town' || z>=9.6) ? 1 : 0; }); }
@@ -1021,6 +1040,7 @@ function renderMarkers(){
     l.el.classList.toggle('sel',S.sel?.type==='town'&&S.sel.id===l.t); });
   { const il=SunCalc.getMoonIllumination(new Date()), sw=document.querySelector('.lyr[data-l="sky"] .sw');
     if(sw){ sw.innerHTML=moonSvg(il.phase,il.fraction,7); sw.title=PHASES.find(p=>il.phase<p[0])[1]+', '+Math.round(il.fraction*100)+'% lit'; } }
+  PLACES.forEach(p=>{ const o=M.place[p.id]; if(!o) return; o.el.classList.toggle('hide',!S.layers.aw); o.el.classList.toggle('sel',S.sel?.type==='place'&&S.sel.id===p.id); });
   if(M.sky){ const n=night(ds), pk=peakOn(ds); M.sky.el.querySelector('.mn').innerHTML=moonSvg(n.phase,n.frac,13);
     M.sky.el.querySelector('.tag').textContent = pk ? '☄️ '+pk.name+' tonight' : 'Stargazing';
     M.sky.el.classList.toggle('hide',!S.layers.sky); M.sky.el.classList.toggle('sel',S.sel?.type==='sky'); }
@@ -1041,9 +1061,127 @@ function renderMarkers(){
   }
 }
 
+/* ---------- after work: Kyle's Kīhei favorites ---------- */
+const WORK_END={1:16.5,2:16.5,3:16.5,5:16.5};            // day of week -> off-work hour (HST); Thursday and weekends are free
+const PLACES=[
+  {id:'kalama', icon:'🛝', short:'Kalama Park', name:'Kalama Park', area:'1900 S Kīhei Rd', lat:20.7278, lng:-156.4528, tags:['park','kids','walk','free'],
+    note:'Big grassy beach park with a playground, skate park, ball fields and pavilions. The Cove is at its south end, so it pairs with a surf session.'},
+  {id:'range', icon:'⛳', short:'Driving range', name:'Maui Nui Golf Club range', area:'470 Lipoa Pkwy, Kīhei', lat:20.7406, lng:-156.4417, tags:['golf','sport'], lit:true,
+    note:'Lighted driving range with Toptracer ball tracking, plus chipping and putting greens. Range hours aren’t posted online, so call the club before you go.'},
+  {id:'manakai', icon:'🌅', short:'Sunset', name:'Mana Kai field & Keawakapu', area:'North end of Keawakapu Beach, S Kīhei Rd', lat:20.7003, lng:-156.4458, tags:['sunset','beach','kids','walk','free','swim'],
+    url:'https://www.mauicounty.gov/facilities/Facility/Details/385',
+    note:'Grass by the Mana Kai and a long sandy beach looking out at Kahoʻolawe and Molokini. Get there 20 minutes before sunset for the best color.'},
+];
+const homePt = () => { const t=TOWNS.find(x=>x.name===HOME); return {lat:t.lat,lng:t.lng}; };
+function milesFrom(lat,lng){ const h=homePt(), R=3958.8, r=Math.PI/180, dLa=(lat-h.lat)*r, dLo=(lng-h.lng)*r;
+  const a=Math.sin(dLa/2)**2+Math.cos(h.lat*r)*Math.cos(lat*r)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(a)); }
+const miTxt = m => m<0.95 ? 'under a mile' : Math.round(m)+' mi';
+function offWork(ds){ const e=WORK_END[new Date(dayStart(ds)-HST).getUTCDay()]; return e==null ? null : dayStart(ds)+e*36e5; }
+function sunsetOn(ds){ return +SunCalc.getTimes(new Date(dayStart(ds)+12*36e5),20.70,-156.445).sunset; }
+function rainOn(ds){ const d=S.wx?.towns?.[HOME]?.days?.find(x=>x.d===ds); return d && d.rain!=null ? +d.rain : null; }
+function afterWork(ds){
+  const ss=sunsetOn(ds), off=offWork(ds), free=off==null, isToday=ds===todayStr();
+  let from = free ? dayStart(ds)+15*36e5 : off; if(isToday && Date.now()>from) from=Date.now();
+  const light=Math.max(0,Math.round((ss-from)/6e4)), rain=rainOn(ds), wet=rain!=null && rain>=60;
+  const P=preds('makena'), h0=P.length?heightAt(from,P):null, h1=P.length?heightAt(ss,P):null;
+  const low=P.find(p=>p.type==='L' && p.t>=from-36e5 && p.t<=ss+30*6e4), falling = h0!=null && h1!=null && h1<h0;
+  const tideTxt = !P.length ? '' : low ? 'Low tide '+hm(low.t) : h0==null||h1==null ? '' : falling ? 'Tide dropping' : 'Tide rising';
+  const items=[];
+  // The Cove
+  { const s=SURF.find(x=>x.id==='cove'), r=surfFor(s,ds,'pm');
+    const pill = r ? {k:r.status.k, t:(r.est?'≈':'')+r.range+' ft'} : {k:'mute', t:isToday?'No data':'Check that day'};
+    const sc = !r ? 1 : {good:3, fair:1.6, mute:1.2, poor:0}[r.status.k] ?? 1;
+    items.push({id:'cove', go:'surf:cove', icon:'🏄', name:'Surf The Cove', sub:(r?r.status.t:'Surf report not in yet')+(tideTxt?' · '+tideTxt:''), pill, score:sc-(light<40?1:0), tags:['surf','beach'], lat:s.lat, lng:s.lng}); }
+  // Kalama Park
+  { const p=PLACES[0]; items.push({id:p.id, go:'place:'+p.id, icon:p.icon, name:p.name, sub:'Playground, skate park and grass'+(wet?' · '+Math.round(rain)+'% rain':''), pill:wet?{k:'fair',t:'Showers?'}:{k:'good',t:'Open till dark'}, score:wet?1:2.2, tags:p.tags, lat:p.lat, lng:p.lng}); }
+  // Driving range
+  { const p=PLACES[1]; items.push({id:p.id, go:'place:'+p.id, icon:p.icon, name:'Hit the range at Maui Nui', sub:'Lighted range · call ahead for hours'+(wet?' · '+Math.round(rain)+'% rain':''), pill:wet?{k:'fair',t:'Showers?'}:{k:'good',t:'Lights on'}, score:wet?1.2:2, tags:p.tags, lat:p.lat, lng:p.lng}); }
+  // Shelling
+  { const t=TIDES.find(x=>x.id==='shelling');
+    const pill = !P.length ? {k:'mute',t:'Tides loading'} : low ? {k:'good',t:'Low '+hm(low.t)} : falling ? {k:'good',t:'Falling tide'} : {k:'fair',t:'Rising tide'};
+    items.push({id:'shelling', go:'tide:shelling', icon:'🐚', name:'Go shelling', sub:'Walk the wrack line, Kīhei to Wailea'+(low?' · '+low.v.toFixed(1)+' ft low':''), pill, score: !P.length?1 : (low||falling) ? 2.6 : 1.2, tags:['shell','beach','kids','walk','free'], lat:t.lat, lng:t.lng}); }
+  // Sunset
+  { const p=PLACES[2], d=S.wx?.towns?.[HOME]?.days?.find(x=>x.d===ds), sky=d?wxInfo(d.code,1)[1]:'';
+    items.push({id:p.id, go:'place:'+p.id, icon:p.icon, name:'Sunset at Mana Kai field', sub:'Keawakapu Beach'+(sky?' · '+sky:''), pill:wet?{k:'fair',t:hm(ss)+' · showers?'}:{k:'good',t:'Sunset '+hm(ss)}, score:wet?1.4:2.8, tags:p.tags, lat:p.lat, lng:p.lng}); }
+  items.forEach(i=>{ i.mi=milesFrom(i.lat,i.lng); });
+  return {ss, off, free, from, light, items:items.sort((a,b)=>b.score-a.score)};
+}
+function afterWorkSection(ds){
+  const a=afterWork(ds), L=dlab(ds), isToday=ds===todayStr();
+  const head = a.free ? (L.dow==='Thu'?'Thursday off':'Free evening')+' · sunset '+hm(a.ss) : 'Off '+hm(a.off)+' · sunset '+hm(a.ss);
+  let h=`<section class="sec"><div class="sech"><span class="dot" style="background:#FF7A59"></span><h3>After work</h3><small>${esc(head)}</small></div>`;
+  if(isToday && a.light===0) h+=`<p class="note" style="margin:0 0 6px">The sun is down for today. The range is lit, and the night sky is below.</p>`;
+  else if(!a.free) h+=`<p class="note" style="margin:0 0 6px">About ${a.light>=60?Math.floor(a.light/60)+' h '+(a.light%60?a.light%60+' min':''):a.light+' min'} of light ${isToday&&Date.now()>a.off?'left':'after work'}.</p>`;
+  h+=a.items.map(i=>`<button class="row" data-go="${i.go}"><span class="awic" aria-hidden="true">${i.icon}</span><span class="nm">${esc(i.name)}<small>${esc(i.sub)}</small></span><span class="pill p-${i.pill.k}">${esc(i.pill.t)}</span></button>`).join('');
+  return h+'</section>';
+}
+function placeCard(id){
+  const p=PLACES.find(x=>x.id===id); if(!p) return '';
+  setTitle(p.name,true); const ds=activeDay(), a=afterWork(ds), it=a.items.find(i=>i.id===p.id), L=dlab(ds);
+  let h=`<p class="note" style="margin:12px 0 0">${esc(p.area)} · ${miTxt(milesFrom(p.lat,p.lng))} from ${esc(HOME)}</p>`;
+  if(it) h+=`<div class="row" style="cursor:default;margin-top:8px"><span class="awic" aria-hidden="true">${p.icon}</span><span class="nm">${ds===todayStr()?'Today':esc(L.long)}<small>${esc(it.sub)}</small></span><span class="pill p-${it.pill.k}">${esc(it.pill.t)}</span></div>`;
+  h+=`<dl class="kv"><dt>${a.free?'Free from':'Off work'}</dt><dd class="num">${a.free?'All day':hm(a.off)}</dd><dt>Sunset</dt><dd class="num">${clock(a.ss)}</dd></dl>`;
+  h+=`<section class="sec"><div class="sech"><h3>About</h3></div><p class="note">${esc(p.note)}</p>${safeUrl(p.url)?`<p class="note"><a href="${esc(p.url)}" target="_blank" rel="noopener">County park page ↗</a></p>`:''}</section>`;
+  return h;
+}
+
+/* ---------- Ask: answers from this map's own data (no AI service, nothing leaves the page) ---------- */
+const ASK_TOPICS={
+  surf:/surf|wave|board|cove|break/, snorkel:/snorkel|reef|fish|turtle|dive/, swim:/swim|beach|sand|ocean|water/,
+  kids:/kid|child|family|families|keiki|playground|toddler/, park:/park|playground|skate|picnic/, sunset:/sunset|sun set|golden hour|evening light/,
+  golf:/golf|range|driv|swing|putt/, shell:/shell/, event:/event|market|music|show|happening|going on|festival|fair|craft/,
+  food:/food|eat|dinner|lunch|restaurant|drink|happy hour|beer|brew/, stars:/star|night sky|milky|meteor|moon|telescope/, walk:/walk|stroll|hike|explore|stretch/,
+};
+const ASK_NEAR=/close|near|nearby|home|quick|short drive|around here|local|walking distance/;
+const ASK_DAYS=['sunday','monday','tuesday','wednesday','thursday','friday','saturday'];
+function askDay(q){
+  if(/tomorrow/.test(q)) return aheadDays()[0];
+  const i=ASK_DAYS.findIndex(d=>q.includes(d)); if(i<0) return activeDay();
+  const t=todayStr(); for(let k=0;k<7;k++){ const d=ymd(new Date(dayStart(t)-HST+k*864e5)); if(new Date(dayStart(d)-HST).getUTCDay()===i) return d; }
+  return activeDay();
+}
+function askCandidates(ds){
+  const out=afterWork(ds).items.map(i=>({...i, why:i.sub}));
+  SURF.filter(s=>s.id!=='cove').forEach(s=>{ const r=surfFor(s,ds); if(!r) return;
+    out.push({go:'surf:'+s.id, icon:'🏄', name:'Surf '+s.name, why:r.status.t+' · '+(r.est?'≈':'')+r.range+' ft', pill:{k:r.status.k,t:(r.est?'≈':'')+r.range+' ft'}, score:{good:3,fair:1.4,mute:0.8,poor:0}[r.status.k]??1, tags:['surf'], lat:s.lat, lng:s.lng}); });
+  if(S.snorkel && S.snorkel.date===ds) Object.entries(ZONES).forEach(([id,z])=>{ const r=S.snorkel.regions?.[id]; if(!r) return; const v=+r.rating;
+    out.push({go:'zone:'+id, icon:'🤿', name:'Snorkel '+z.name, why:(r.notes?.[0]||z.areas), pill:{k:v>=4?'good':v>=3?'fair':'poor',t:v.toFixed(1)+' / 5'}, score:v>=4?3:v>=3?1.6:0.2, tags:v>=3.5?['snorkel','swim','kids']:['snorkel','swim'], lat:z.lat, lng:z.lng}); });
+  TIDES.filter(t=>t.id!=='shelling').forEach(t=>{ const P=preds(t.station), w=P.length?tideWindows(ds,P,t.pref||'L')[0]:null;
+    out.push({go:'tide:'+t.id, icon:t.icon==='spout'?'💨':'🌊', name:t.name, why:w?(t.pref==='H'?'High':'Low')+'-tide window '+hm(w.a)+'–'+hm(w.b):t.note.split('.')[0], pill:w?{k:'good',t:hm(w.a)+'–'+hm(w.b)}:{k:'mute',t:'Any time'}, score:w?1.8:0.8,
+      tags:t.id==='sugarbeach'?['beach','kids','walk','swim']:t.id==='secret'?['beach','swim','walk']:['walk'], lat:t.lat, lng:t.lng}); });
+  allEvents().filter(e=>(e.days||[]).includes(ds) && isFinite(e.lat) && isFinite(e.lng)).forEach(e=>{ const txt=(e.title||'')+' '+(e.desc||'');
+    const tags=['event']; if(isRestaurant(e)||/dinner|food|brew|beer|pupu|happy hour/i.test(txt)) tags.push('food'); if(/kid|keiki|family|craft|ukulele|hula|movie/i.test(txt)) tags.push('kids'); if(/market/i.test(txt)) tags.push('food','walk');
+    out.push({go:'event:'+e.id, icon:'🎟️', name:e.title, why:[e.place,e.time].filter(Boolean).join(' · '), pill:{k:'mute',t:e.time||'Today'}, score:1.6, tags, lat:+e.lat, lng:+e.lng}); });
+  { const n=night(ds), dark=n.frac<0.5;
+    out.push({go:'sky:', icon:'🌌', name:'Stargazing', why:Math.round(n.frac*100)+'% moon'+(n.wins.length?' · dark '+hm(n.wins[0][0])+'–'+hm(n.wins[0][1]):''), pill:{k:dark?'good':'fair',t:dark?'Dark sky':'Bright moon'}, score:dark?2:1, tags:['stars'], lat:STAR.lat, lng:STAR.lng}); }
+  out.forEach(c=>{ c.mi=milesFrom(c.lat,c.lng); });
+  return out;
+}
+function askAnswer(raw){
+  const q=String(raw||'').toLowerCase().trim(); if(!q) return null;
+  const topics=Object.keys(ASK_TOPICS).filter(k=>ASK_TOPICS[k].test(q)), near=ASK_NEAR.test(q), ds=askDay(q);
+  const all=askCandidates(ds);
+  let pool = topics.length ? all.filter(c=>c.tags.some(t=>topics.includes(t))) : all, fellBack=false;
+  if(!pool.length){ pool=all; fellBack=true; }
+  const rank=c=>c.score + (topics.length ? c.tags.filter(t=>topics.includes(t)).length : 0) - c.mi*(near?0.35:0.04) - (near && c.mi>12 ? 3 : 0);
+  const picks=[...pool].sort((a,b)=>rank(b)-rank(a)).slice(0,3);
+  const L=dlab(ds), when= ds===todayStr() ? 'today' : ds===aheadDays()[0] ? 'tomorrow' : L.long;
+  const bits=[near?'close to '+HOME:null, topics.length?topics.join(', '):null, when].filter(Boolean);
+  return {q:raw, ds, topics, near, fellBack, head:(fellBack?'Nothing on the map matched “'+topics.join(', ')+'”, so here are the best options':'Best picks')+' · '+bits.join(' · '), picks};
+}
+function askBlock(){
+  const a=S.ask, chips=['Activity close to home?','Where should I surf after work?','Something for the kids tonight','Best sunset spot?','What’s on tomorrow?'];
+  let h=`<div class="ask"><form id="askf" role="search"><input id="askq" type="text" placeholder="Ask: an activity close to home?" aria-label="Ask the map a question" autocomplete="off" enterkeyhint="go" value="${esc(S.askDraft??a?.q??'')}"><button type="submit">Ask</button></form>`;
+  if(!a) h+=`<div class="askchips">${chips.map(c=>`<button type="button" data-ask="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
+  else { h+=`<div class="askout" aria-live="polite"><p class="ah">${esc(a.head)}</p>`+a.picks.map(c=>`<button class="row" data-go="${esc(c.go)}"><span class="awic" aria-hidden="true">${c.icon}</span><span class="nm">${esc(c.name)}<small>${esc(c.why)} · ${miTxt(c.mi)}</small></span><span class="pill p-${c.pill.k}">${esc(c.pill.t)}</span></button>`).join('')
+      +`<p class="foot" style="padding-top:4px">Picked from today’s conditions on this map. <button type="button" class="linkbtn" data-ask-clear>Clear</button></p></div>`; }
+  return h+'</div>';
+}
+function runAsk(q){ S.askDraft=null; S.ask=askAnswer(q); renderPanel(); }
+
 /* ---------- panel ---------- */
-const COL_KEY='mdm-collapsed-v1';
-let COLLAPSED={}; try{ COLLAPSED=JSON.parse(localStorage.getItem(COL_KEY)||'{}')||{}; }catch(e){}
+const OPEN={};                                             // sections opened this visit; every section starts closed on load
+try{ localStorage.removeItem('mdm-collapsed-v1'); }catch(e){}
 const CHEV='<svg class="chev" viewBox="0 0 14 14" aria-hidden="true"><path d="M3.5 5.5L7 9l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 function makeCollapsible(root){
   root.querySelectorAll(':scope > .sec').forEach(sec=>{
@@ -1051,8 +1189,8 @@ function makeCollapsible(root){
     const key=h3.textContent.trim().toLowerCase();
     hd.classList.add('tog'); hd.setAttribute('role','button'); hd.tabIndex=0; hd.insertAdjacentHTML('beforeend',CHEV);
     const set=on=>{ sec.classList.toggle('collapsed',on); hd.setAttribute('aria-expanded',String(!on)); };
-    set(!!COLLAPSED[key]);
-    const flip=()=>{ COLLAPSED[key]=!COLLAPSED[key]; if(!COLLAPSED[key]) delete COLLAPSED[key]; set(!!COLLAPSED[key]); try{ localStorage.setItem(COL_KEY,JSON.stringify(COLLAPSED)); }catch(e){} };
+    set(!OPEN[key]);
+    const flip=()=>{ if(OPEN[key]) delete OPEN[key]; else OPEN[key]=1; set(!OPEN[key]); };
     hd.addEventListener('click',flip); hd.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); flip(); } });
   });
 }
@@ -1063,7 +1201,8 @@ function freshness(){
   return '';
 }
 function renderPanel(){
-  const sel=S.sel, b=$('pbody');
+  const sel=S.sel, b=$('pbody'), qi=$('askq'), hadFocus=qi && document.activeElement===qi;
+  if(qi && qi.value!==(S.ask?.q??'')) S.askDraft=qi.value;
   if(!sel){ b.innerHTML=overview(); makeCollapsible(b); }
   else if(sel.type==='surf') b.innerHTML=surfCard(SURF.find(s=>s.id===sel.id));
   else if(sel.type==='tide') b.innerHTML=tideCard(TIDES.find(t=>t.id===sel.id));
@@ -1072,6 +1211,11 @@ function renderPanel(){
   else if(sel.type==='eventlist') b.innerHTML=eventList(sel.ids);
   else if(sel.type==='sky') b.innerHTML=skyCard();
   else if(sel.type==='town') b.innerHTML=townCard(sel.id);
+  else if(sel.type==='place') b.innerHTML=placeCard(sel.id);
+  const f=$('askf'); if(f){ f.onsubmit=e=>{ e.preventDefault(); const v=$('askq').value.trim(); if(v) runAsk(v); };
+    $('askq').oninput=e=>{ S.askDraft=e.target.value; }; if(hadFocus){ const i=$('askq'); i.focus(); i.setSelectionRange(i.value.length,i.value.length); } }
+  b.querySelectorAll('[data-ask]').forEach(el=>el.onclick=()=>runAsk(el.dataset.ask));
+  b.querySelectorAll('[data-ask-clear]').forEach(el=>el.onclick=()=>{ S.ask=null; S.askDraft=null; renderPanel(); });
   b.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{ const [type,id]=el.dataset.go.split(':'); select({type,id},true); });
   b.querySelectorAll('[data-summit-retry]').forEach(el=>el.onclick=()=>{ S.summitState='loading'; renderPanel(); loadSummit(); });
   b.querySelectorAll('[data-skytab]').forEach(el=>el.onclick=()=>{ S.skyTab=el.dataset.skytab; renderPanel(); });
@@ -1082,7 +1226,7 @@ function renderPanel(){
 function overview(){
   const ds=activeDay(), L=dlab(ds), isToday=ds===todayStr();
   setTitle(isToday ? 'Today · '+L.dow+' '+L.md : L.long+' · '+L.md, false);
-  let h=freshness();
+  let h=askBlock()+freshness()+afterWorkSection(ds);
   // events
   const evAll=eventItems().sort((a,b)=>(a.sort||0)-(b.sort||0));
   const evR=evAll.filter(isRestaurant), evC=evAll.filter(e=>!isRestaurant(e)), tab=S.evTab||'community', ev= tab==='restaurants' ? evR : evC;
@@ -1268,6 +1412,7 @@ function coordsOf(sel){
   if(sel.type==='tide'){ const t=TIDES.find(x=>x.id===sel.id); return [t.lng,t.lat]; }
   if(sel.type==='zone'){ const z=ZONES[sel.id]; return [z.lng,z.lat]; }
   if(sel.type==='sky') return [STAR.lng,STAR.lat];
+  if(sel.type==='place'){ const p=PLACES.find(x=>x.id===sel.id); return p?[p.lng,p.lat]:null; }
   if(sel.type==='town'){ const t=TOWNS.find(x=>x.name===sel.id); return t?[t.lng,t.lat]:null; }
   if(sel.type==='event'){ const e=allEvents().find(x=>x.id===sel.id); return e?[+e.lng,+e.lat]:null; }
 }
@@ -1319,7 +1464,8 @@ function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="
 if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF, TIDES, VENUES, METEORS, TOWNS, HOME,
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
-  peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord };
+  peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord,
+  PLACES, WORK_END, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 

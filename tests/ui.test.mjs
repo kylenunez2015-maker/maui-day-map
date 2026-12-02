@@ -12,7 +12,7 @@ const section = (page,name) => page.locator('#pbody > .sec',{has:page.locator('h
 describe('the brief', ()=>{
   test('sections are in the agreed order', async()=>{
     const page=await openPage(browser, srv.url);
-    assert.deepEqual(await headings(page), ['Community events','Tides','Surf','Buoys','Snorkel','Weather','Night sky']);
+    assert.deepEqual(await headings(page), ['After work','Community events','Tides','Surf','Buoys','Snorkel','Weather','Night sky']);
     await page.context().close();
   });
   test('Kīhei leads the weather, with a 5-day strip and other towns below', async()=>{
@@ -31,13 +31,16 @@ describe('the brief', ()=>{
     await page.click('[data-wx-retry]'); await page.waitForSelector('.wxhome');
     await page.context().close();
   });
-  test('collapsing a section sticks after a reload', async()=>{
-    const page=await openPage(browser, srv.url);
+  test('every section starts closed; opening one lasts for the visit, not across a reload', async()=>{
+    const page=await openPage(browser, srv.url, {openAll:false});
+    const classes=await page.$$eval('#pbody > .sec', els=>els.map(e=>e.className));
+    assert.ok(classes.length>=7 && classes.every(c=>/collapsed/.test(c)), classes.join());
     await section(page,'Surf').locator('.sech').click();
-    assert.equal(await section(page,'Surf').getAttribute('class'), 'sec collapsed');
+    assert.equal(await section(page,'Surf').getAttribute('class'), 'sec');
+    await inPage(page, m=>m.renderAll());
+    assert.equal(await section(page,'Surf').getAttribute('class'), 'sec', 'stays open when the brief re-renders');
     await page.reload(); await page.waitForSelector('#pbody .sec');
     assert.match(await section(page,'Surf').getAttribute('class'), /collapsed/);
-    assert.doesNotMatch(await section(page,'Tides').getAttribute('class'), /collapsed/);
     await page.context().close();
   });
   test('Look Ahead shows five day buttons and switches the brief', async()=>{
@@ -56,7 +59,7 @@ describe('the brief', ()=>{
     const surf=section(page,'Surf');
     assert.match(await surf.innerText(), /Model estimate/); assert.match(await surf.innerText(), /NWS doesn’t forecast this far out/);
     assert.match(await surf.locator('.row',{hasText:'The Cove'}).innerText(), /≈2-4′/);
-    await page.locator('.row',{hasText:'The Cove'}).click();
+    await surf.locator('.row',{hasText:'The Cove'}).click();
     assert.match(await page.locator('.big').innerText(), /≈2-4′[\s\S]*estimated from the swell model/);
     await page.context().close();
   });
@@ -78,7 +81,7 @@ describe('robustness', ()=>{
     const ctx=await browser.newContext(); await ctx.route('**/geo.json', ()=>{});   // never answers, so the map never loads
     const { openPageIn }=await import('./helpers.mjs'); const page=await openPageIn(ctx, srv.url);
     assert.equal(await page.evaluate(()=>window.__mdm.S.loaded), false);
-    assert.deepEqual((await headings(page)).slice(0,3), ['Community events','Tides','Surf']);
+    assert.deepEqual((await headings(page)).slice(0,4), ['After work','Community events','Tides','Surf']);
     await ctx.close();
   });
 });
@@ -119,6 +122,7 @@ describe('Snorkel Store report', ()=>{
     assert.equal(page.requests.snorkel, 1);
     await page.reload(); await page.waitForSelector('#pbody .sec'); await page.waitForTimeout(1500);
     assert.equal(page.requests.snorkel, 1, 'no second fetch once today’s report is saved');
+    await section(page,'Snorkel').locator('.sech').click();
     assert.match(await section(page,'Snorkel').innerText(), /8\.5/);
     await page.context().close();
   });
@@ -154,6 +158,40 @@ describe('cards', ()=>{
     assert.match(await last.innerText(), /Milky Way season begins Jan/);
     await page.click('[data-skytab=meteors]');
     assert.match(await page.locator('#pbody > .sec').last().innerText(), /Geminids[\s\S]*up to 150\/hr/);
+    await page.context().close();
+  });
+});
+
+describe('after work and Ask', ()=>{
+  test('After work is first, with off-work time on a workday', async()=>{
+    const page=await openPage(browser, srv.url, {now:'2026-11-30T19:00:00Z'});   // Mon 9 AM
+    const aw=section(page,'After work');
+    assert.match(await aw.locator('.sech').innerText(), /Off 4:30p · sunset 5:4\dp/);
+    assert.equal(await aw.locator('.row').count(), 5);
+    await aw.locator('.row',{hasText:'Mana Kai'}).click();
+    assert.match(await page.locator('#ptitle').innerText(), /Mana Kai field/);
+    assert.match(await page.locator('#pbody').innerText(), /Sunset[\s\S]*5:4\d PM/);
+    await page.context().close();
+  });
+  test('Sunday says free evening', async()=>{
+    const page=await openPage(browser, srv.url);
+    assert.match(await section(page,'After work').locator('.sech').innerText(), /Free evening/);
+    await page.context().close();
+  });
+  test('ask box: a chip answers, a typed question answers, rows open cards, Clear resets', async()=>{
+    const page=await openPage(browser, srv.url, {openAll:false});
+    await page.locator('[data-ask]',{hasText:'close to home'}).click();
+    assert.equal(await page.locator('.askout .row').count(), 3);
+    await page.fill('#askq','I want to hit some golf balls'); await page.press('#askq','Enter');
+    const first=page.locator('.askout .row').first();
+    assert.match(await first.innerText(), /Maui Nui/);
+    await first.click();
+    assert.match(await page.locator('#ptitle').innerText(), /Maui Nui Golf Club range/);
+    await page.click('#back');
+    assert.equal(await page.inputValue('#askq'), 'I want to hit some golf balls', 'the answer is still there after going back');
+    await page.click('[data-ask-clear]');
+    assert.equal(await page.locator('.askout').count(), 0); assert.ok(await page.locator('[data-ask]').count()>=3);
+    assert.deepEqual(page.errors, []);
     await page.context().close();
   });
 });

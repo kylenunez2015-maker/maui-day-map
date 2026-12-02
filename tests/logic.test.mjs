@@ -210,4 +210,41 @@ describe('night sky', ()=>{
   });
 });
 
+describe('after work', ()=>{
+  test('workdays end at 4:30 PM; Thursday and weekends are free', async()=>{
+    const r=await inPage(page, m=>['2026-11-29','2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05'].map(d=>{ const o=m.offWork(d); return o==null?null:(o-m.dayStart(d))/36e5; }));
+    assert.deepEqual(r, [null,16.5,16.5,16.5,null,16.5,null]);
+  });
+  test('a Monday lists all five favorites with sunset after 5:30 PM', async()=>{
+    const a=await inPage(page, m=>{ const x=m.afterWork('2026-11-30'); return {ids:x.items.map(i=>i.id).sort(), ss:(x.ss-m.dayStart('2026-11-30'))/36e5, light:x.light, free:x.free}; });
+    assert.deepEqual(a.ids, ['cove','kalama','manakai','range','shelling']);
+    assert.ok(a.ss>17.5 && a.ss<18, 'sunset '+a.ss); assert.ok(a.light>=60 && a.light<=90, 'light '+a.light); assert.equal(a.free,false);
+  });
+  test('distances from Kīhei', async()=>{
+    const d=await inPage(page, m=>m.PLACES.map(p=>m.milesFrom(p.lat,p.lng)));
+    assert.ok(d.every(x=>x<5), d.join());
+  });
+});
+
+describe('Ask', ()=>{
+  test('“activity close to home” picks three things near Kīhei', async()=>{
+    const a=await inPage(page, m=>m.askAnswer('Give me an activity close to home I can go do?'));
+    assert.equal(a.near,true); assert.equal(a.picks.length,3);
+    assert.ok(a.picks.every(p=>p.mi<6), a.picks.map(p=>p.name+' '+p.mi).join());
+  });
+  test('topics, and “tomorrow” moves the day', async()=>{
+    const a=await inPage(page, m=>m.askAnswer('where can I surf tomorrow'));
+    assert.equal(a.ds,'2026-11-30'); assert.ok(a.picks.every(p=>p.go.startsWith('surf:')), a.picks.map(p=>p.go).join());
+    assert.equal(await inPage(page, m=>m.askAnswer('driving range?').picks[0].go), 'place:range');
+    assert.equal(await inPage(page, m=>m.askAnswer('best sunset spot').picks[0].go), 'place:manakai');
+    assert.equal(await inPage(page, m=>m.askAnswer('shelling').picks[0].go), 'tide:shelling');
+    assert.equal(await inPage(page, m=>m.askDay('anything thursday?')), '2026-12-03');
+  });
+  test('a question it can’t match still gets an answer', async()=>{
+    const a=await inPage(page, m=>m.askAnswer('hmm?'));
+    assert.equal(a.picks.length,3);
+    assert.equal(await inPage(page, m=>m.askAnswer('')), null);
+  });
+});
+
 test('no script errors while loading', ()=>{ assert.deepEqual(page.errors, []); });

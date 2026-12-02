@@ -58,7 +58,7 @@ export async function openPage(browser, base, opts={}){
 }
 /** Same as openPage, but in a context you made (e.g. with extra routes). */
 export async function openPageIn(ctx, base, opts={}){
-  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', summit='ok', storage } = opts;
+  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', summit='ok', storage, openAll=true } = opts;
   const page = await ctx.newPage();
   page.errors=[]; page.on('pageerror',e=>page.errors.push(e.message));
   page.requests={weather:0, swell:0, snorkel:0, buoys:0};
@@ -82,6 +82,8 @@ export async function openPageIn(ctx, base, opts={}){
     : r.fulfill({status:500,body:'down'}); });
   await page.goto(base+'index.html?mdmtest');
   await page.waitForFunction(()=>window.__mdm && document.querySelector('#pbody .sec'), null, { timeout:20000 });
+  // Sections start closed; most tests read their contents, so open them all unless a test checks the closed state.
+  if(openAll) await page.evaluate(()=>{ ['after work','community events','tides','surf','buoys','snorkel','weather','night sky'].forEach(k=>window.__mdm.OPEN[k]=1); window.__mdm.renderAll(); });
   return page;
 }
 
