@@ -1103,6 +1103,8 @@ function afterWork(ds){
   // Sunset
   { const p=PLACES[2], d=S.wx?.towns?.[HOME]?.days?.find(x=>x.d===ds), sky=d?wxInfo(d.code,1)[1]:'';
     items.push({id:p.id, go:'place:'+p.id, icon:p.icon, name:'Sunset at Mana Kai field', sub:'Keawakapu Beach'+(sky?' · '+sky:''), pill:wet?{k:'fair',t:hm(ss)+' · showers?'}:{k:'good',t:'Sunset '+hm(ss)}, score:wet?1.4:2.8, tags:p.tags, lat:p.lat, lng:p.lng}); }
+  if(isToday && light===0) items.forEach(i=>{ if(i.id==='range') return;      // sun's down: only the lit range still works tonight
+    i.pill={k:'mute', t:i.id==='manakai'?'Sun’s down':'After dark'}; i.score=i.id==='kalama'?0.5:0; i.sub=i.sub.replace(/ · Tide (dropping|rising)$/,''); });
   items.forEach(i=>{ i.mi=milesFrom(i.lat,i.lng); });
   return {ss, off, free, from, light, items:items.sort((a,b)=>b.score-a.score)};
 }

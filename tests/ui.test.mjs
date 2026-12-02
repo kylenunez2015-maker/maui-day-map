@@ -173,6 +173,13 @@ describe('after work and Ask', ()=>{
     assert.match(await page.locator('#pbody').innerText(), /Sunset[\s\S]*5:4\d PM/);
     await page.context().close();
   });
+  test('after sunset, only the lit range stays a suggestion', async()=>{
+    const page=await openPage(browser, srv.url, {now:'2026-12-01T05:00:00Z'});   // Mon 7 PM
+    const rows=await section(page,'After work').locator('.row').allInnerTexts();
+    assert.match(rows[0], /Maui Nui[\s\S]*Lights on/);
+    assert.ok(rows.slice(1).every(r=>/After dark|Sun’s down/.test(r)), rows.join(' | '));
+    await page.context().close();
+  });
   test('Sunday says free evening', async()=>{
     const page=await openPage(browser, srv.url);
     assert.match(await section(page,'After work').locator('.sech').innerText(), /Free evening/);
