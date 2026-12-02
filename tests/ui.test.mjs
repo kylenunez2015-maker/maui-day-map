@@ -190,6 +190,8 @@ describe('after work and Ask', ()=>{
     await page.waitForFunction(()=>window.__mdm.S.loaded, null, {timeout:20000});
     assert.deepEqual(await page.$$eval('.lyr[data-l]', b=>b.map(x=>x.getAttribute('aria-pressed'))), ['false','false','false','false','false','false']);
     assert.equal(await page.locator('.mk:not(.hide)').count(), 0, 'no markers showing at start');
+    await page.waitForTimeout(400);
+    assert.ok(await page.$$eval('.mk.hide', els=>els.every(e=>getComputedStyle(e).opacity==='0')), 'hidden markers are really invisible');
     await section(page,'Surf').locator('.sech').click();
     assert.equal(await page.getAttribute('.lyr[data-l="surf"]','aria-pressed'), 'true');
     assert.ok(await page.locator('.mk:not(.hide) .board').count()>=5);
