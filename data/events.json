@@ -1,29 +1,32 @@
 {
-  "from": "2026-12-01",
-  "to": "2026-12-08",
-  "updated": "2026-12-01",
+  "from": "2026-12-02",
+  "to": "2026-12-09",
+  "updated": "2026-12-02",
   "sources": [
     "Maui Now",
     "The Shops at Wailea",
     "Hawaiʻi Public Radio community calendar",
     "County of Maui",
     "Maui Family Magazine",
+    "Maui Information Guide",
     "Maui Arts & Cultural Center",
     "Maui Brewing Co. Kīhei",
-    "Pāʻia Bay Coffee & Bar"
+    "Pāʻia Bay Coffee & Bar",
+    "Seabury Hall",
+    "FairsAndFestivals.net"
   ],
   "items": [
     {
       "id": "hui-marketplace",
       "title": "Hui Holiday Marketplace",
       "days": [
-        "2026-12-01",
         "2026-12-02",
         "2026-12-03",
         "2026-12-04",
         "2026-12-05",
         "2026-12-07",
-        "2026-12-08"
+        "2026-12-08",
+        "2026-12-09"
       ],
       "time": "9 AM–4 PM",
       "sort": 900,
@@ -34,109 +37,6 @@
       "desc": "Free holiday market of Hawaiʻi artists and makers: ceramics, jewelry, keiki gifts and ornaments. Open Monday–Saturday through Dec 24.",
       "caveat": "Map pin is approximate.",
       "url": "https://mauinow.com/2026/11/13/hui-noeau-celebrates-the-holiday-season-with-hui-holidays-2026-at-kaluanui-estate/"
-    },
-    {
-      "id": "shops-wailea-santa",
-      "title": "Free photos with Santa",
-      "days": [
-        "2026-12-01",
-        "2026-12-02",
-        "2026-12-03",
-        "2026-12-04",
-        "2026-12-05",
-        "2026-12-06",
-        "2026-12-07"
-      ],
-      "time": "",
-      "sort": 1200,
-      "desc": "Free Santa photos in the Middle Valley, lower level between Mahina and TravisMathew, Nov 27 through Dec 19.",
-      "caveat": "Hours aren’t listed on the center’s site.",
-      "place": "The Shops at Wailea",
-      "town": "Wailea",
-      "lat": 20.6879,
-      "lng": -156.4412,
-      "url": "https://www.theshopsatwailea.com/events"
-    },
-    {
-      "id": "world-aids-day-proarts",
-      "title": "World AIDS Day program",
-      "days": [
-        "2026-12-01"
-      ],
-      "time": "2–4 PM",
-      "sort": 1400,
-      "place": "ProArts Playhouse, 1280 S Kīhei Rd (Azeka Mauka)",
-      "town": "Kīhei",
-      "lat": 20.7622,
-      "lng": -156.4573,
-      "desc": "Maui AIDS Foundation performances and speakers. Free, with free parking and refreshments.",
-      "url": "https://www.hawaiipublicradio.org/community-calendar/event/world-aids-day-26-11-2026-23-15-43"
-    },
-    {
-      "id": "qkc-kamehameha-band",
-      "title": "Kamehameha Schools Maui band, ʻukulele & guitar ensemble",
-      "days": [
-        "2026-12-01"
-      ],
-      "time": "",
-      "sort": 1700,
-      "desc": "Free holiday performance by Kamehameha Schools Maui middle and high school musicians.",
-      "caveat": "Time and stage aren’t given in the announcement.",
-      "url": "https://mauinow.com/2026/11/25/queen-ka%CA%BBahumanu-center-rings-in-holiday-season-with-festive-events-shopping-opportunities/",
-      "place": "Queen Kaʻahumanu Center, 275 W Kaʻahumanu Ave",
-      "town": "Kahului",
-      "lat": 20.8868,
-      "lng": -156.4767
-    },
-    {
-      "id": "napili-keiki-hula",
-      "title": "Napili Kai Foundation keiki hula show",
-      "days": [
-        "2026-12-01",
-        "2026-12-08"
-      ],
-      "time": "5:30–6:30 PM",
-      "sort": 1730,
-      "desc": "Keiki of the Napili Kai Foundation dance hula; doors at 5 PM. $10 for adults.",
-      "caveat": "Children’s price isn’t listed.",
-      "url": "https://mauifamilymagazine.com/event/napili-kai-foundation-keiki-hula-show-2-2/2026-12-08/",
-      "place": "Hale Aloha Pavilion, Napili Kai Beach Resort, 5900 Honoapiʻilani Rd",
-      "town": "Nāpili",
-      "lat": 20.9978,
-      "lng": -156.6672
-    },
-    {
-      "id": "mbc-kihei-trivia",
-      "title": "Trivia night",
-      "days": [
-        "2026-12-01"
-      ],
-      "time": "7–8:30 PM",
-      "sort": 1900,
-      "desc": "First- and third-Tuesday trivia in the MBC Kīhei tasting room; doors open at 6 PM.",
-      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
-      "town": "Kīhei",
-      "lat": 20.7445,
-      "lng": -156.444,
-      "url": "https://www.mbcrestaurants.com/kihei/",
-      "category": "restaurant"
-    },
-    {
-      "id": "jo-koy-macc",
-      "title": "Jo Koy: Koy Meets World Tour",
-      "days": [
-        "2026-12-01",
-        "2026-12-02"
-      ],
-      "time": "7 PM",
-      "sort": 1900,
-      "place": "Maui Arts & Cultural Center",
-      "town": "Kahului",
-      "lat": 20.8889,
-      "lng": -156.4722,
-      "desc": "Stand-up comedy from Jo Koy. Ticketed.",
-      "caveat": "The MACC listing doesn’t show the theater, prices or age limit.",
-      "url": "https://mauiarts.org/events"
     },
     {
       "id": "ultimate-air-toddler",
@@ -155,6 +55,50 @@
       "desc": "Trampoline-park time set aside for toddlers.",
       "caveat": "Cost isn’t listed; map pin is approximate.",
       "url": "https://mauifamilymagazine.com/event/ultimate-air-maui-toddler-time/2026-12-07/"
+    },
+    {
+      "id": "qkc-holiday-popups",
+      "title": "Holiday pop-up shops",
+      "days": [
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05",
+        "2026-12-06",
+        "2026-12-07",
+        "2026-12-08",
+        "2026-12-09"
+      ],
+      "time": "10 AM–8 PM",
+      "sort": 1000,
+      "place": "Queen Kaʻahumanu Center, 275 W Kaʻahumanu Ave",
+      "town": "Kahului",
+      "lat": 20.8868,
+      "lng": -156.4767,
+      "desc": "Daily holiday pop-up vendors through Dec 30.",
+      "caveat": "Sunday hours may differ; the listing gives 10 AM–8 PM daily.",
+      "url": "https://www.hawaiipublicradio.org/community-calendar?category_id=252"
+    },
+    {
+      "id": "shops-wailea-santa",
+      "title": "Free photos with Santa",
+      "days": [
+        "2026-12-02",
+        "2026-12-03",
+        "2026-12-04",
+        "2026-12-05",
+        "2026-12-06",
+        "2026-12-07"
+      ],
+      "time": "",
+      "sort": 1200,
+      "desc": "Free Santa photos in the Middle Valley, lower level between Mahina and TravisMathew, Nov 27 through Dec 19.",
+      "caveat": "Hours aren’t listed on the center’s site.",
+      "place": "The Shops at Wailea",
+      "town": "Wailea",
+      "lat": 20.6879,
+      "lng": -156.4412,
+      "url": "https://www.theshopsatwailea.com/events"
     },
     {
       "id": "shops-wailea-nevah",
@@ -218,6 +162,38 @@
       "lng": -156.3817,
       "url": "https://www.paiabaycoffeeandbar.com/event",
       "category": "restaurant"
+    },
+    {
+      "id": "jo-koy-macc",
+      "title": "Jo Koy: Koy Meets World Tour",
+      "days": [
+        "2026-12-02"
+      ],
+      "time": "7 PM",
+      "sort": 1900,
+      "place": "Maui Arts & Cultural Center",
+      "town": "Kahului",
+      "lat": 20.8889,
+      "lng": -156.4722,
+      "desc": "Stand-up comedy from Jo Koy. Ticketed.",
+      "caveat": "Final night of the run. The MACC listing doesn’t show prices or an age limit; HPR’s listing notes mature subject matter.",
+      "url": "https://mauiarts.org/events"
+    },
+    {
+      "id": "kihei-holiday-artisan-market",
+      "title": "Kīhei Holiday Artisan Market",
+      "days": [
+        "2026-12-03"
+      ],
+      "time": "9 AM–1 PM",
+      "sort": 900,
+      "place": "South Maui Gardens, 35 Auhana Rd",
+      "town": "Kīhei",
+      "lat": 20.729,
+      "lng": -156.45,
+      "desc": "Local artisans, farmers and small businesses selling handmade art, jewelry, gifts and food.",
+      "caveat": "Listed on a fair directory only; confirm before going. Map pin is approximate.",
+      "url": "https://www.fairsandfestivals.net/events/details/2026-kihei-holiday-artisan-market"
     },
     {
       "id": "hui-keiki-storytime",
@@ -316,6 +292,22 @@
       "url": "https://www.theshopsatwailea.com/events"
     },
     {
+      "id": "seabury-hall-iday",
+      "title": "Seabury Hall-iday",
+      "days": [
+        "2026-12-04"
+      ],
+      "time": "5–7 PM",
+      "sort": 1700,
+      "place": "Seabury Hall, 480 Olinda Rd",
+      "town": "Makawao",
+      "lat": 20.857,
+      "lng": -156.303,
+      "desc": "Seabury Hall’s annual holiday lights evening, which in past years benefited Maui United Way’s toy drive.",
+      "caveat": "The 2026 listing gives only the time; venue assumed to be the campus. Map pin is approximate.",
+      "url": "https://www.seaburyhall.org/calendar"
+    },
+    {
       "id": "qkc-frosty-fun-friday",
       "title": "Frosty Fun Fridays",
       "days": [
@@ -343,7 +335,7 @@
       "town": "Wailuku",
       "lat": 20.8876,
       "lng": -156.5047,
-      "desc": "Holiday block party with Hawaiian music, hula, food and vendors. Santa and snow at ʻĪao Theater, free wreath-making while supplies last; free parking after 6 PM in the Wailuku Municipal Garage (enter from Church St).",
+      "desc": "Holiday block party: Kamehameha Schools Hawaiian Ensemble 6–7:30 PM and Kamalei Kawaʻa with Hālau Kekuaokalaʻauʻalaʻiliahi 7:45–9 PM on the Market Street stage, DJ Z and free wreath-making in the municipal garage, Santa and snow at ʻĪao Theater. Market St closes to cars at 5:30 PM; garage parking free after 6 PM.",
       "url": "https://mauinow.com/2026/11/17/winter-in-wailuku-brings-holiday-cheer-to-dec-4-first-friday/"
     },
     {
@@ -379,6 +371,24 @@
       "category": "restaurant"
     },
     {
+      "id": "makalii-rising",
+      "title": "Makaliʻi Rising (theater)",
+      "days": [
+        "2026-12-04",
+        "2026-12-05",
+        "2026-12-06"
+      ],
+      "time": "",
+      "sort": 1900,
+      "place": "ProArts Playhouse, Azeka Plaza, 1280 S Kīhei Rd",
+      "town": "Kīhei",
+      "lat": 20.7622,
+      "lng": -156.4573,
+      "desc": "One-hour play, the first moʻolelo of a Makahiki theatrical trilogy; runs Dec 4–13. Tickets at ProArtsMaui.org or 808-463-6550.",
+      "caveat": "Showtimes and prices aren’t in the announcement.",
+      "url": "https://mauinow.com/?p=543743"
+    },
+    {
       "id": "mcfcu-holiday-fair",
       "title": "MCFCU Holiday Fair",
       "days": [
@@ -411,6 +421,22 @@
       "url": "https://mauifamilymagazine.com/events/month/2026-12/"
     },
     {
+      "id": "mele-kalikimaka-magic",
+      "title": "Mele Kalikimaka Magic",
+      "days": [
+        "2026-12-05"
+      ],
+      "time": "",
+      "sort": 1200,
+      "place": "Maui Mall Village, 70 E Kaʻahumanu Ave",
+      "town": "Kahului",
+      "lat": 20.8862,
+      "lng": -156.4668,
+      "desc": "Holiday event at Maui Mall Village.",
+      "caveat": "Time and details aren’t listed; check with Maui Mall Village.",
+      "url": "https://www.mauiinformationguide.com/blog/maui-events-december/"
+    },
+    {
       "id": "maui-choral-arts",
       "title": "Maui Choral Arts Holiday Concert",
       "days": [
@@ -434,13 +460,13 @@
       ],
       "time": "3–6 PM",
       "sort": 1500,
-      "place": "Lahaina",
+      "place": "Lahaina Skate Park",
       "town": "Lahaina",
       "lat": 20.8783,
       "lng": -156.6825,
-      "desc": "Free County skate event with lessons at 3 PM, contests, food, games and prizes. Helmets required; some loaner gear.",
-      "caveat": "The County notice doesn’t name the venue, so the pin is just Lahaina town.",
-      "url": "https://www.mauicounty.gov/m/newsflash/Home/Detail/19782"
+      "desc": "Free County skate jam with One Love Skate: timed runs and best-trick contests, food, games, prizes and music; registration from 2:45 PM. Helmets required; a few loaner boards.",
+      "caveat": "Street address isn’t given, so the pin is Lahaina town.",
+      "url": "https://mauinow.com/2026/11/18/free-skate-jam-to-be-held-at-lahaina-skate-park-on-dec-5/"
     },
     {
       "id": "shops-wailea-art-night",
@@ -567,6 +593,22 @@
       "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei; all ages welcome. Happy hour is 3–5 PM daily."
     },
     {
+      "id": "magic-in-paradise",
+      "title": "Magic in Paradise with David Kuraya",
+      "days": [
+        "2026-12-06"
+      ],
+      "time": "7 PM",
+      "sort": 1900,
+      "place": "ProArts Playhouse, Azeka Plaza, 1280 S Kīhei Rd",
+      "town": "Kīhei",
+      "lat": 20.7622,
+      "lng": -156.4573,
+      "desc": "Family magic show at ProArts.",
+      "caveat": "Price isn’t listed.",
+      "url": "https://www.mauiinformationguide.com/blog/maui-events-december/"
+    },
+    {
       "id": "qkc-mele-monday",
       "title": "Mele Mondays",
       "days": [
@@ -581,6 +623,22 @@
       "town": "Kahului",
       "lat": 20.8868,
       "lng": -156.4767
+    },
+    {
+      "id": "ike-ia-book-launch",
+      "title": "ʻIke ʻIa book launch",
+      "days": [
+        "2026-12-07"
+      ],
+      "time": "5:30 PM",
+      "sort": 1730,
+      "place": "ProArts Playhouse, Azeka Plaza, 1280 S Kīhei Rd",
+      "town": "Kīhei",
+      "lat": 20.7622,
+      "lng": -156.4573,
+      "desc": "Book launch event at ProArts.",
+      "caveat": "Cost and details aren’t listed.",
+      "url": "https://www.mauiinformationguide.com/blog/maui-events-december/"
     },
     {
       "id": "pbcb-open-mic",
@@ -616,6 +674,22 @@
       "lng": -156.4767
     },
     {
+      "id": "napili-keiki-hula",
+      "title": "Napili Kai Foundation keiki hula show",
+      "days": [
+        "2026-12-08"
+      ],
+      "time": "5:30–6:30 PM",
+      "sort": 1730,
+      "desc": "Keiki of the Napili Kai Foundation dance hula; doors at 5 PM. $10 for adults.",
+      "caveat": "Children’s price isn’t listed.",
+      "url": "https://mauifamilymagazine.com/event/napili-kai-foundation-keiki-hula-show-2-2/2026-12-08/",
+      "place": "Hale Aloha Pavilion, Napili Kai Beach Resort, 5900 Honoapiʻilani Rd",
+      "town": "Nāpili",
+      "lat": 20.9978,
+      "lng": -156.6672
+    },
+    {
       "id": "mbc-kihei-2026-12-08",
       "title": "Live music: Randall Rospond",
       "days": [
@@ -630,6 +704,69 @@
       "time": "6–8 PM",
       "sort": 1800,
       "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei; all ages welcome. Happy hour is 3–5 PM daily."
+    },
+    {
+      "id": "sheryl-renee-holiday",
+      "title": "Sheryl Renee: Joyful, Joyful, A Holiday Show!",
+      "days": [
+        "2026-12-08"
+      ],
+      "time": "6 PM",
+      "sort": 1800,
+      "place": "ProArts Playhouse, Azeka Plaza, 1280 S Kīhei Rd",
+      "town": "Kīhei",
+      "lat": 20.7622,
+      "lng": -156.4573,
+      "desc": "Vocalist Sheryl Renee and guests sing lesser-known holiday songs from around the world.",
+      "caveat": "Price isn’t listed.",
+      "url": "https://www.mauiinformationguide.com/blog/maui-events-december/"
+    },
+    {
+      "id": "qkc-bingo-bells-2026-12-09",
+      "title": "Bingo Bells",
+      "days": [
+        "2026-12-09"
+      ],
+      "time": "5–7 PM",
+      "sort": 1700,
+      "place": "Queen Kaʻahumanu Center, 275 W Kaʻahumanu Ave",
+      "town": "Kahului",
+      "lat": 20.8868,
+      "lng": -156.4767,
+      "desc": "Free holiday bingo in center court; repeats Wednesdays through Dec 23.",
+      "url": "https://mauinow.com/2026/11/25/queen-ka%CA%BBahumanu-center-rings-in-holiday-season-with-festive-events-shopping-opportunities/"
+    },
+    {
+      "id": "mbc-kihei-2026-12-09",
+      "title": "Live music: Brian & Carisa Santana",
+      "days": [
+        "2026-12-09"
+      ],
+      "time": "6–8 PM",
+      "sort": 1800,
+      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
+      "town": "Kīhei",
+      "lat": 20.7445,
+      "lng": -156.444,
+      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei. Logo Wear Wednesday: $2 off MBC beers when you wear MBC gear.",
+      "url": "https://www.mbcrestaurants.com/kihei/",
+      "category": "restaurant"
+    },
+    {
+      "id": "john-cruz-island-style",
+      "title": "John Cruz: Island Style Series",
+      "days": [
+        "2026-12-09"
+      ],
+      "time": "7 PM",
+      "sort": 1900,
+      "place": "ProArts Playhouse, Azeka Plaza, 1280 S Kīhei Rd",
+      "town": "Kīhei",
+      "lat": 20.7622,
+      "lng": -156.4573,
+      "desc": "Intimate set from Hawaiʻi singer-songwriter John Cruz. Earlier 2026 dates ran about 90 minutes at $32–$48, $5 kamaʻāina discount.",
+      "caveat": "Dec 9 date is from a monthly events roundup; confirm with ProArts.",
+      "url": "https://www.mauiinformationguide.com/blog/maui-events-december/"
     }
   ]
 }
