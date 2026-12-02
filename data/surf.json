@@ -1,58 +1,58 @@
 {
-  "issued": "5:40 AM HST Mon Nov 30",
+  "issued": "3:16 AM HST Wed Dec 2",
   "source": "NWS Honolulu surf forecast (SRF) + Open-Meteo marine",
   "days": {
-    "2026-11-30": {
+    "2026-12-02": {
       "north": {
-        "am": "4-6",
-        "pm": "5-7"
-      },
-      "west": {
-        "am": "1-3",
-        "pm": "1-3"
-      },
-      "south": {
-        "am": "1-3",
-        "pm": "1-3"
-      },
-      "east": {
-        "am": "6-8",
-        "pm": "6-8"
-      },
-      "swell": {
-        "south": "S 2.0 ft @ 9s (model, 7 AM)",
-        "west": "NNE 2.3 ft @ 8s (model, 7 AM)",
-        "north": "NNE 5.3 ft @ 7s (model, 7 AM)",
-        "east": "ENE 3.4 ft @ 8s (model, 7 AM)"
-      }
-    },
-    "2026-12-01": {
-      "north": {
-        "am": "5-7",
+        "am": "3-5",
         "pm": "4-6"
       },
       "west": {
-        "am": "1-3",
-        "pm": "1-3"
+        "am": "0-2",
+        "pm": "0-2"
       },
       "south": {
-        "am": "1-3",
-        "pm": "1-3"
+        "am": "0-2",
+        "pm": "0-2"
       },
       "east": {
-        "am": "6-8",
-        "pm": "5-7"
+        "am": "4-6",
+        "pm": "4-6"
       },
       "swell": {
-        "south": "ESE 2.4 ft @ 5s (model, 7 AM)",
-        "west": "NE 2.3 ft @ 6s (model, 7 AM)",
-        "north": "NE 5.8 ft @ 7s (model, 7 AM)",
-        "east": "ENE 6.0 ft @ 7s (model, 7 AM)"
+        "south": "ESE 2.2 ft @ 5s (model, 7 AM)",
+        "west": "NE 2.0 ft @ 5s (model, 7 AM)",
+        "north": "NE 5.1 ft @ 7s (model, 7 AM)",
+        "east": "E 4.8 ft @ 6s (model, 7 AM)"
+      }
+    },
+    "2026-12-03": {
+      "north": {
+        "am": "8-12",
+        "pm": "12-16"
+      },
+      "west": {
+        "am": "1-3",
+        "pm": "3-5"
+      },
+      "south": {
+        "am": "0-2",
+        "pm": "0-2"
+      },
+      "east": {
+        "am": "4-6",
+        "pm": "4-6"
+      },
+      "swell": {
+        "south": "ESE 2.2 ft @ 5s (model, 7 AM)",
+        "west": "NE 1.9 ft @ 5s (model, 7 AM)",
+        "north": "NNE 3.2 ft @ 11s (model, 7 AM)",
+        "east": "E 4.4 ft @ 6s (model, 7 AM)"
       }
     }
   },
   "outlook": {
-    "north": "The north-northeast swell eases into Sunday. A small to moderate northwest swell arrives Sunday night and peaks Monday, then a larger long-period northwest swell builds Wednesday and peaks near advisory levels Thursday into Friday.",
-    "south": "A small long-period south swell bumped south shores up modestly Saturday. Small to flat background surf returns next week."
+    "north": "A larger northwest swell builds this evening, likely reaching advisory levels on north- and west-facing shores Thursday into Saturday. A large to possibly extra-large northwest swell may bring warning-level surf early next week.",
+    "south": "South-facing shores stay small, with some tradewind swell possible, especially over the weekend."
   }
 }
