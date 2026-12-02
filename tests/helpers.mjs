@@ -30,7 +30,7 @@ export function weatherFor(url){
   const days=[...Array(6)].map((_,i)=>new Date(Date.parse('2026-11-29T12:00:00Z')+i*864e5).toISOString().slice(0,10));
   return [...Array(n)].map((_,i)=>({
     current:{ temperature_2m:75+i, apparent_temperature:77+i, relative_humidity_2m:60, weather_code:2, wind_speed_10m:12, wind_direction_10m:45, is_day:1 },
-    daily:{ time:days, weather_code:[2,3,61,80,0,1], temperature_2m_max:days.map((_,k)=>82+k), temperature_2m_min:days.map((_,k)=>68+k), precipitation_probability_max:[10,20,60,40,0,5] } }));
+    daily:{ time:days, weather_code:[2,3,61,80,0,1], temperature_2m_max:days.map((_,k)=>82+k), temperature_2m_min:days.map((_,k)=>68+k), precipitation_probability_max:[10,20,60,40,0,5], wind_speed_10m_max:[12,14,9,4,30,15] } }));
 }
 /** Fake Haleakalā summit forecast: clear tonight (Nov 29), cloudy the next night, coldest 38°F before dawn. */
 export function summitFixture(){
@@ -83,7 +83,7 @@ export async function openPageIn(ctx, base, opts={}){
   await page.goto(base+'index.html?mdmtest');
   await page.waitForFunction(()=>window.__mdm && document.querySelector('#pbody .sec'), null, { timeout:20000 });
   // Sections start closed; most tests read their contents, so open them all unless a test checks the closed state.
-  if(openAll) await page.evaluate(()=>{ ['after work','community events','tides','surf','buoys','snorkel','weather','night sky'].forEach(k=>window.__mdm.OPEN[k]=1); window.__mdm.renderAll(); });
+  if(openAll) await page.evaluate(()=>{ ['south maui activities','community events','tides','surf','buoys','snorkel','weather','night sky'].forEach(k=>window.__mdm.OPEN[k]=1); window.__mdm.renderAll(); });
   return page;
 }
 

@@ -217,12 +217,16 @@ describe('after work', ()=>{
   });
   test('a Monday lists all five favorites with sunset after 5:30 PM', async()=>{
     const a=await inPage(page, m=>{ const x=m.afterWork('2026-11-30'); return {ids:x.items.map(i=>i.id).sort(), ss:(x.ss-m.dayStart('2026-11-30'))/36e5, light:x.light, free:x.free}; });
-    assert.deepEqual(a.ids, ['cove','kalama','manakai','range','shelling']);
+    assert.deepEqual(a.ids, ['alohafield','beachpath','cove','kalama','kites','manakai','range','shelling']);
     assert.ok(a.ss>17.5 && a.ss<18, 'sunset '+a.ss); assert.ok(a.light>=60 && a.light<=90, 'light '+a.light); assert.equal(a.free,false);
+  });
+  test('kite wind: 8–20 mph is good, light or gusty is not', async()=>{
+    const r=await inPage(page, m=>['2026-11-30','2026-12-02','2026-12-03'].map(d=>m.afterWork(d).items.find(i=>i.id==='kites').pill.t));
+    assert.deepEqual(r, ['Kite wind','Too light','Too windy']);
   });
   test('distances from Kīhei', async()=>{
     const d=await inPage(page, m=>m.PLACES.map(p=>m.milesFrom(p.lat,p.lng)));
-    assert.ok(d.every(x=>x<5), d.join());
+    assert.ok(d.every(x=>x<6), d.join());
   });
 });
 
@@ -239,6 +243,8 @@ describe('Ask', ()=>{
     assert.equal(await inPage(page, m=>m.askAnswer('best sunset spot').picks[0].go), 'place:manakai');
     assert.equal(await inPage(page, m=>m.askAnswer('shelling').picks[0].go), 'tide:shelling');
     assert.equal(await inPage(page, m=>m.askDay('anything thursday?')), '2026-12-03');
+    assert.equal(await inPage(page, m=>m.askAnswer('fly a kite').picks[0].go), 'place:kites');
+    assert.equal(await inPage(page, m=>m.askAnswer('a walk on the beach path').picks[0].go), 'place:beachpath');
   });
   test('a question it can’t match still gets an answer', async()=>{
     const a=await inPage(page, m=>m.askAnswer('hmm?'));

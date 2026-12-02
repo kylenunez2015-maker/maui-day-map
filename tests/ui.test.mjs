@@ -12,7 +12,7 @@ const section = (page,name) => page.locator('#pbody > .sec',{has:page.locator('h
 describe('the brief', ()=>{
   test('sections are in the agreed order', async()=>{
     const page=await openPage(browser, srv.url);
-    assert.deepEqual(await headings(page), ['After work','Community events','Tides','Surf','Buoys','Snorkel','Weather','Night sky']);
+    assert.deepEqual(await headings(page), ['South Maui Activities','Community events','Tides','Surf','Buoys','Snorkel','Weather','Night sky']);
     await page.context().close();
   });
   test('Kīhei leads the weather, with a 5-day strip and other towns below', async()=>{
@@ -81,7 +81,7 @@ describe('robustness', ()=>{
     const ctx=await browser.newContext(); await ctx.route('**/geo.json', ()=>{});   // never answers, so the map never loads
     const { openPageIn }=await import('./helpers.mjs'); const page=await openPageIn(ctx, srv.url);
     assert.equal(await page.evaluate(()=>window.__mdm.S.loaded), false);
-    assert.deepEqual((await headings(page)).slice(0,4), ['After work','Community events','Tides','Surf']);
+    assert.deepEqual((await headings(page)).slice(0,4), ['South Maui Activities','Community events','Tides','Surf']);
     await ctx.close();
   });
 });
@@ -165,9 +165,9 @@ describe('cards', ()=>{
 describe('after work and Ask', ()=>{
   test('After work is first, with off-work time on a workday', async()=>{
     const page=await openPage(browser, srv.url, {now:'2026-11-30T19:00:00Z'});   // Mon 9 AM
-    const aw=section(page,'After work');
+    const aw=section(page,'South Maui Activities');
     assert.match(await aw.locator('.sech').innerText(), /Off 4:30p · sunset 5:4\dp/);
-    assert.equal(await aw.locator('.row').count(), 5);
+    assert.equal(await aw.locator('.row').count(), 8);
     await aw.locator('.row',{hasText:'Mana Kai'}).click();
     assert.match(await page.locator('#ptitle').innerText(), /Mana Kai field/);
     assert.match(await page.locator('#pbody').innerText(), /Sunset[\s\S]*5:4\d PM/);
@@ -175,14 +175,30 @@ describe('after work and Ask', ()=>{
   });
   test('after sunset, only the lit range stays a suggestion', async()=>{
     const page=await openPage(browser, srv.url, {now:'2026-12-01T05:00:00Z'});   // Mon 7 PM
-    const rows=await section(page,'After work').locator('.row').allInnerTexts();
+    const rows=await section(page,'South Maui Activities').locator('.row').allInnerTexts();
     assert.match(rows[0], /Maui Nui[\s\S]*Lights on/);
     assert.ok(rows.slice(1).every(r=>/After dark|Sun’s down/.test(r)), rows.join(' | '));
     await page.context().close();
   });
   test('Sunday says free evening', async()=>{
     const page=await openPage(browser, srv.url);
-    assert.match(await section(page,'After work').locator('.sech').innerText(), /Free evening/);
+    assert.match(await section(page,'South Maui Activities').locator('.sech').innerText(), /Free evening/);
+    await page.context().close();
+  });
+  test('map layers start off; opening a section turns its layer on, closing turns it off', async()=>{
+    const page=await openPage(browser, srv.url, {openAll:false});
+    await page.waitForFunction(()=>window.__mdm.S.loaded, null, {timeout:20000});
+    assert.deepEqual(await page.$$eval('.lyr[data-l]', b=>b.map(x=>x.getAttribute('aria-pressed'))), ['false','false','false','false','false','false']);
+    assert.equal(await page.locator('.mk:not(.hide)').count(), 0, 'no markers showing at start');
+    await section(page,'Surf').locator('.sech').click();
+    assert.equal(await page.getAttribute('.lyr[data-l="surf"]','aria-pressed'), 'true');
+    assert.ok(await page.locator('.mk:not(.hide) .board').count()>=5);
+    await section(page,'Surf').locator('.sech').click();
+    assert.equal(await page.getAttribute('.lyr[data-l="surf"]','aria-pressed'), 'false');
+    await page.locator('[data-ask]',{hasText:'sunset'}).click();
+    await page.locator('.askout .row').first().click();
+    assert.equal(await page.getAttribute('.lyr[data-l="aw"]','aria-pressed'), 'true', 'opening a card shows its layer');
+    assert.deepEqual(page.errors, []);
     await page.context().close();
   });
   test('ask box: a chip answers, a typed question answers, rows open cards, Clear resets', async()=>{
