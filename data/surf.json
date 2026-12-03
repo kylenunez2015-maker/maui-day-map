@@ -1,38 +1,14 @@
 {
-  "issued": "3:16 AM HST Wed Dec 2",
+  "issued": "3:30 AM HST Thu Dec 3",
   "source": "NWS Honolulu surf forecast (SRF) + Open-Meteo marine",
   "days": {
-    "2026-12-02": {
-      "north": {
-        "am": "3-5",
-        "pm": "4-6"
-      },
-      "west": {
-        "am": "0-2",
-        "pm": "0-2"
-      },
-      "south": {
-        "am": "0-2",
-        "pm": "0-2"
-      },
-      "east": {
-        "am": "4-6",
-        "pm": "4-6"
-      },
-      "swell": {
-        "south": "ESE 2.2 ft @ 5s (model, 7 AM)",
-        "west": "NE 2.0 ft @ 5s (model, 7 AM)",
-        "north": "NE 5.1 ft @ 7s (model, 7 AM)",
-        "east": "E 4.8 ft @ 6s (model, 7 AM)"
-      }
-    },
     "2026-12-03": {
       "north": {
-        "am": "8-12",
+        "am": "7-10",
         "pm": "12-16"
       },
       "west": {
-        "am": "1-3",
+        "am": "2-4",
         "pm": "3-5"
       },
       "south": {
@@ -46,13 +22,39 @@
       "swell": {
         "south": "ESE 2.2 ft @ 5s (model, 7 AM)",
         "west": "NE 1.9 ft @ 5s (model, 7 AM)",
-        "north": "NNE 3.2 ft @ 11s (model, 7 AM)",
+        "north": "NNE 3.4 ft @ 10s (model, 7 AM)",
         "east": "E 4.4 ft @ 6s (model, 7 AM)"
-      }
+      },
+      "warning": "High Surf Advisory for north-facing shores"
+    },
+    "2026-12-04": {
+      "north": {
+        "am": "12-16",
+        "pm": "10-15"
+      },
+      "west": {
+        "am": "3-5",
+        "pm": "3-5"
+      },
+      "south": {
+        "am": "0-2",
+        "pm": "0-2"
+      },
+      "east": {
+        "am": "4-6",
+        "pm": "4-6"
+      },
+      "swell": {
+        "south": "W 1.7 ft @ 10s (model, 7 AM)",
+        "west": "NNE 1.7 ft @ 11s (model, 7 AM)",
+        "north": "NNE 4.9 ft @ 9s (model, 7 AM)",
+        "east": "ENE 5.2 ft @ 6s (model, 7 AM)"
+      },
+      "warning": "High Surf Advisory for north-facing shores"
     }
   },
   "outlook": {
-    "north": "A larger northwest swell builds this evening, likely reaching advisory levels on north- and west-facing shores Thursday into Saturday. A large to possibly extra-large northwest swell may bring warning-level surf early next week.",
-    "south": "South-facing shores stay small, with some tradewind swell possible, especially over the weekend."
+    "north": "Advisory-level surf continues as a second northwest swell arrives Friday, easing Sunday. A large northwest swell late Sunday could bring warning-level surf to north and west shores Monday and Tuesday.",
+    "south": "Small surf continues, with some trade-wind swell wrapping in, especially over the weekend."
   }
 }
