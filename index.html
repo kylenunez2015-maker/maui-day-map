@@ -19,6 +19,7 @@ html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important
   --ocean:#7FBCDC; --shelf:#A9D6EA; --isle:#C9D3B8;
   --surf:#1E6FD9; --tide:#2FD4C0; --event:#FFC83D; --good:#2FB86E; --fair:#F2B33D; --poor:#E5484D;
   --ink:#0F2A3A; --ink-2:#4A6474; --ink-3:#7B909C;
+  --hol:#B3122E;
   --panel:#FFFFFF; --panel-2:#F2F7FA; --line:#DCE7EE; --chip:#E8F1F6;
   --bg:#7FBCDC;
   --display:"Bricolage Grotesque", "Figtree", system-ui, sans-serif;
@@ -29,11 +30,13 @@ html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --ocean:#24546F; --shelf:#2F6A88; --isle:#4B5A4A;
   --ink:#E8F2F7; --ink-2:#A9BFCB; --ink-3:#7C93A0;
+  --hol:#FF7A88;
   --panel:#10222D; --panel-2:#162E3B; --line:#24404F; --chip:#1B3646; --bg:#24546F;
   --shadow:0 8px 28px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.4); color-scheme:dark }}
 :root[data-theme="dark"]{
   --ocean:#24546F; --shelf:#2F6A88; --isle:#4B5A4A;
   --ink:#E8F2F7; --ink-2:#A9BFCB; --ink-3:#7C93A0;
+  --hol:#FF7A88;
   --panel:#10222D; --panel-2:#162E3B; --line:#24404F; --chip:#1B3646; --bg:#24546F;
   --shadow:0 8px 28px rgba(0,0,0,.45), 0 1px 3px rgba(0,0,0,.4); color-scheme:dark }
 
@@ -283,6 +286,14 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .tripday.c2{--dc:#2BA36B;background:linear-gradient(135deg,rgba(43,163,107,.14),rgba(43,163,107,.03) 70%)}
 .tripday.c3{--dc:#E0663A;background:linear-gradient(135deg,rgba(224,102,58,.14),rgba(224,102,58,.03) 70%)}
 .tripday .tdh h4{color:var(--ink)}
+.tdh .holsub{display:block;margin-top:1px;font:700 12px var(--body);color:var(--hol)}
+.tripday.hol .tdh h4{color:var(--hol)}
+/* Christmas Eve and Christmas Day: a candy-cane outline with a garland across the top */
+.tripday.xmas{border:5px solid transparent;padding-top:26px;
+  background:linear-gradient(135deg,rgba(200,16,46,.12),rgba(30,107,52,.10) 70%) padding-box,linear-gradient(var(--panel),var(--panel)) padding-box,repeating-linear-gradient(45deg,#C8102E 0 7px,#fff 7px 14px) border-box}
+.tripday.xmas::before{right:0;bottom:auto;width:auto;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='20'%3E%3Cg fill='none' stroke-linecap='round'%3E%3Cpath d='M0 3Q20 17 40 3T80 3' stroke='%231E6B34' stroke-width='6'/%3E%3Cpath d='M0 3Q20 17 40 3T80 3' stroke='%2337A35A' stroke-width='3' stroke-dasharray='2 3'/%3E%3C/g%3E%3Cpath d='M20 10v3' stroke='%23B08A2E' stroke-width='1.2'/%3E%3Ccircle cx='20' cy='15.5' r='3.4' fill='%23C8102E'/%3E%3Ccircle cx='19' cy='14.5' r='1' fill='%23fff' opacity='.7'/%3E%3Cpath d='M60 10v3' stroke='%23B08A2E' stroke-width='1.2'/%3E%3Ccircle cx='60' cy='15.5' r='3.4' fill='%23E5B53A'/%3E%3Ccircle cx='59' cy='14.5' r='1' fill='%23fff' opacity='.7'/%3E%3C/svg%3E") 0 0/80px 20px repeat-x}
+.cal button.hol{color:var(--hol)}
+.cal button.xmas{border:2.5px solid transparent;background:linear-gradient(var(--panel-2),var(--panel-2)) padding-box,repeating-linear-gradient(45deg,#C8102E 0 4px,#fff 4px 8px) border-box}
 .cal button.c0{box-shadow:inset 0 -3px 0 #2E7DD7}.cal button.c1{box-shadow:inset 0 -3px 0 #D9A441}.cal button.c2{box-shadow:inset 0 -3px 0 #2BA36B}.cal button.c3{box-shadow:inset 0 -3px 0 #E0663A}
 .tdh{display:flex;align-items:center;gap:8px}
 .tdh h4{margin:0;font:800 15px var(--display);flex:1}
@@ -358,6 +369,8 @@ a.row.hl{text-decoration:none;color:inherit}
   .pcell .pl{flex:1}
   .phd{background:#1F5E43;color:#fff;font-weight:800;font-size:11pt;text-align:center;border-radius:.07in;padding:.07in 0}
   .phd.hol{background:#A02428}
+  .phd small{display:block;font-size:8pt;font-weight:600;opacity:.95}
+  .phd.xmas{box-shadow:0 0 0 .04in #fff,0 0 0 .08in #C8102E}
   .plab{margin-top:.06in;font-weight:800;font-size:8pt;color:#1F5E43;border-bottom:1px solid #9fb0bb;padding:0 .03in .02in}
   .pl{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(.3in - 1px),#a9c3da calc(.3in - 1px),#a9c3da .3in);padding:0 .03in;font-size:8.5pt;line-height:.3in;overflow-wrap:anywhere}
   .pl>div{line-height:.3in;position:relative;top:.05in}            /* text sits just above each ruled line */
@@ -1577,7 +1590,9 @@ const canStar = ds => S.mode==='visitor' && !!ds && inTrip(ds);
 const isStarred = (id,ds) => !!S.trip?.days?.[ds]?.ev?.[id];
 function newTripId(){ const a='abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', r=crypto.getRandomValues(new Uint8Array(20)); return [...r].map(x=>a[x%a.length]).join(''); }
 function saveLocal(t){ const all=lsGet(TRIPS_KEY,{}); all[t.id]=t; lsSet(TRIPS_KEY,all); }
-function applyTrip(t){ if(!t.days||typeof t.days!=='object') t.days={}; S.trip=t; S.tripMissing=false; if(S.mode==='visitor') HOME=tripHome(t); }
+function applyTrip(t){ if(!t.days||typeof t.days!=='object') t.days={};
+  for(const d of Object.values(t.days)) for(const a of Object.values(d?.acts||{})) if(a&&a.link==='sky:'&&/^Stargazing at Haleakal/.test(a.title||'')) a.title='Stargazing';   /* older links named the summit */
+  S.trip=t; S.tripMissing=false; if(S.mode==='visitor') HOME=tripHome(t); }
 const tripLink = id => location.origin+location.pathname+'#trip='+id;
 
 // Firebase (free Spark plan) turns on live shared trips once firebase-config.js has the project's config
@@ -1707,7 +1722,11 @@ function icsText(t){                                          // all-day entries
 function downloadIcs(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([icsText(S.trip)],{type:'text/calendar'})); a.download=(S.trip.name||'Maui trip').replace(/[^\w\- ]+/g,'').trim()+'.ics'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
 
 /* ---------- printable itinerary (same layout as Kyle's agenda: 5 days per landscape page + grocery list) ---------- */
-const HOLIDAYS=['12-24','12-25','12-31','01-01','07-04','11-26'];   // red day headers
+const HOLIDAY_NAMES={'12-24':'Christmas Eve','12-25':'Christmas Day','12-31':'New Year’s Eve','01-01':'New Year’s Day','07-04':'Independence Day'};
+function holidayName(ds){ const md=ds.slice(5); if(HOLIDAY_NAMES[md]) return HOLIDAY_NAMES[md];
+  if(md.startsWith('11-')){ const d=+ds.slice(8), dow=new Date(ds+'T12:00:00Z').getUTCDay(); if(dow===4 && d>=22 && d<=28) return 'Thanksgiving'; }   /* 4th Thursday */
+  return ''; }
+const isXmas = ds => ['12-24','12-25'].includes(ds.slice(5));
 function printHTML(t){
   const days=tripDays(t), pages=[]; for(let i=0;i<days.length;i+=5) pages.push(days.slice(i,i+5));
   const short=d=>{ const L=dlab(d); return L.dow+' '+L.md; }, rng=g=>{ const a=dlab(g[0]), z=dlab(g[g.length-1]); return g.length===1?a.md : a.md.split(' ')[0]===z.md.split(' ')[0] ? a.md+'–'+z.md.split(' ')[1] : a.md+' – '+z.md; };
@@ -1722,7 +1741,7 @@ function printHTML(t){
   const pageHTML=g=>{ const cols=[...g, ...Array(5-g.length).fill(null)], data=cols.map(d=>d?dayData(d):null);   // built row by row so each section lines up across the five days
     const row=(lab,n,k)=>data.map(x=>x?cell(lab,n,x[k]):'<div></div>').join('');
     return `<section class="ppage"><h1>${esc(t.name)} <span>·</span> ${esc(rng(g))}</h1><div class="pgrid">`
-      +cols.map(d=>d?`<div class="phd${HOLIDAYS.includes(d.slice(5))?' hol':''}">${esc(short(d))}</div>`:'<div></div>').join('')
+      +cols.map(d=>d?`<div class="phd${holidayName(d)?' hol':''}${isXmas(d)?' xmas':''}">${esc(short(d))}${holidayName(d)?`<small>${esc(holidayName(d))}</small>`:''}</div>`:'<div></div>').join('')
       +row('Activity',4,'act')+row('Breakfast',2,'b')+row('Lunch',2,'l')+row('Dinner',2,'d')+row('Notes',5,'n')+'</div></section>'; };
   let h=pages.map(pageHTML).join('');
   const box=n=>Array.from({length:n},()=>'<div class="gl"><i></i><span></span></div>').join('');
@@ -1739,14 +1758,26 @@ function printTrip(){
 /* ---------- linking map spots (surf, snorkel, tide spots, dark skies, places) into the plan ---------- */
 function spotList(){
   return [
+    {link:'surf:*', title:'Surf: ', group:'Surf', icon:'✏️', label:'Type your own surf spot', slots:[], custom:true},
     ...SURF.map(x=>({link:'surf:'+x.id, title:'Surf '+x.name, group:'Surf', icon:'🏄', slots:[]})),
+    {link:'zone:*', title:'Snorkel: ', group:'Snorkel', icon:'✏️', label:'Type your own snorkel spot', slots:['am'], custom:true},
     ...Object.entries(ZONES).map(([id,z])=>({link:'zone:'+id, title:'Snorkel '+z.name, group:'Snorkel', icon:'🤿', slots:['am']})),
+    {link:'tide:*', title:'Tide pools: ', group:'Tide spots', icon:'✏️', label:'Type your own tide pool spot', slots:[], custom:true},
     ...TIDES.map(x=>({link:'tide:'+x.id, title:x.name, group:'Tide spots', icon:'🌊', slots:[]})),
-    {link:'sky:', title:'Stargazing at '+STAR.name, group:'Dark skies', icon:'🌌', slots:['eve']},
+    {link:'sky:', title:'Stargazing', group:'Dark skies', icon:'🌌', slots:['eve']},          // the night, not a place: you might go up the mountain or stay near home
     ...PLACES.map(x=>({link:'place:'+x.id, title:x.name, group:'South Maui', icon:x.icon, slots:x.id==='manakai'?['eve']:[]})),
+    {link:'beach:*', title:'Beach: ', group:'Beach', icon:'🏖️', label:'Type which beach', slots:[], custom:true},
   ];
 }
 const spotFor = link => spotList().find(x=>x.link===link);
+const KIND_LAYER={surf:'surf', zone:'snorkel', tide:'tide'};
+function findSpot(link, title){
+  const kind=link.split(':')[0], plain=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f\u02bb\u2018\u2019']/g,'').toLowerCase();
+  const t=plain(title), list = kind==='surf'?SURF.map(x=>[x.id,x.name]) : kind==='zone'?Object.entries(ZONES).map(([id,z])=>[id,z.name]) : kind==='tide'?TIDES.map(x=>[x.id,x.name]) : [];
+  const hit=list.find(([,n])=>{ const p=plain(n).replace(/^the /,''); return p.length>2 && t.includes(p); });
+  if(hit){ select({type:kind, id:hit[0]},true); return; }
+  if(KIND_LAYER[kind]){ setLayer(KIND_LAYER[kind],true); toast({surf:'Showing surf spots on the map',zone:'Showing snorkel areas on the map',tide:'Showing tide spots on the map'}[kind]); }
+}
 function addSpot(link, ds){
   const sp=spotFor(link); if(!sp||!S.trip||!inTrip(ds)) return null;
   const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -1829,21 +1860,22 @@ function planView(t){
   const days=tripDays(t); if(!days.length) return '<p class="note">Set your dates to start planning.</p>';
   const first=new Date(Date.parse(days[0]+'T12:00:00Z')).getUTCDay();
   let cal='<div class="cal" aria-label="Trip calendar">'+['S','M','T','W','T','F','S'].map(x=>`<span class="dw">${x}</span>`).join('')+'<span></span>'.repeat(first);
-  cal+=days.map(d=>{ const c=Object.keys(t.days?.[d]?.ev||{}).length; return `<button class="c${days.indexOf(d)%4}" data-jump="${d}" aria-label="${esc(dlab(d).long+' '+dlab(d).md)}${c?', '+c+' starred':''}">${+d.slice(8)}${c?`<i>${'★'.repeat(Math.min(c,3))}</i>`:''}</button>`; }).join('')+'</div>';
+  cal+=days.map(d=>{ const c=Object.keys(t.days?.[d]?.ev||{}).length; return `<button class="c${days.indexOf(d)%4}${holidayName(d)?' hol':''}${isXmas(d)?' xmas':''}" data-jump="${d}" aria-label="${esc(dlab(d).long+' '+dlab(d).md)}${holidayName(d)?', '+esc(holidayName(d)):''}${c?', '+c+' starred':''}">${+d.slice(8)}${c?`<i>${'★'.repeat(Math.min(c,3))}</i>`:''}</button>`; }).join('')+'</div>';
   const wx=S.wx?.towns?.[HOME];
   return cal+days.map(d=>{ const day=t.days?.[d]||{}, L=dlab(d), w=wx?.days?.find(x=>x.d===d), wi=w?wxInfo(w.code,1):null;
     const ev=Object.entries(day.ev||{}).sort((a,b)=>(a[1].sort||0)-(b[1].sort||0));
     const known=new Set(allEvents().map(e=>e.id));
-    return `<div class="tripday c${days.indexOf(d)%4}" id="tday-${d}"><div class="tdh"><h4>${L.long}, ${L.md}${d===todayStr()?' · Today':''}</h4>${w?`<small>${wi[0]} ${deg(w.hi)}/${deg(w.lo)}</small>`:''}${(()=>{ const n=Object.values(t.comments||{}).filter(c=>c.day===d).length; return `<button class="tbtn" data-cmt-open="${d}" aria-label="${n} comment${n===1?'':'s'} about ${esc(L.long)}">💬${n?' '+n:''}</button>`; })()}<button class="tbtn" data-tripday="${d}">Find events</button></div>`
+    const hol=holidayName(d);
+    return `<div class="tripday c${days.indexOf(d)%4}${hol?' hol':''}${isXmas(d)?' xmas':''}" id="tday-${d}"><div class="tdh"><h4>${L.long}, ${L.md}${d===todayStr()?' · Today':''}${hol?`<small class="holsub">${isXmas(d)?'🎄 ':''}${esc(hol)}</small>`:''}</h4>${w?`<small>${wi[0]} ${deg(w.hi)}/${deg(w.lo)}</small>`:''}${(()=>{ const n=Object.values(t.comments||{}).filter(c=>c.day===d).length; return `<button class="tbtn" data-cmt-open="${d}" aria-label="${n} comment${n===1?'':'s'} about ${esc(L.long)}">💬${n?' '+n:''}</button>`; })()}<button class="tbtn" data-tripday="${d}">Find events</button></div>`
       +(ev.length?ev.map(([id,e])=>`<div class="titem"><span class="tt">${esc(e.time||'')}</span><button class="nm2" ${known.has(id)?`data-go="event:${esc(id)}"`:'disabled'}>★ ${esc(e.title)}<small>${esc([e.place,e.town].filter(Boolean).join(' · '))}</small></button><button class="x" data-star="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(e.title)}">✕</button></div>`).join('')
         :`<p class="note muted" style="margin:6px 0">Nothing starred yet.</p>`)
       +`<div class="acts"><h5>Activities</h5>`
       +carriedActs(t,d).map(c=>`<div class="titem cont"><button type="button" class="actchip" data-jump="${c.from}" aria-label="Starts ${esc(dayShort(c.from))}; show that day">Day ${c.n} of ${c.of}</button><span class="nm2 conttitle">${esc(c.a.title)}<small>Multi-day · started ${esc(dayShort(c.from))}</small></span></div>`).join('')
       +actList(day).map(([id,a0])=>{ const a={...a0,_from:d}, lab=timeLabel(a), open=S.actEdit===id, sl=slotsOf(a), later=tripDays(t).filter(x=>x>d);
-        return `<div class="titem"><button type="button" class="actchip${lab?'':' empty'}" data-act-time-open="${esc(id)}" aria-expanded="${open}" aria-label="Time for ${esc(a.title)}: ${esc(lab||'none')}">${esc(lab||'🕘 Time')}</button><textarea class="actitle nm2" rows="1" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" aria-label="Activity name (tap to edit)">${esc(a.title)}</textarea>${a.link?`<button class="x pin" data-go="${esc(a.link)}" aria-label="Show ${esc(a.title)} on the map">📍</button>`:''}<button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`
+        return `<div class="titem"><button type="button" class="actchip${lab?'':' empty'}" data-act-time-open="${esc(id)}" aria-expanded="${open}" aria-label="Time for ${esc(a.title)}: ${esc(lab||'none')}">${esc(lab||'🕘 Time')}</button><textarea class="actitle nm2" rows="1" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" aria-label="Activity name (tap to edit)">${esc(a.title)}</textarea>${a.link==='sky:'?`<button class="x pin" data-sky-night="${d}" aria-label="See the night sky for ${esc(L.long)}">🌌</button>`:a.link==='beach:*'?'':a.link?.endsWith(':*')?`<button class="x pin" data-spot-find="${esc(a.link)}" data-title="${esc(a.title)}" aria-label="Find ${esc(a.title)} on the map">📍</button>`:a.link?`<button class="x pin" data-go="${esc(a.link)}" aria-label="Show ${esc(a.title)} on the map">📍</button>`:''}<button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`
           +(open?`<div class="tpick" data-tpick="${esc(id)}" data-d="${d}"><div class="tslots" role="group" aria-label="Time of day">${[['am','Morning'],['pm','Afternoon'],['eve','Evening'],['all','All day']].map(([k,n])=>`<button type="button" data-slot-tog="${k}" aria-pressed="${sl.includes(k)}">${n}</button>`).join('')}</div>
             <div class="ttimes"><label>Start <input type="time" data-act-time="time" value="${esc(a.time||'')}"></label><label>End <input type="time" data-act-time="end" value="${esc(a.end||'')}"${a.time?'':' disabled'}></label></div>${later.length?`<div class="ttimes"><label>Multi-day <select data-act-until aria-label="Activity lasts until">${['',...later].map(x=>`<option value="${x}"${(a.until||'')===x?' selected':''}>${x?'through '+esc(dayShort(x)):'Just this day'}</option>`).join('')}</select></label></div>`:''}<div class="ttimes"><button type="button" class="linkbtn" data-tpick-clear>Clear</button><button type="button" class="tbtn pri" data-tpick-done>Done</button></div></div>`:''); }).join('')
-      +`<form class="actadd" data-act-add="${d}"><input data-tin-free maxlength="120" placeholder="Add an activity" aria-label="New activity for ${esc(L.long)}"><button type="submit">Add</button></form><label class="spotadd">📍 <select data-spot-add="${d}" aria-label="Add a map spot to ${esc(L.long)}"><option value="">Add a spot from the map…</option>${(()=>{ const g={}; spotList().forEach(x=>(g[x.group]=g[x.group]||[]).push(x)); return Object.entries(g).map(([k,v])=>`<optgroup label="${esc(k)}">${v.map(x=>`<option value="${esc(x.link)}">${x.icon} ${esc(x.title)}</option>`).join('')}</optgroup>`).join(''); })()}</select></label></div>`
+      +`<form class="actadd" data-act-add="${d}"><input data-tin-free maxlength="120" placeholder="Add an activity" aria-label="New activity for ${esc(L.long)}"><button type="submit">Add</button></form><label class="spotadd">📍 <select data-spot-add="${d}" aria-label="Add a map spot to ${esc(L.long)}"><option value="">Add a spot from the map…</option>${(()=>{ const g={}; spotList().forEach(x=>(g[x.group]=g[x.group]||[]).push(x)); return Object.entries(g).map(([k,v])=>`<optgroup label="${esc(k)}">${v.map(x=>`<option value="${esc(x.link)}">${x.icon} ${esc(x.label||x.title)}</option>`).join('')}</optgroup>`).join(''); })()}</select></label></div>`
       +(()=>{ const filled=MEALS.filter(([k])=>day.meals?.[k]); const open=S.mealsOpen?.[d];
         return `<details class="meals" data-meals="${d}"${open?' open':''}><summary><span>🍽️ Meals</span><small>${filled.length?esc(filled.map(([k,n])=>n+': '+day.meals[k]).join(' · ')):'Add breakfast, lunch or dinner'}</small></summary>`; })()
       +MEALS.map(([k,n])=>`<label class="meal"><span>${n}</span><input data-tin data-meal="${k}" data-d="${d}" maxlength="120" placeholder="${k==='d'?'Restaurant, or what we’ll cook':'Restaurant or meal'}" value="${esc(day.meals?.[k]||'')}"></label>`).join('')+'</details>'
@@ -1916,7 +1948,10 @@ function bindVisitor(b){
     S.actEdit=id; renderPanel(true);   /* opens the time picker for the new activity */ const again=$('pbody').querySelector(`[data-act-add="${f.dataset.actAdd}"] input`); again?.focus(); });
   b.querySelectorAll('[data-meals]').forEach(el=>el.ontoggle=()=>{ S.mealsOpen=S.mealsOpen||{}; S.mealsOpen[el.dataset.meals]=el.open; });
   b.querySelectorAll('[data-tin-free]').forEach(el=>el.onblur=()=>setTimeout(()=>{ if(S.deferRender && !document.activeElement?.matches?.('#pbody [data-tin], #pbody [data-tin-free]')) renderPanel(); },0));
-  b.querySelectorAll('[data-spot-add]').forEach(el=>el.onchange=()=>{ if(!el.value) return; const id=addSpot(el.value, el.dataset.spotAdd); if(id){ S.actEdit=id; toast('📌 Added'); renderPanel(true); } });
+  b.querySelectorAll('[data-spot-add]').forEach(el=>el.onchange=()=>{ if(!el.value) return; const custom=spotFor(el.value)?.custom, id=addSpot(el.value, el.dataset.spotAdd); if(!id) return;
+    if(custom){ renderPanel(true); const ta=$('pbody').querySelector(`[data-act-title="${id}"]`); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); } toast('✏️ Type the spot’s name'); }
+    else { S.actEdit=id; toast('📌 Added'); renderPanel(true); } });
+  b.querySelectorAll('[data-spot-find]').forEach(el=>el.onclick=()=>findSpot(el.dataset.spotFind, el.closest('.titem')?.querySelector('.actitle')?.value||el.dataset.title));
   b.querySelectorAll('[data-act-time-open]').forEach(el=>el.onclick=()=>{ S.actEdit = S.actEdit===el.dataset.actTimeOpen ? null : el.dataset.actTimeOpen; renderPanel(true); });
   b.querySelectorAll('[data-tpick]').forEach(pk=>{ const id=pk.dataset.tpick, d=pk.dataset.d, a=()=>S.trip.days[d].acts[id], base=['days',d,'acts',id];
     const logIt = () => { const x=a(); return `set the time for “${x.title}” on ${dayShort(d)}: ${timeLabel(x)||'no time'}`; };
@@ -1991,6 +2026,10 @@ function renderPanel(force){
   const ae=document.activeElement;                          // don't wipe a meal or note someone is typing; redraw when they leave it
   if(!force && ae && ae.matches && ae.matches('#pbody [data-tin], #pbody [data-tin-free]') && (ae.value||ae.matches('[data-tin]'))){ S.deferRender=true; return; }
   S.deferRender=false;
+  const fkey=el=>{ const f=el.closest('form'); if(!f) return null; const sig=f.id||f.className+JSON.stringify({...f.dataset});
+    return sig+'|'+[...f.querySelectorAll('input,select,textarea')].indexOf(el); };
+  $('pbody').querySelectorAll('details[data-meals]').forEach(el=>{ S.mealsOpen=S.mealsOpen||{}; S.mealsOpen[el.dataset.meals]=el.open; });   // its toggle event comes a beat late
+  const kept = force ? [] : [...$('pbody').querySelectorAll('form input, form select, form textarea')].filter(el=>el.id!=='askq' && el.type!=='checkbox' && el.type!=='radio').map(el=>[fkey(el), el.value, el===ae]);   // a background redraw (new weather, swell…) keeps what's typed in a form
   const sel=S.sel, b=$('pbody'), qi=$('askq'), hadFocus=qi && document.activeElement===qi;
   if(qi && qi.value!==(S.ask?.q??'')) S.askDraft=qi.value;
   if(!sel && S.mode==='visitor'){ b.innerHTML=visitorView(); makeCollapsible(b); }
@@ -2005,11 +2044,14 @@ function renderPanel(force){
   else if(sel.type==='town') b.innerHTML=townCard(sel.id);
   else if(sel.type==='place') b.innerHTML=placeCard(sel.id);
   if(sel && LINKABLE.includes(sel.type)) b.insertAdjacentHTML('beforeend', planLinkBlock(sel));
+  if(kept.length){ const now=new Map([...b.querySelectorAll('form input, form select, form textarea')].map(el=>[fkey(el),el]));
+    for(const [k,v,foc] of kept){ const el=now.get(k); if(!el) continue; if(el.value!==v) el.value=v; if(foc){ el.focus(); try{ el.setSelectionRange(v.length,v.length); }catch(e){} } } }
   const f=$('askf'); if(f){ f.onsubmit=e=>{ e.preventDefault(); const v=$('askq').value.trim(); if(v) runAsk(v); };
     $('askq').oninput=e=>{ S.askDraft=e.target.value; }; if(hadFocus){ const i=$('askq'); i.focus(); i.setSelectionRange(i.value.length,i.value.length); } }
   b.querySelectorAll('[data-ask]').forEach(el=>el.onclick=()=>runAsk(el.dataset.ask));
   b.querySelectorAll('[data-ask-clear]').forEach(el=>el.onclick=()=>{ S.ask=null; S.askDraft=null; renderPanel(); });
   b.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{ const [type,id]=el.dataset.go.split(':'); select({type,id},true); });
+  b.querySelectorAll('[data-sky-night]').forEach(el=>el.onclick=()=>{ S.skyDay=el.dataset.skyNight; select({type:'sky'},false); $('pbody').querySelector('.skyrow[aria-expanded="true"]')?.scrollIntoView({block:'start'}); });
   b.querySelectorAll('[data-summit-retry]').forEach(el=>el.onclick=()=>{ S.summitState='loading'; renderPanel(); loadSummit(); });
   b.querySelectorAll('[data-skytab]').forEach(el=>el.onclick=()=>{ S.skyTab=el.dataset.skytab; renderPanel(); });
   b.querySelectorAll('[data-evtab]').forEach(el=>el.onclick=()=>{ S.evTab=el.dataset.evtab; renderPanel(); });
@@ -2187,6 +2229,7 @@ function skyBar(ds,w){
 function skyCard(){
   setTitle('Stargazing',true);
   const days=[...Array(14)].map((_,i)=>ymd(new Date(hstNow().getTime()+i*864e5)));
+  if(S.skyDay && S.skyDay>days[days.length-1]) days.push(S.skyDay);       // a trip night further out than two weeks
   const rows=days.map(ds=>{ const n=night(ds), w=eveningWin(ds,n); return {ds,n,w,hrs:w?(w[1]-w[0])/36e5:0}; });
   const best=Math.max(...rows.map(r=>r.hrs));
   let h=summitSection();
@@ -2289,7 +2332,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 

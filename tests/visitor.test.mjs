@@ -150,10 +150,17 @@ describe('trip planner (saved on this device)', ()=>{
         labels:[...P[0].querySelectorAll('.pcell .plab')].slice(0,5).map(l=>l.textContent), text:P.map(p=>p.innerText).join('\n'), shown:getComputedStyle(document.getElementById('printout')).display }; });
     assert.equal(r.pages, 3);
     assert.deepEqual(r.titles, ['Christmas 2026 · Dec 20–24','Christmas 2026 · Dec 25–27','Grocery & Store List']);
-    assert.deepEqual(r.heads, ['Sun Dec 20','Mon Dec 21','Tue Dec 22','Wed Dec 23','Thu Dec 24*']);
+    assert.deepEqual(r.heads, ['Sun Dec 20','Mon Dec 21','Tue Dec 22','Wed Dec 23','Thu Dec 24Christmas Eve*']);
     assert.match(r.text, /Morning · 9 AM\s*Santa by outrigger/); assert.match(r.text, /Kalua pig at home/); assert.match(r.text, /Pick up leis/);
     assert.match(r.text, /Produce[\s\S]*Meat[\s\S]*Misc/);
     assert.equal(r.shown, 'none', 'hidden on screen, only shows when printing');
+    // Christmas Eve and Day stand out in the plan too: name under the date, candy-cane outline
+    for(const [d,name] of [['2026-12-24','Christmas Eve'],['2026-12-25','Christmas Day']]){
+      assert.ok(await page.locator(`#tday-${d}.xmas`).count(), d+' is dressed up');
+      assert.match(await page.textContent(`#tday-${d} .holsub`), new RegExp(name)); }
+    assert.equal(await page.locator('#tday-2026-12-23.xmas, #tday-2026-12-23 .holsub').count(), 0);
+    assert.equal(await page.locator('.cal button.xmas').count(), 2);
+    assert.deepEqual(await inPage(page, m=>['2026-11-26','2027-11-25','2026-11-19','2026-12-31'].map(m.holidayName)), ['Thanksgiving','Thanksgiving','','New Year’s Eve']);
     await page.emulateMedia({media:'print'});
     assert.equal(await page.evaluate(()=>getComputedStyle(document.getElementById('printout')).display), 'block');
     assert.equal(await page.evaluate(()=>getComputedStyle(document.getElementById('map')).display), 'none', 'the map and panel are left off the printout');
@@ -177,16 +184,32 @@ describe('trip planner (saved on this device)', ()=>{
     await d3.locator('.x.pin').click();
     assert.match(await page.textContent('#ptitle'), /The Cove/);
     await page.click('#back');
-    // from the day's "Add a spot" list: stargazing comes in as an evening activity
+    // from the day's "Add a spot" list: stargazing comes in as an evening activity (the night, not a set place)
     await page.locator('#tday-2026-12-02 [data-spot-add]').selectOption('sky:');
     const d2=page.locator('#tday-2026-12-02');
-    assert.equal(await d2.locator('.actitle').first().inputValue(), 'Stargazing at Haleakalā summit');
+    assert.equal(await d2.locator('.actitle').first().inputValue(), 'Stargazing');
     assert.match(await d2.locator('.actchip').first().innerText(), /Evening/);
     await d2.locator('[data-tpick-done]').click();
     await d2.locator('[data-spot-add]').selectOption('zone:south');
     assert.ok((await d2.locator('.actitle').evaluateAll(e=>e.map(x=>x.value))).some(v=>/^Snorkel /.test(v)), 'snorkel area added');
     const groups=await d2.locator('[data-spot-add] optgroup').evaluateAll(g=>g.map(x=>x.label));
-    assert.deepEqual(groups, ['Surf','Snorkel','Tide spots','Dark skies','South Maui']);
+    assert.deepEqual(groups, ['Surf','Snorkel','Tide spots','Dark skies','South Maui','Beach']);
+    // type your own: a surf spot (📍 finds it when the map knows it) and a beach
+    await d2.locator('[data-spot-add]').selectOption('surf:*');
+    const typed=d2.locator('.actitle:focus'); assert.equal(await typed.inputValue(), 'Surf: ');
+    await typed.pressSequentially('the Cove'); await typed.press('Tab');
+    assert.ok((await d2.locator('.actitle').evaluateAll(e=>e.map(x=>x.value))).includes('Surf: the Cove'));
+    await d2.locator('[data-spot-find]').click();
+    assert.match(await page.textContent('#ptitle'), /The Cove/); await page.click('#back');
+    await d2.locator('[data-spot-add]').selectOption('beach:*');
+    await d2.locator('.actitle:focus').pressSequentially('Big Beach'); await d2.locator('.actitle:focus').press('Tab');
+    assert.ok((await d2.locator('.actitle').evaluateAll(e=>e.map(x=>x.value))).includes('Beach: Big Beach'));
+    // its 🌌 opens that night's sky timeline instead of flying to the summit
+    const before=await page.evaluate(()=>window.__mdm.map?.getCenter?.().toArray?.() ?? null);
+    await d2.locator('[data-sky-night]').click();
+    assert.match(await page.textContent('#ptitle'), /Stargazing/);
+    assert.equal(await page.getAttribute('.skyrow[data-sky="2026-12-02"]','aria-expanded'), 'true');
+    if(before) assert.deepEqual(await page.evaluate(()=>window.__mdm.map.getCenter().toArray()), before);
     assert.deepEqual(page.errors, []);
     await page.context().close();
   });
@@ -214,6 +237,14 @@ describe('trip planner (saved on this device)', ()=>{
     assert.equal((ics.match(/BEGIN:VEVENT/g)||[]).length, 2);
     await page.click('[data-trip-share]');
     assert.match(await page.textContent('.tripbar'), /Sharing works once your free Firebase project is connected/);
+    await page.context().close();
+  });
+
+  test('new weather or swell arriving doesn’t wipe what’s typed in the trip form', async()=>{
+    const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
+    await page.fill('#tname','Half typed'); await page.fill('#tstart','2026-12-01');
+    await inPage(page, m=>m.renderAll());
+    assert.equal(await page.inputValue('#tname'), 'Half typed'); assert.equal(await page.inputValue('#tstart'), '2026-12-01');
     await page.context().close();
   });
 
