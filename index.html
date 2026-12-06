@@ -423,7 +423,7 @@ const ZONES = {
 const SHORE_NAME={north:'North shore',south:'South shore',west:'West shore',east:'East shore'};
 const LABELS = [
   ['Kahului',-156.468,20.884,'town'],['Kīhei',-156.437,20.758,'town'],['Lahaina',-156.655,20.885,'town'],['Pāʻia',-156.372,20.902,'town'],
-  ['Makawao',-156.313,20.852,'town'],['Wailea',-156.428,20.690,'town'],['Mākena',-156.427,20.622,'town'],['Kapalua',-156.655,21.000,'town'],['Hāna',-155.995,20.757,'town'],['Keʻanae',-156.146,20.858,'town'],['Wailuku',-156.507,20.893,'town'],['Kula',-156.322,20.790,'town'],['Kaupō',-156.127,20.640,'town'],
+  ['Makawao',-156.313,20.852,'town'],['Wailea',-156.428,20.690,'town'],['Mākena',-156.427,20.622,'town'],['Kapalua',-156.655,21.000,'town'],['Kāʻanapali',-156.690,20.927,'town'],['Hāna',-155.995,20.757,'town'],['Keʻanae',-156.146,20.858,'town'],['Wailuku',-156.507,20.893,'town'],['Kula',-156.322,20.790,'town'],['Kaupō',-156.127,20.640,'town'],
   ['Haleakalā · 10,023 ft',-156.253,20.712,'peak'],['West Maui Mtns.',-156.585,20.890,'peak'],['Kahoʻolawe',-156.61,20.555,'small'],['Lānaʻi',-156.93,20.83,'small'],['Molokaʻi',-157.0,21.13,'small']
 ];
 
@@ -751,7 +751,7 @@ function townCard(name){
 // face = the direction each coast looks out to sea; wind blowing from that way is onshore, from behind it is offshore
 const WIND_SPOTS=[
   {town:'Kīhei',   label:'South shore', sub:'Kīhei · Wailea',     face:255},
-  {town:'Lahaina', label:'West side',   sub:'Lahaina · Kāʻanapali', face:255},
+  {town:'Kāʻanapali', label:'West side', sub:'Kāʻanapali · Lahaina', face:265},
   {town:'Kapalua', label:'Northwest',   sub:'Kapalua · Honolua',  face:330},
   {town:'Pāʻia',   label:'North shore', sub:'Pāʻia · Hoʻokipa',   face:15},
   {town:'Hāna',    label:'East side',   sub:'Hāna',               face:80},
@@ -790,7 +790,8 @@ const TOWN_HL={
   'Kahului':[['🎭','Maui Arts & Cultural Center','Concerts, shows and films; check the calendar.'],['🪁','Kanahā Beach Park','Shady beach park; watch kitesurfers on windy afternoons.'],['🐦','Kanahā Pond Wildlife Sanctuary','Short stop to see native stilts and ducks.'],['🛒','Queen Kaʻahumanu Center','Shopping center with a farmers market and family events.']],
   'Wailuku':[['⛰️','ʻĪao Valley State Monument','Lush valley and the ʻĪao Needle; check state park hours and fees before you go.'],['🏯','Kepaniwai Heritage Gardens','Free gardens on the way to ʻĪao celebrating Maui’s cultures.'],['🏛️','Bailey House Museum','Maui history museum in an 1830s missionary home.'],['🍍','Maui Tropical Plantation (Waikapū)','Plantation grounds with shops, food and tram tours.']],
   'Kapalua':[['🤿','Honolua Bay','Marine reserve: snorkeling on calm summer days, big surf in winter.'],['🏖️','Kapalua Bay','Sheltered crescent beach; calm and family-friendly.'],['🚶','Kapalua Coastal Trail','Easy coastal walk from Kapalua Bay toward D.T. Fleming Beach.'],['🌊','Nāpili Bay','Calm sandy bay; turtles and good snorkeling in the mornings.']],
-  'Lahaina':[['🤿','Kāʻanapali Beach & Black Rock','Long beach with snorkeling around Puʻu Kekaʻa (Black Rock).'],['🛍️','Whalers Village','Kāʻanapali shopping center with free weekly activities.'],['👶','Launiupoko Beach Park','Rock-ringed keiki pool and an easy beginner surf break.'],['🐠','Olowalu','Shallow reef off the highway for snorkeling on calm days.']],
+  'Kāʻanapali':[['🤿','Kāʻanapali Beach & Black Rock','Long golden beach with snorkeling around Puʻu Kekaʻa (Black Rock).'],['🛍️','Whalers Village','Oceanfront shopping center with free weekly activities and movie nights.'],['🐢','Kahekili Beach Park','Calmer north end of Kāʻanapali with a reef that’s good for snorkeling and turtles.'],['🚶','Kāʻanapali Beachwalk','Paved path along the resorts; easy with a stroller and great at sunset.']],
+  'Lahaina':[['👶','Launiupoko Beach Park','Rock-ringed keiki pool and an easy beginner surf break.'],['🌴','Puamana Beach Park','Small, shady park south of town with picnic tables and sunset views.'],['🐠','Olowalu','Shallow reef off the highway for snorkeling on calm days.']],
 };
 const TOWN_HL_NOTE={'Lahaina':'Much of historic Lahaina town is still rebuilding after the 2023 wildfire. Please respect closed areas and support local businesses that have reopened.'};
 function townHighlights(name){

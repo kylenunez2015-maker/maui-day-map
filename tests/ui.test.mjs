@@ -19,7 +19,7 @@ describe('the brief', ()=>{
     const page=await openPage(browser, srv.url); await page.waitForSelector('.wxhome');
     assert.match(await page.locator('.wxhome').innerText(), /Kīhei\s*76°/);
     assert.equal(await page.locator('.wx5 > div').count(), 5);
-    assert.equal(await page.locator('.wxchip').count(), 12, '13 towns minus Kīhei');
+    assert.equal(await page.locator('.wxchip').count(), 13, '14 towns minus Kīhei');
     assert.match(await page.locator('button.plabel.town',{hasText:'Kīhei'}).innerText(), /76°/, 'temperature on the map label');
     await page.context().close();
   });
