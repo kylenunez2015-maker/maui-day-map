@@ -227,6 +227,10 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .askchips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
 .askchips button{flex:none;font:600 12px var(--body);color:var(--ink-2);background:var(--chip);border-radius:999px;padding:5px 10px}
 .askout{padding-top:6px}
+.aibox{margin:6px 0 4px;padding:10px 12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);font-size:13.5px;line-height:1.45;color:var(--ink)}
+.aibox b{color:var(--surf);font-weight:800}
+.aibox.loading{color:var(--ink-3);animation:aipulse 1.2s ease-in-out infinite}
+@keyframes aipulse{50%{opacity:.5}}
 .linkbtn{font:inherit;color:var(--surf);font-weight:700;padding:0;text-decoration:underline}
 .askout .ah{font-size:12px;color:var(--ink-3);font-weight:600;margin:4px 0 2px}
 .awic{width:28px;text-align:center;font-size:19px;line-height:1;flex:none}
@@ -1258,11 +1262,57 @@ function askBlock(){
   const a=S.ask, chips=['Activity close to home?','Where should I surf after work?','Something for the kids tonight','Best sunset spot?','What’s on tomorrow?'];
   let h=`<div class="ask"><form id="askf" role="search"><input id="askq" type="text" placeholder="Ask: an activity close to home?" aria-label="Ask the map a question" autocomplete="off" enterkeyhint="go" value="${esc(S.askDraft??a?.q??'')}"><button type="submit">Ask</button></form>`;
   if(!a) h+=`<div class="askchips">${chips.map(c=>`<button type="button" data-ask="${esc(c)}">${esc(c)}</button>`).join('')}</div>`;
-  else { h+=`<div class="askout" aria-live="polite"><p class="ah">${esc(a.head)}</p>`+a.picks.map(c=>`<button class="row" data-go="${esc(c.go)}"><span class="awic" aria-hidden="true">${c.icon}</span><span class="nm">${esc(c.name)}<small>${esc(c.why)} · ${miTxt(c.mi)}</small></span><span class="pill p-${c.pill.k}">${esc(c.pill.t)}</span></button>`).join('')
-      +`<p class="foot" style="padding-top:4px">Picked from today’s conditions on this map. <button type="button" class="linkbtn" data-ask-clear>Clear</button></p></div>`; }
+  else { const ai=a.ai, aiOk=ai?.state==='ok', picks = aiOk && ai.picks.length ? ai.picks : a.picks;
+    h+=`<div class="askout" aria-live="polite">`
+      +(ai?.state==='loading'?`<p class="aibox loading">✨ Asking Gemini…</p>`:'')
+      +(aiOk?`<p class="aibox"><b>✨ Gemini</b> ${esc(ai.text)}</p>`:'')
+      +`<p class="ah">${aiOk && ai.picks.length ? 'Gemini’s picks' : esc(a.head)}</p>`+picks.map(c=>`<button class="row" data-go="${esc(c.go)}"><span class="awic" aria-hidden="true">${c.icon}</span><span class="nm">${esc(c.name)}<small>${esc(c.why)} · ${miTxt(c.mi)}</small></span><span class="pill p-${c.pill.k}">${esc(c.pill.t)}</span></button>`).join('')
+      +`<p class="foot" style="padding-top:4px">${aiOk?'Answered by Gemini from today’s map data; it can make mistakes.':ai?.state==='off'?'Gemini didn’t answer, so these are picked from today’s conditions on this map.':'Picked from today’s conditions on this map.'} <button type="button" class="linkbtn" data-ask-clear>Clear</button></p></div>`; }
   return h+'</div>';
 }
-function runAsk(q){ S.askDraft=null; S.ask=askAnswer(q); renderPanel(); }
+const AI_ON = () => !!(window.MDM_FIREBASE && window.MDM_AI && window.MDM_AI.model && window.MDM_RECAPTCHA && window.MDM_RECAPTCHA.siteKey);   // App Check is enforced for Gemini
+let AI_MODEL=null;
+async function aiModel(){
+  if(AI_MODEL) return AI_MODEL;
+  const app=await fbApp(); if(!app) throw new Error('no firebase');
+  const ai=await fbMod('ai');
+  AI_MODEL=ai.getGenerativeModel(ai.getAI(app,{backend:new ai.GoogleAIBackend()}), { model: window.MDM_AI.model,
+    generationConfig:{ responseMimeType:'application/json', temperature:0.4, maxOutputTokens:600 } });
+  return AI_MODEL;
+}
+function aiContext(q, ds){
+  const c=askCandidates(ds).sort((a,b)=>b.score-a.score).slice(0,30);
+  const w=S.wx?.towns?.[HOME], d=w?.days?.find(x=>x.d===ds), L=dlab(ds);
+  return { today: todayStr(), localTime: hm(Date.now()), dayAsked: ds+' ('+L.long+')', mode: S.mode==='visitor'?'visitor':'local resident',
+    home: HOME, sunset: hm(sunsetOn(ds)),
+    weather: d ? { sky: wxInfo(d.code,1)[1], high: Math.round(d.hi), low: Math.round(d.lo), rainChance: d.rain!=null?Math.round(d.rain)+'%':null, nowF: ds===todayStr()&&w?.now?Math.round(w.now.t):null } : null,
+    trip: S.mode==='visitor'&&S.trip ? { name:S.trip.name, town:S.trip.town, from:S.trip.start, to:S.trip.end } : null,
+    options: c.map(x=>({ id:x.go, name:x.name, details:x.why, status:x.pill.t, milesFromHome:+x.mi.toFixed(1), tags:x.tags })) };
+}
+async function aiAnswer(q, ds){
+  const ctx=aiContext(q, ds), model=await aiModel();
+  const prompt=`You are the friendly assistant on "Maui Day Map", a map of today's Maui conditions and events for a family.
+Answer the question using the conditions and options in the JSON below (they come from today's live map data). Prefer options close to home when distance matters, respect the weather, surf ratings and time of day (sunset is ${ctx.sunset}; it is now ${ctx.localTime} on ${ctx.today}).
+If the question asks something the data doesn't cover, give a short, helpful general answer about Maui and say it isn't from today's map data. Never invent events, times or conditions.
+Reply ONLY with JSON: {"answer":"2-4 short sentences, plain text","picks":["id", ...]} with up to 3 ids copied exactly from options[].id, best first (empty if none fit).
+
+DATA: ${JSON.stringify(ctx)}
+
+QUESTION: ${String(q).slice(0,300)}`;
+  const res=await model.generateContent(prompt);
+  const txt=res.response.text();
+  let j; try{ j=JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g,'')); }catch(e){ j={answer:txt, picks:[]}; }
+  const byId=new Map(askCandidates(ds).map(x=>[x.go,x]));
+  return { text:String(j.answer||'').slice(0,800), picks:(Array.isArray(j.picks)?j.picks:[]).map(id=>byId.get(id)).filter(Boolean).slice(0,3) };
+}
+let ASK_SEQ=0;
+function runAsk(q){
+  S.askDraft=null; S.ask=askAnswer(q); if(!S.ask) return;
+  if(!AI_ON()){ renderPanel(); return; }
+  const seq=++ASK_SEQ, ds=S.ask.ds; S.ask.ai={state:'loading'}; renderPanel();
+  aiAnswer(q, ds).then(r=>{ if(seq!==ASK_SEQ||!S.ask) return; S.ask.ai= r.text ? {state:'ok', ...r} : {state:'off'}; renderPanel(); })
+    .catch(e=>{ console.warn('[mdm] Gemini answer failed', e); if(seq!==ASK_SEQ||!S.ask) return; S.ask.ai={state:'off'}; renderPanel(); });
+}
 
 /* ---------- Kamaʻāina / Visitor modes and trip plans ---------- */
 const MODE_KEY='mdm-mode', TRIPS_KEY='mdm-trips-v1', CUR_KEY='mdm-trip-cur';
@@ -1294,13 +1344,24 @@ const tripLink = id => location.origin+location.pathname+'#trip='+id;
 
 // Firebase (free Spark plan) turns on live shared trips once firebase-config.js has the project's config
 let FB=null, FB_TRY=null, TRIP_UNSUB=null;
+const FB_V='13.2.0', fbMod = n => import(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-${n}.js`);
+let FB_APP=null;
+function fbApp(){                                             // one Firebase app for trips and Gemini, with App Check when a reCAPTCHA key is set
+  if(!window.MDM_FIREBASE) return Promise.resolve(null);
+  return FB_APP || (FB_APP=(async()=>{ try{
+    const app=(await fbMod('app')).initializeApp(window.MDM_FIREBASE), rc=window.MDM_RECAPTCHA;
+    if(rc && rc.siteKey){ try{ const ac=await fbMod('app-check');
+      ac.initializeAppCheck(app,{ provider: rc.provider==='v3' ? new ac.ReCaptchaV3Provider(rc.siteKey) : new ac.ReCaptchaEnterpriseProvider(rc.siteKey), isTokenAutoRefreshEnabled:true }); }catch(e){ console.warn('[mdm] App Check did not load', e); } }
+    return app;
+  }catch(e){ console.warn('[mdm] Firebase did not load', e); FB_APP=null; return null; } })());
+}
 function fbInit(){
   if(!window.MDM_FIREBASE) return Promise.resolve(null);
   if(FB_TRY) return FB_TRY;
   FB_TRY=(async()=>{ try{
-    const V='10.12.2', app=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`), fs=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
-    FB={fs, db:fs.getFirestore(app.initializeApp(window.MDM_FIREBASE))}; return FB;
-  }catch(e){ console.warn('[mdm] Firebase did not load', e); FB_TRY=null; return null; } })();
+    const app=await fbApp(); if(!app) throw new Error('no app');
+    const fs=await fbMod('firestore'); FB={fs, db:fs.getFirestore(app)}; return FB;
+  }catch(e){ console.warn('[mdm] Firestore did not load', e); FB_TRY=null; return null; } })();
   return FB_TRY;
 }
 async function openTrip(id){
@@ -1773,7 +1834,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 

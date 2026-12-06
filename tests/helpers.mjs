@@ -58,7 +58,7 @@ export async function openPage(browser, base, opts={}){
 }
 /** Same as openPage, but in a context you made (e.g. with extra routes). */
 export async function openPageIn(ctx, base, opts={}){
-  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', summit='ok', storage, openAll=true, hash='', firebase=false } = opts;
+  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', summit='ok', storage, openAll=true, hash='', firebase=false, ai=null } = opts;
   const page = await ctx.newPage();
   page.errors=[]; page.on('pageerror',e=>page.errors.push(e.message));
   page.requests={weather:0, swell:0, snorkel:0, buoys:0};
@@ -84,9 +84,9 @@ export async function openPageIn(ctx, base, opts={}){
     : r.fulfill({status:500,body:'down'}); });
   if(!firebase) await ctx.route('**/firebase-config.js', r=>r.fulfill({ contentType:'application/javascript', body:'window.MDM_FIREBASE=null;' }));   // tests never touch the real project
   if(firebase){                                   // a stand-in for Firebase: shared through localStorage, so two pages in one context see each other's edits
-    await ctx.route('**/firebase-config.js', r=>r.fulfill({ contentType:'application/javascript', body:'window.MDM_FIREBASE={projectId:"test"};' }));
+    await ctx.route('**/firebase-config.js', r=>r.fulfill({ contentType:'application/javascript', body:'window.MDM_FIREBASE={projectId:"test"};'+(ai?`window.MDM_AI={model:"test-model"};window.MDM_RECAPTCHA={provider:"enterprise",siteKey:"test-key"};window.__aiMode=${JSON.stringify(ai)};`:'') }));
     await ctx.route('**/www.gstatic.com/firebasejs/**', r=>r.fulfill({ contentType:'application/javascript',
-      path: path.join(FIX, r.request().url().includes('firestore') ? 'fake-firestore.js' : 'fake-firebase-app.js') }));
+      path: path.join(FIX, r.request().url().includes('firestore') ? 'fake-firestore.js' : r.request().url().includes('firebase-ai') ? 'fake-ai.js' : r.request().url().includes('app-check') ? 'fake-app-check.js' : 'fake-firebase-app.js') }));
   }
   await page.goto(base+'index.html?mdmtest'+hash);
   await page.waitForFunction(()=>window.__mdm && window.__mdm.S.events && !/Loading the map/.test(document.getElementById('pbody').textContent), null, { timeout:20000 });

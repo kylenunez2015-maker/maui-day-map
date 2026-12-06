@@ -10,3 +10,9 @@ window.MDM_FIREBASE = {
   messagingSenderId: "240138363194",
   appId: "1:240138363194:web:33020931502bb9446d3003"
 };
+
+// Gemini behind the Ask box (Firebase AI Logic, Gemini Developer API free tier). Set model to null to turn it off.
+window.MDM_AI = { model: "gemini-2.5-flash" };
+
+// App Check (protects the free Gemini quota): reCAPTCHA site key for kylenunez2015-maker.github.io. A site key is public.
+window.MDM_RECAPTCHA = { provider: "enterprise", siteKey: null };
