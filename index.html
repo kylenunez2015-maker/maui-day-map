@@ -273,6 +273,18 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .meal{display:flex;align-items:center;gap:8px;margin-top:6px}
 .meal span{width:62px;flex:none;font:700 11.5px var(--body);color:var(--ink-2)}
 .acts{margin-top:8px}
+.actitle{flex:1;min-width:0;font:600 13.5px var(--body);color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 6px}
+.actitle:hover{border-color:var(--line)}
+.actitle:focus{background:var(--panel-2);border-color:var(--surf);outline:none}
+.meals{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.meals summary{display:flex;align-items:baseline;gap:8px;cursor:pointer;padding:9px 0;list-style:none}
+.meals summary::-webkit-details-marker{display:none}
+.meals summary::after{content:'▾';margin-left:auto;color:var(--ink-3);font-size:12px}
+.meals[open] summary::after{content:'▴'}
+.meals summary span{font:700 12.5px var(--body);color:var(--ink);flex:none}
+.meals summary small{color:var(--ink-3);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.meals[open]{padding-bottom:8px}
+.meals .meal:first-of-type{margin-top:0}
 .acts h5{margin:0 0 2px;font:700 11.5px var(--body);color:var(--ink-2)}
 .slotsel{flex:none;font:600 12px var(--body);color:var(--ink);background:var(--chip);border:0;border-radius:8px;padding:6px 4px;max-width:96px}
 .titem .tt.slot{font:700 11px var(--body);color:var(--ink-2)}
@@ -1388,9 +1400,11 @@ function planView(t){
     return `<div class="tday" id="tday-${d}"><div class="tdh"><h4>${L.long}, ${L.md}${d===todayStr()?' · Today':''}</h4>${w?`<small>${wi[0]} ${deg(w.hi)}/${deg(w.lo)}</small>`:''}<button class="tbtn" data-tripday="${d}">Find events</button></div>`
       +(ev.length?ev.map(([id,e])=>`<div class="titem"><span class="tt">${esc(e.time||'')}</span><button class="nm2" ${known.has(id)?`data-go="event:${esc(id)}"`:'disabled'}>★ ${esc(e.title)}<small>${esc([e.place,e.town].filter(Boolean).join(' · '))}</small></button><button class="x" data-star="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(e.title)}">✕</button></div>`).join('')
         :`<p class="note muted" style="margin:6px 0">Nothing starred yet.</p>`)
-      +`<div class="acts"><h5>Activities</h5>`+actList(day).map(([id,a])=>`<div class="titem"><select class="slotsel" data-act-slot="${esc(id)}" data-d="${d}" aria-label="Time of day for ${esc(a.title)}">${SLOTS.map(([k,n])=>`<option value="${k}"${(a.slot||'')===k?' selected':''}>${n}</option>`).join('')}</select><span class="nm2" style="flex:1;min-width:0;font:600 13.5px var(--body)">${esc(a.title)}</span><button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`).join('')
+      +`<div class="acts"><h5>Activities</h5>`+actList(day).map(([id,a])=>`<div class="titem"><select class="slotsel" data-act-slot="${esc(id)}" data-d="${d}" aria-label="Time of day for ${esc(a.title)}">${SLOTS.map(([k,n])=>`<option value="${k}"${(a.slot||'')===k?' selected':''}>${n}</option>`).join('')}</select><input class="actitle nm2" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" value="${esc(a.title)}" aria-label="Activity name (tap to edit)"><button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`).join('')
       +`<form class="actadd" data-act-add="${d}"><input data-tin-free maxlength="120" placeholder="Add an activity" aria-label="New activity for ${esc(L.long)}"><select class="slotsel" aria-label="Time of day">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><button type="submit">Add</button></form></div>`
-      +MEALS.map(([k,n])=>`<label class="meal"><span>${n}</span><input data-tin data-meal="${k}" data-d="${d}" maxlength="120" placeholder="${k==='d'?'Restaurant, or what we’ll cook':'Restaurant or meal'}" value="${esc(day.meals?.[k]||'')}"></label>`).join('')
+      +(()=>{ const filled=MEALS.filter(([k])=>day.meals?.[k]); const open=S.mealsOpen?.[d];
+        return `<details class="meals" data-meals="${d}"${open?' open':''}><summary><span>🍽️ Meals</span><small>${filled.length?esc(filled.map(([k,n])=>n+': '+day.meals[k]).join(' · ')):'Add breakfast, lunch or dinner'}</small></summary>`; })()
+      +MEALS.map(([k,n])=>`<label class="meal"><span>${n}</span><input data-tin data-meal="${k}" data-d="${d}" maxlength="120" placeholder="${k==='d'?'Restaurant, or what we’ll cook':'Restaurant or meal'}" value="${esc(day.meals?.[k]||'')}"></label>`).join('')+'</details>'
       +`<label class="meal"><span>Notes</span><input data-tin data-note data-d="${d}" maxlength="240" placeholder="Who’s driving, reservations, packing…" value="${esc(day.note||'')}"></label></div>`; }).join('');
 }
 function tripDayCard(ds){
@@ -1426,12 +1440,18 @@ function bindVisitor(b){
     const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     tripWrite(['days',f.dataset.actAdd,'acts',id],{title, slot:f.querySelector('select').value, at:Date.now()});
     renderPanel(true); const again=$('pbody').querySelector(`[data-act-add="${f.dataset.actAdd}"] input`); again?.focus(); });
+  b.querySelectorAll('[data-meals]').forEach(el=>el.ontoggle=()=>{ S.mealsOpen=S.mealsOpen||{}; S.mealsOpen[el.dataset.meals]=el.open; });
   b.querySelectorAll('[data-tin-free]').forEach(el=>el.onblur=()=>setTimeout(()=>{ if(S.deferRender && !document.activeElement?.matches?.('#pbody [data-tin], #pbody [data-tin-free]')) renderPanel(); },0));
   b.querySelectorAll('[data-act-slot]').forEach(el=>el.onchange=()=>{ tripWrite(['days',el.dataset.d,'acts',el.dataset.actSlot,'slot'],el.value); renderPanel(true); });
   b.querySelectorAll('[data-act-del]').forEach(el=>el.onclick=()=>{ tripWrite(['days',el.dataset.d,'acts',el.dataset.actDel],undefined); renderPanel(true); });
   b.querySelectorAll('[data-tin]').forEach(el=>{
-    const save=()=>{ const d=el.dataset.d, v=el.value.trim().slice(0,240), path=el.hasAttribute('data-note')?['days',d,'note']:['days',d,'meals',el.dataset.meal];
-      const cur=path.reduce((o,k)=>o?.[k],S.trip); if((cur||'')!==v) tripWrite(path, v||undefined); };
+    const save=()=>{ const d=el.dataset.d, v=el.value.trim().slice(0, el.hasAttribute('data-note')?240:120);
+      const path=el.hasAttribute('data-note')?['days',d,'note'] : el.dataset.actTitle?['days',d,'acts',el.dataset.actTitle,'title'] : ['days',d,'meals',el.dataset.meal];
+      const cur=path.reduce((o,k)=>o?.[k],S.trip);
+      if(el.dataset.actTitle && !v){ el.value=cur||''; return; }                 // an activity keeps its name; use ✕ to remove it
+      if((cur||'')!==v) tripWrite(path, v||undefined);
+      if(el.dataset.meal){ const sm=el.closest('.meals')?.querySelector('summary small'), m=S.trip.days?.[d]?.meals||{}, f=MEALS.filter(([k])=>m[k]);   // keep the folded summary current
+        if(sm) sm.textContent = f.length ? f.map(([k,n])=>n+': '+m[k]).join(' · ') : 'Add breakfast, lunch or dinner'; } };
     el.onchange=save; el.onkeydown=e=>{ if(e.key==='Enter') el.blur(); };
     el.onblur=()=>{ save(); setTimeout(()=>{ if(S.deferRender && !(document.activeElement?.matches?.('#pbody [data-tin]'))) renderPanel(); },0); };
   });
