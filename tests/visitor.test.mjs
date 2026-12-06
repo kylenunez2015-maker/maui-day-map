@@ -114,6 +114,28 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
+  test('multi-day activities show on each day they cover', async()=>{
+    const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
+    await makeTrip(page);   // Dec 1–4
+    const d2=page.locator('#tday-2026-12-02');
+    await d2.locator('.actadd input').fill('Camping at Hosmer Grove'); await d2.locator('.actadd button').click();
+    await d2.locator('[data-slot-tog="all"]').click();
+    assert.deepEqual(await d2.locator('[data-act-until] option').allInnerTexts(), ['Just this day','through Thu Dec 3','through Fri Dec 4']);
+    await d2.locator('[data-act-until]').selectOption('2026-12-04'); await d2.locator('[data-tpick-done]').click();
+    assert.equal(await d2.locator('.tchip').first().innerText(), 'All day · 3 days');
+    for(const [d,n] of [['2026-12-03','Day 2 of 3'],['2026-12-04','Day 3 of 3']]){
+      const row=page.locator(`#tday-${d} .titem.cont`);
+      assert.match(await row.innerText(), new RegExp(n+'[\\s\\S]*Camping at Hosmer Grove[\\s\\S]*started Wed Dec 2'));
+    }
+    assert.equal(await page.locator('#tday-2026-12-01 .titem.cont').count(), 0);
+    const ics=await inPage(page, m=>m.icsText(m.trip));
+    assert.match(ics, /DTSTART;VALUE=DATE:20261202\r\nDTEND;VALUE=DATE:20261205\r\nSUMMARY:All day · 3 days: Camping at Hosmer Grove/);
+    await d2.locator('.tchip').first().click(); await d2.locator('[data-act-until]').selectOption('');
+    assert.equal(await page.locator('#tday-2026-12-03 .titem.cont').count(), 0, 'back to one day');
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
   test('Explore tab: no South Maui section for visitors, and stars only on trip days', async()=>{
     const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
     await makeTrip(page);

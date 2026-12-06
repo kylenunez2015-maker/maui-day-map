@@ -311,6 +311,9 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .subh{margin:14px 0 4px;font:800 13px var(--display);color:var(--ink)}
 .subh small{font:600 11px var(--body);color:var(--ink-3);margin-left:4px}
 a.row.hl{text-decoration:none;color:inherit}
+.titem.cont{opacity:.9}
+.conttitle{flex:1;min-width:0;font:600 13.5px var(--body);color:var(--ink);padding:5px 6px}
+.conttitle small{display:block;font:500 11.5px var(--body);color:var(--ink-3)}
 .acts{margin-top:8px}
 .actitle{flex:1;min-width:0;font:600 13.5px var(--body);color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 6px}
 .actitle:hover{border-color:var(--line)}
@@ -337,6 +340,7 @@ a.row.hl{text-decoration:none;color:inherit}
 .ttimes label{font:700 12px var(--body);color:var(--ink-2);display:flex;align-items:center;gap:6px}
 .ttimes input{font:600 14px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 6px}
 .ttimes input:disabled{opacity:.45}
+.ttimes select{font:600 14px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:100%}
 .ttimes .tbtn{margin-left:auto}
 .titem .tt.slot{font:700 11px var(--body);color:var(--ink-2)}
 .actadd{display:flex;gap:6px;align-items:center;margin-top:4px}
@@ -1539,8 +1543,14 @@ function timeLabel(a){                                       // e.g. "Morning + 
   const sl=slotsOf(a), parts=[];
   if(sl.includes('all')) parts.push('All day'); else if(sl.length) parts.push(['am','pm','eve'].filter(k=>sl.includes(k)).map(slotName).join(' + '));
   if(a?.time){ const s=clock12(a.time), e=clock12(a.end); parts.push(e ? (s.slice(-2)===e.slice(-2) ? s.slice(0,-3) : s)+'–'+e : s); }
+  if(a?.until && a._from && a.until>a._from) parts.push(daysBetween(a._from,a.until)+1+' days');
   return parts.join(' · ');
 }
+const daysBetween = (a,b) => Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/864e5);
+// Multi-day activities live on their first day with "until"; later days show them as "Day 2 of 3"
+function carriedActs(t, d){ const out=[];
+  for(const e of tripDays(t)){ if(e>=d) break; for(const [id,a] of Object.entries(t.days?.[e]?.acts||{})) if(a.until && a.until>=d) out.push({id, a, from:e, n:daysBetween(e,d)+1, of:daysBetween(e,a.until)+1}); }
+  return out; }
 const actSort = a => toMin(a.time) ?? (slotsOf(a).length ? Math.min(...slotsOf(a).map(k=>SLOT_MIN[k])) : 99999);
 const actList = day => Object.entries(day?.acts||{}).sort((a,b)=>actSort(a[1])-actSort(b[1])||(a[1].at||0)-(b[1].at||0));
 function icsText(t){                                          // all-day entries per day: starred events plus meals, for Apple/Google Calendar
@@ -1551,7 +1561,9 @@ function icsText(t){                                          // all-day entries
     Object.entries(day.ev||{}).sort((a,b)=>(a[1].sort||0)-(b[1].sort||0)).forEach(([id,e])=>push(t.id+'-'+d+'-'+id, (e.time?e.time+' ':'')+e.title, [e.place,e.town].filter(Boolean).join(', ')+(e.url?'\n'+e.url:'')));
     const meals=MEALS.filter(([k])=>day.meals?.[k]).map(([k,n])=>n+': '+day.meals[k]);
     if(meals.length) push(t.id+'-'+d+'-meals','Meals: '+MEALS.filter(([k])=>day.meals?.[k]).map(([k])=>day.meals[k]).join(' / '), meals.join('\n'));
-    actList(day).forEach(([id,a])=>push(t.id+'-'+d+'-act-'+id, (timeLabel(a)?timeLabel(a)+': ':'')+a.title, ''));
+    actList(day).forEach(([id,a])=>{ const x={...a,_from:d}, lab=timeLabel(x);
+      if(a.until && a.until>d){ L.push('BEGIN:VEVENT','UID:'+t.id+'-'+d+'-act-'+id+'@mauidaymap','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+dt,'DTEND;VALUE=DATE:'+addDay(a.until,1).replace(/-/g,''),'SUMMARY:'+esc2((lab?lab+': ':'')+a.title),'END:VEVENT'); }
+      else push(t.id+'-'+d+'-act-'+id, (lab?lab+': ':'')+a.title, ''); });
     if(day.note) push(t.id+'-'+d+'-note','Note: '+day.note,''); }
   L.push('END:VCALENDAR'); return L.join('\r\n');
 }
@@ -1612,10 +1624,12 @@ function planView(t){
     return `<div class="tday" id="tday-${d}"><div class="tdh"><h4>${L.long}, ${L.md}${d===todayStr()?' · Today':''}</h4>${w?`<small>${wi[0]} ${deg(w.hi)}/${deg(w.lo)}</small>`:''}${(()=>{ const n=Object.values(t.comments||{}).filter(c=>c.day===d).length; return `<button class="tbtn" data-cmt-open="${d}" aria-label="${n} comment${n===1?'':'s'} about ${esc(L.long)}">💬${n?' '+n:''}</button>`; })()}<button class="tbtn" data-tripday="${d}">Find events</button></div>`
       +(ev.length?ev.map(([id,e])=>`<div class="titem"><span class="tt">${esc(e.time||'')}</span><button class="nm2" ${known.has(id)?`data-go="event:${esc(id)}"`:'disabled'}>★ ${esc(e.title)}<small>${esc([e.place,e.town].filter(Boolean).join(' · '))}</small></button><button class="x" data-star="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(e.title)}">✕</button></div>`).join('')
         :`<p class="note muted" style="margin:6px 0">Nothing starred yet.</p>`)
-      +`<div class="acts"><h5>Activities</h5>`+actList(day).map(([id,a])=>{ const lab=timeLabel(a), open=S.actEdit===id, sl=slotsOf(a);
+      +`<div class="acts"><h5>Activities</h5>`
+      +carriedActs(t,d).map(c=>`<div class="titem cont"><button type="button" class="tchip" data-jump="${c.from}" aria-label="Starts ${esc(dayShort(c.from))}; show that day">Day ${c.n} of ${c.of}</button><span class="nm2 conttitle">${esc(c.a.title)}<small>Multi-day · started ${esc(dayShort(c.from))}</small></span></div>`).join('')
+      +actList(day).map(([id,a0])=>{ const a={...a0,_from:d}, lab=timeLabel(a), open=S.actEdit===id, sl=slotsOf(a), later=tripDays(t).filter(x=>x>d);
         return `<div class="titem"><button type="button" class="tchip${lab?'':' empty'}" data-act-time-open="${esc(id)}" aria-expanded="${open}" aria-label="Time for ${esc(a.title)}: ${esc(lab||'none')}">${esc(lab||'🕘 Time')}</button><input class="actitle nm2" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" value="${esc(a.title)}" aria-label="Activity name (tap to edit)"><button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`
           +(open?`<div class="tpick" data-tpick="${esc(id)}" data-d="${d}"><div class="tslots" role="group" aria-label="Time of day">${[['am','Morning'],['pm','Afternoon'],['eve','Evening'],['all','All day']].map(([k,n])=>`<button type="button" data-slot-tog="${k}" aria-pressed="${sl.includes(k)}">${n}</button>`).join('')}</div>
-            <div class="ttimes"><label>Start <input type="time" data-act-time="time" value="${esc(a.time||'')}"></label><label>End <input type="time" data-act-time="end" value="${esc(a.end||'')}"${a.time?'':' disabled'}></label><button type="button" class="linkbtn" data-tpick-clear>Clear</button><button type="button" class="tbtn pri" data-tpick-done>Done</button></div></div>`:''); }).join('')
+            <div class="ttimes"><label>Start <input type="time" data-act-time="time" value="${esc(a.time||'')}"></label><label>End <input type="time" data-act-time="end" value="${esc(a.end||'')}"${a.time?'':' disabled'}></label></div>${later.length?`<div class="ttimes"><label>Multi-day <select data-act-until aria-label="Activity lasts until">${['',...later].map(x=>`<option value="${x}"${(a.until||'')===x?' selected':''}>${x?'through '+esc(dayShort(x)):'Just this day'}</option>`).join('')}</select></label></div>`:''}<div class="ttimes"><button type="button" class="linkbtn" data-tpick-clear>Clear</button><button type="button" class="tbtn pri" data-tpick-done>Done</button></div></div>`:''); }).join('')
       +`<form class="actadd" data-act-add="${d}"><input data-tin-free maxlength="120" placeholder="Add an activity" aria-label="New activity for ${esc(L.long)}"><button type="submit">Add</button></form></div>`
       +(()=>{ const filled=MEALS.filter(([k])=>day.meals?.[k]); const open=S.mealsOpen?.[d];
         return `<details class="meals" data-meals="${d}"${open?' open':''}><summary><span>🍽️ Meals</span><small>${filled.length?esc(filled.map(([k,n])=>n+': '+day.meals[k]).join(' · ')):'Add breakfast, lunch or dinner'}</small></summary>`; })()
@@ -1677,8 +1691,9 @@ function bindVisitor(b){
       tripWrite([...base,k], v); if(k==='time' && !v && a().end) tripWrite([...base,'end'],undefined);
       if(k==='end' && v && toMin(v)<=toMin(a().time)) tripWrite([...base,'end'],undefined);   // an end before the start is dropped
       tripWrite(['updated'],Date.now(),logIt()); renderPanel(true); });
-    pk.querySelector('[data-tpick-clear]').onclick=()=>{ ['slots','slot','time','end'].forEach(k=>{ if(a()[k]!=null) tripWrite([...base,k],undefined); }); tripWrite(['updated'],Date.now(),`cleared the time for “${a().title}” on ${dayShort(d)}`); renderPanel(true); };
+    pk.querySelector('[data-tpick-clear]').onclick=()=>{ ['slots','slot','time','end','until'].forEach(k=>{ if(a()[k]!=null) tripWrite([...base,k],undefined); }); tripWrite(['updated'],Date.now(),`cleared the time for “${a().title}” on ${dayShort(d)}`); renderPanel(true); };
     pk.querySelector('[data-tpick-done]').onclick=()=>{ S.actEdit=null; renderPanel(true); };
+    const un=pk.querySelector('[data-act-until]'); if(un) un.onchange=()=>{ const v=un.value||undefined; tripWrite([...base,'until'], v, v?`made “${a().title}” run ${dayShort(d)} through ${dayShort(v)}`:`made “${a().title}” a one-day activity`); renderPanel(true); };
   });
   b.querySelectorAll('[data-act-del]').forEach(el=>el.onclick=()=>{ const a=S.trip.days[el.dataset.d].acts[el.dataset.actDel]; tripWrite(['days',el.dataset.d,'acts',el.dataset.actDel],undefined,`removed “${a?.title||'an activity'}” from ${dayShort(el.dataset.d)}`); renderPanel(true); });
   b.querySelectorAll('[data-tin]').forEach(el=>{
@@ -2018,7 +2033,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 
