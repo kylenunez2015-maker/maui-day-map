@@ -293,6 +293,29 @@ describe('trip members, comments and the change log', ()=>{
     assert.match(await page.textContent('.members'), /Grandma Sue \(you\)/);
     await page.context().close();
   });
+
+  test('a second device can be the same person (tap your name, or type it)', async()=>{
+    const page=await openPage(browser, srv.url, {storage:{...VISITOR, 'mdm-me':JSON.stringify({id:'ukyle',name:'Kyle'})}, openAll:false});
+    await makeTrip(page);
+    // Now "the phone": a new device id with no name yet
+    await page.evaluate(()=>localStorage.setItem('mdm-me', JSON.stringify({id:'uphone', name:''})));
+    await page.click('[data-vtab="explore"]'); await page.click('[data-vtab="plan"]'); await page.waitForSelector('#namef');
+    assert.match(await page.textContent('#namef'), /another device/);
+    await page.click('[data-iam="ukyle"]');
+    assert.equal(await page.locator('#namef').count(), 0);
+    assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('mdm-me'))), {id:'ukyle', name:'Kyle'});
+    await page.click('[data-vtab="group"]');
+    assert.match(await page.textContent('.members'), /Kyle \(you\)/);
+    assert.equal(await page.locator('.members .who').count(), 1, 'no duplicate Kyle');
+    // Switch device again and just type the name: lowercase still matches, and the phone's stray entry is dropped
+    await page.click('[data-rename]');
+    await page.evaluate(()=>localStorage.setItem('mdm-me', JSON.stringify({id:'uphone2', name:''})));
+    await page.fill('#myname','kyle'); await page.click('#namef button');
+    assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('mdm-me'))).id, 'ukyle');
+    assert.equal(await page.locator('.members .who').count(), 1);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
 });
 
 describe('shared trips (Firebase)', ()=>{
