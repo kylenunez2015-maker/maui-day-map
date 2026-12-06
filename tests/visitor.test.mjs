@@ -89,10 +89,10 @@ describe('trip planner (saved on this device)', ()=>{
     await pick.locator('[data-slot-tog="eve"]').click(); await pick.locator('[data-tpick-done]').click();
     await add('Pick up leis'); await pick.locator('[data-tpick-done]').click();
     await add('Coffee at Kīhei Caffe'); await pick.locator('[data-act-time="time"]').fill('07:30'); await pick.locator('[data-tpick-done]').click();
-    const rows=async()=>(await day.locator('.acts .titem').evaluateAll(els=>els.map(e=>e.querySelector('.tchip').textContent+' | '+e.querySelector('.actitle').value)));
+    const rows=async()=>(await day.locator('.acts .titem').evaluateAll(els=>els.map(e=>e.querySelector('.actchip').textContent+' | '+e.querySelector('.actitle').value)));
     assert.deepEqual(await rows(), ['All day | Beach day','7:30 AM | Coffee at Kīhei Caffe','Morning + Afternoon | Snorkel at Turtle Town','Evening · 5:15–8:30 PM | Old Lāhaina Lūʻau','🕘 Time | Pick up leis']);
     // an end before the start is dropped; Clear removes the time
-    await day.locator('.tchip').nth(1).click(); await pick.locator('[data-act-time="end"]').fill('06:00');
+    await day.locator('.actchip').nth(1).click(); await pick.locator('[data-act-time="end"]').fill('06:00');
     assert.equal(await inPage(page, m=>Object.values(m.trip.days['2026-12-02'].acts).find(a=>a.title.startsWith('Coffee')).end), undefined);
     await pick.locator('[data-tpick-clear]').click(); await pick.locator('[data-tpick-done]').click();
     assert.equal((await rows())[4], '🕘 Time | Coffee at Kīhei Caffe');
@@ -122,7 +122,7 @@ describe('trip planner (saved on this device)', ()=>{
     await d2.locator('[data-slot-tog="all"]').click();
     assert.deepEqual(await d2.locator('[data-act-until] option').allInnerTexts(), ['Just this day','through Thu Dec 3','through Fri Dec 4']);
     await d2.locator('[data-act-until]').selectOption('2026-12-04'); await d2.locator('[data-tpick-done]').click();
-    assert.equal(await d2.locator('.tchip').first().innerText(), 'All day · 3 days');
+    assert.equal(await d2.locator('.actchip').first().innerText(), 'All day · 3 days');
     for(const [d,n] of [['2026-12-03','Day 2 of 3'],['2026-12-04','Day 3 of 3']]){
       const row=page.locator(`#tday-${d} .titem.cont`);
       assert.match(await row.innerText(), new RegExp(n+'[\\s\\S]*Camping at Hosmer Grove[\\s\\S]*started Wed Dec 2'));
@@ -130,7 +130,7 @@ describe('trip planner (saved on this device)', ()=>{
     assert.equal(await page.locator('#tday-2026-12-01 .titem.cont').count(), 0);
     const ics=await inPage(page, m=>m.icsText(m.trip));
     assert.match(ics, /DTSTART;VALUE=DATE:20261202\r\nDTEND;VALUE=DATE:20261205\r\nSUMMARY:All day · 3 days: Camping at Hosmer Grove/);
-    await d2.locator('.tchip').first().click(); await d2.locator('[data-act-until]').selectOption('');
+    await d2.locator('.actchip').first().click(); await d2.locator('[data-act-until]').selectOption('');
     assert.equal(await page.locator('#tday-2026-12-03 .titem.cont').count(), 0, 'back to one day');
     assert.deepEqual(page.errors, []);
     await page.context().close();
@@ -196,6 +196,36 @@ describe('trip members, comments and the change log', ()=>{
     assert.deepEqual(page.errors, []);
     await page.context().close();
   });
+  test('polls: create with several options, vote, change, undo; polls fold closed', async()=>{
+    const page=await openPage(browser, srv.url, {storage:{...VISITOR, 'mdm-me':JSON.stringify({id:'ukyle',name:'Kyle'})}, openAll:false});
+    await makeTrip(page); await page.click('[data-vtab="group"]');
+    await page.click('[data-poll-new]');
+    await page.fill('#pollq','Which luau?'); await page.fill('[data-poll-opt="0"]','Old Lāhaina Lūʻau'); await page.fill('[data-poll-opt="1"]','Feast at Lele');
+    await page.click('[data-poll-optadd]'); await page.fill('[data-poll-opt="2"]','Te Au Moana');
+    await page.click('[data-poll-optadd]'); await page.click('[data-poll-optdel="3"]');      // add and remove a blank option
+    await page.click('#pollf button[type=submit]');
+    const poll=page.locator('.poll').first();
+    assert.equal(await poll.getAttribute('open'), '', 'the new poll opens for its creator');
+    assert.deepEqual(await poll.locator('.pollbar .pt').allInnerTexts(), ['Old Lāhaina Lūʻau','Feast at Lele','Te Au Moana']);
+    await poll.locator('[data-vote="o1"]').click();
+    assert.match(await poll.locator('summary').innerText(), /1 vote · Leading: Feast at Lele/);
+    assert.match(await poll.locator('[data-vote="o1"]').innerText(), /✓ Feast at Lele\s*1\s*Kyle/);
+    await poll.locator('[data-vote="o2"]').click();
+    assert.equal(await inPage(page, m=>Object.values(m.trip.polls)[0].votes.ukyle), 'o2', 'changing a vote moves it');
+    await poll.locator('[data-vote="o2"]').click();
+    assert.match(await poll.locator('summary').innerText(), /0 votes · No votes yet/, 'tapping your vote again undoes it');
+    await poll.locator('summary').click(); assert.equal(await poll.getAttribute('open'), null);
+    await page.reload(); await page.waitForSelector('.tripbar'); await page.click('[data-vtab="group"]');
+    assert.equal(await page.locator('.poll').first().getAttribute('open'), null, 'polls start folded');
+    await page.click('[data-poll-new]'); await page.fill('#pollq','Too few'); await page.fill('[data-poll-opt="0"]','Only one'); await page.click('#pollf button[type=submit]');
+    assert.equal(await page.locator('.poll').count(), 1, 'a poll needs two options');
+    await page.click('[data-poll-cancel]');
+    await page.locator('.poll summary').click(); await page.click('[data-poll-del]');
+    assert.equal(await page.locator('.poll').count(), 0);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
   test('someone without a name is asked for one before commenting', async()=>{
     const page=await openPage(browser, srv.url, {storage:{...VISITOR, 'mdm-me':''}, openAll:false});
     await makeTrip(page);
@@ -241,6 +271,10 @@ describe('shared trips (Firebase)', ()=>{
     await a.click('[data-vtab="group"]');
     await a.waitForFunction(()=>/Allison[\s\S]*Love this plan!/.test(document.querySelector('.cmts')?.textContent||''), null, {timeout:5000});
     assert.match(await a.textContent('.members'), /Kyle[\s\S]*Allison/);   // (both pages share one device here, so “you” isn't checked)
+    await a.click('[data-poll-new]'); await a.fill('#pollq','Beach or pool?'); await a.fill('[data-poll-opt="0"]','Beach'); await a.fill('[data-poll-opt="1"]','Pool'); await a.click('#pollf button[type=submit]');
+    await b.waitForFunction(()=>/Beach or pool\?/.test(document.querySelector('.polls')?.textContent||''), null, {timeout:5000});
+    await b.locator('.poll summary').click(); await b.locator('[data-vote="o0"]').click();
+    await a.waitForFunction(()=>/1 vote · Leading: Beach/.test(document.querySelector('.poll summary')?.textContent||''), null, {timeout:5000});
     await a.click('#logbox summary');
     assert.match((await a.locator('.logline').allInnerTexts()).join(' | '), /set the time for “Haleakalā sunrise” on Fri Dec 4: 5:30 AM/);
     await a.click('[data-vtab="plan"]');
