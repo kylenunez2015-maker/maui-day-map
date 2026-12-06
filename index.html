@@ -339,6 +339,34 @@ a.row.hl{text-decoration:none;color:inherit}
 .titem.cont{opacity:.9}
 .conttitle{flex:1;min-width:0;font:600 13.5px var(--body);color:var(--ink);padding:5px 6px}
 .conttitle small{display:block;font:500 11.5px var(--body);color:var(--ink-3)}
+.printbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
+.printbar small{color:var(--ink-3);font-size:12px}
+#printout{display:none}
+@media print{
+  @page{size:letter landscape;margin:0.45in}
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+  body>*:not(#printout){display:none!important}
+  #printout{display:block!important;color:#1d2b33;font:9pt/1.25 -apple-system,'Helvetica Neue',Arial,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .ppage{page-break-after:always;break-after:page}
+  .ppage:last-child{page-break-after:auto;break-after:auto}
+  .ppage h1{margin:0 0 .14in;font-size:13pt;color:#1F5E43;font-weight:800}
+  .ppage h1 span{margin:0 .06in}
+  .pgrid{display:grid;grid-template-columns:repeat(5,1fr);column-gap:.16in;row-gap:0;align-items:stretch}
+  .pcell{display:flex;flex-direction:column}
+  .pcell .pl{flex:1}
+  .phd{background:#1F5E43;color:#fff;font-weight:800;font-size:11pt;text-align:center;border-radius:.07in;padding:.07in 0}
+  .phd.hol{background:#A02428}
+  .plab{margin-top:.06in;font-weight:800;font-size:8pt;color:#1F5E43;border-bottom:1px solid #9fb0bb;padding:0 .03in .02in}
+  .pl{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(.3in - 1px),#a9c3da calc(.3in - 1px),#a9c3da .3in);padding:0 .03in;font-size:8.5pt;line-height:.3in;overflow-wrap:anywhere}
+  .pl>div{line-height:.3in;position:relative;top:.05in}            /* text sits just above each ruled line */
+  .pl b{color:#1F5E43}
+  .pl i{color:#5d6b74;font-style:normal}
+  .ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:.3in}
+  .gcat{font-style:italic;color:#5d6b74;border-bottom:1px solid #a9c3da;margin-top:.04in;padding:0 .03in .02in}
+  .gl{display:flex;align-items:flex-end;gap:.1in;height:.3in}
+  .gl i{width:.13in;height:.13in;border:1px solid #6b7780;flex:none;margin-bottom:.04in}
+  .gl span{flex:1;border-bottom:1px solid #a9c3da}
+}
 .acts{margin-top:8px}
 .actitle{flex:1;min-width:0;font:600 13.5px var(--body);line-height:1.35;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 6px;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;box-sizing:border-box;display:block}
 .actitle:hover{border-color:var(--line)}
@@ -1593,6 +1621,36 @@ function icsText(t){                                          // all-day entries
 }
 function downloadIcs(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([icsText(S.trip)],{type:'text/calendar'})); a.download=(S.trip.name||'Maui trip').replace(/[^\w\- ]+/g,'').trim()+'.ics'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
 
+/* ---------- printable itinerary (same layout as Kyle's agenda: 5 days per landscape page + grocery list) ---------- */
+const HOLIDAYS=['12-24','12-25','12-31','01-01','07-04','11-26'];   // red day headers
+function printHTML(t){
+  const days=tripDays(t), pages=[]; for(let i=0;i<days.length;i+=5) pages.push(days.slice(i,i+5));
+  const short=d=>{ const L=dlab(d); return L.dow+' '+L.md; }, rng=g=>{ const a=dlab(g[0]), z=dlab(g[g.length-1]); return g.length===1?a.md : a.md.split(' ')[0]===z.md.split(' ')[0] ? a.md+'–'+z.md.split(' ')[1] : a.md+' – '+z.md; };
+  const cell=(lab,n,html)=>`<div class="pcell"><div class="plab">${lab}</div><div class="pl" style="min-height:${n*0.3}in">${html||''}</div></div>`;
+  const dayData=d=>{ const day=t.days?.[d]||{}, items=[];
+    carriedActs(t,d).forEach(c=>items.push(`<b>Day ${c.n}/${c.of}</b> ${esc(c.a.title)}`));
+    const acts=actList(day).map(([id,a])=>({sort:actSort(a), html:`${timeLabel({...a,_from:d})?`<b>${esc(timeLabel({...a,_from:d}))}</b> `:''}${esc(a.title)}`}));
+    const evs=Object.values(day.ev||{}).map(e=>({sort:toMin(((e.sort||0)+'').padStart(4,'0').replace(/^(\d\d)(\d\d)$/,'$1:$2'))??99999, html:`★ ${e.time?`<b>${esc(e.time)}</b> `:''}${esc(e.title)}${e.place?` <i>(${esc(e.place)})</i>`:''}`}));
+    items.push(...[...acts,...evs].sort((a,b)=>a.sort-b.sort).map(x=>x.html));
+    const txt=v=>v?`<div>${esc(v)}</div>`:'';
+    return { act:items.map(x=>`<div>${x}</div>`).join(''), b:txt(day.meals?.b), l:txt(day.meals?.l), d:txt(day.meals?.d), n:txt(day.note) }; };
+  const pageHTML=g=>{ const cols=[...g, ...Array(5-g.length).fill(null)], data=cols.map(d=>d?dayData(d):null);   // built row by row so each section lines up across the five days
+    const row=(lab,n,k)=>data.map(x=>x?cell(lab,n,x[k]):'<div></div>').join('');
+    return `<section class="ppage"><h1>${esc(t.name)} <span>·</span> ${esc(rng(g))}</h1><div class="pgrid">`
+      +cols.map(d=>d?`<div class="phd${HOLIDAYS.includes(d.slice(5))?' hol':''}">${esc(short(d))}</div>`:'<div></div>').join('')
+      +row('Activity',4,'act')+row('Breakfast',2,'b')+row('Lunch',2,'l')+row('Dinner',2,'d')+row('Notes',5,'n')+'</div></section>'; };
+  let h=pages.map(pageHTML).join('');
+  const box=n=>Array.from({length:n},()=>'<div class="gl"><i></i><span></span></div>').join('');
+  h+=`<section class="ppage"><h1>Grocery &amp; Store List</h1><div class="ggrid"><div><div class="gcat">Produce</div>${box(10)}<div class="gcat">Dairy</div>${box(11)}</div><div><div class="gcat">Meat</div>${box(10)}<div class="gcat">Recreation</div>${box(11)}</div><div><div class="gcat">Misc</div>${box(22)}</div></div></section>`;
+  return h;
+}
+function printTrip(){
+  if(!S.trip) return;
+  let el=$('printout'); if(!el){ el=document.createElement('div'); el.id='printout'; el.setAttribute('aria-hidden','true'); document.body.appendChild(el); }
+  el.innerHTML=printHTML(S.trip);
+  const title=document.title; document.title=S.trip.name+' itinerary';
+  setTimeout(()=>{ try{ window.print(); } finally { setTimeout(()=>{ document.title=title; },500); } },50);
+}
 function tripForm(t){
   const town=t?.town||LOCAL_HOME, min=todayStr();
   return `<form class="tform" id="tripf"><label for="tname">Trip name</label><input id="tname" required maxlength="80" placeholder="Christmas on Maui" value="${esc(t?.name||'')}">
@@ -1677,7 +1735,8 @@ function planView(t){
       +(()=>{ const filled=MEALS.filter(([k])=>day.meals?.[k]); const open=S.mealsOpen?.[d];
         return `<details class="meals" data-meals="${d}"${open?' open':''}><summary><span>🍽️ Meals</span><small>${filled.length?esc(filled.map(([k,n])=>n+': '+day.meals[k]).join(' · ')):'Add breakfast, lunch or dinner'}</small></summary>`; })()
       +MEALS.map(([k,n])=>`<label class="meal"><span>${n}</span><input data-tin data-meal="${k}" data-d="${d}" maxlength="120" placeholder="${k==='d'?'Restaurant, or what we’ll cook':'Restaurant or meal'}" value="${esc(day.meals?.[k]||'')}"></label>`).join('')+'</details>'
-      +`<label class="meal"><span>Notes</span><input data-tin data-note data-d="${d}" maxlength="240" placeholder="Who’s driving, reservations…" value="${esc(day.note||'')}"></label></div>`; }).join('');
+      +`<label class="meal"><span>Notes</span><input data-tin data-note data-d="${d}" maxlength="240" placeholder="Who’s driving, reservations…" value="${esc(day.note||'')}"></label></div>`; }).join('')
+    +`<div class="printbar"><button type="button" class="tbtn pri" data-trip-print>🖨️ Print itinerary</button><small>Landscape, five days per page, with a grocery list at the end.</small></div>`;
 }
 function tripDayCard(ds){
   const L=dlab(ds); setTitle('Events · '+L.dow+' '+L.md,true);
@@ -1702,6 +1761,7 @@ function bindVisitor(b){
   b.querySelectorAll('[data-trip-edit]').forEach(el=>el.onclick=()=>{ S.editTrip=true; renderPanel(); });
   b.querySelectorAll('[data-trip-share]').forEach(el=>el.onclick=shareTrip);
   b.querySelectorAll('[data-trip-ics]').forEach(el=>el.onclick=downloadIcs);
+  b.querySelectorAll('[data-trip-print]').forEach(el=>el.onclick=printTrip);
   const nf=b.querySelector('#namef'); if(nf) nf.onsubmit=e=>{ e.preventDefault(); const v=$('myname').value.trim(); if(!v) return; setMyName(v); toast('Thanks, '+v+'!'); renderPanel(true); };
   b.querySelectorAll('[data-rename]').forEach(el=>el.onclick=()=>{ const m=me(); m.name=''; lsSet(ME_KEY,m); renderPanel(true); $('myname')?.focus(); });
   const cf=b.querySelector('#cmtf'); if(cf) cf.onsubmit=e=>{ e.preventDefault(); const ta=$('cmttext'), text=ta.value.trim().slice(0,600); if(!text||!myName()) return;
@@ -2097,7 +2157,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 

@@ -136,6 +136,30 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
+  test('print itinerary: five days per page in the agenda layout, filled in, plus a grocery list', async()=>{
+    const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
+    await makeTrip(page, {name:'Christmas 2026', start:'2026-12-20', end:'2026-12-27'});   // 8 days → 2 day pages
+    await inPage(page, m=>{ m.tripWrite(['days','2026-12-24','acts','a1'],{title:'Santa by outrigger',slots:['am'],time:'09:00',at:1});
+      m.tripWrite(['days','2026-12-24','meals','d'],'Kalua pig at home'); m.tripWrite(['days','2026-12-21','note'],'Pick up leis'); m.renderAll(); });
+    await page.evaluate(()=>{ window.__printed=0; window.print=()=>{ window.__printed++; }; });
+    assert.ok(await page.isVisible('[data-trip-print]'), 'print button at the bottom of the plan');
+    await page.click('[data-trip-print]');
+    await page.waitForFunction(()=>window.__printed===1);
+    const r=await page.evaluate(()=>{ const P=[...document.querySelectorAll('#printout .ppage')];
+      return { pages:P.length, titles:P.map(p=>p.querySelector('h1').textContent.replace(/\s+/g,' ').trim()), heads:[...P[0].querySelectorAll('.phd')].map(h=>h.textContent+(h.classList.contains('hol')?'*':'')),
+        labels:[...P[0].querySelectorAll('.pcell .plab')].slice(0,5).map(l=>l.textContent), text:P.map(p=>p.innerText).join('\n'), shown:getComputedStyle(document.getElementById('printout')).display }; });
+    assert.equal(r.pages, 3);
+    assert.deepEqual(r.titles, ['Christmas 2026 · Dec 20–24','Christmas 2026 · Dec 25–27','Grocery & Store List']);
+    assert.deepEqual(r.heads, ['Sun Dec 20','Mon Dec 21','Tue Dec 22','Wed Dec 23','Thu Dec 24*']);
+    assert.match(r.text, /Morning · 9 AM\s*Santa by outrigger/); assert.match(r.text, /Kalua pig at home/); assert.match(r.text, /Pick up leis/);
+    assert.match(r.text, /Produce[\s\S]*Meat[\s\S]*Misc/);
+    assert.equal(r.shown, 'none', 'hidden on screen, only shows when printing');
+    await page.emulateMedia({media:'print'});
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.getElementById('printout')).display), 'block');
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.getElementById('map')).display), 'none', 'the map and panel are left off the printout');
+    await page.context().close();
+  });
+
   test('Explore tab: no South Maui section for visitors, and stars only on trip days', async()=>{
     const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
     await makeTrip(page);
