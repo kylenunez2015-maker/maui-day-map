@@ -543,10 +543,10 @@ const ZONES = {
 };
 /* ---------- beaches (by zone; South Maui first). Amenities from Maui County park pages and the state park page, checked Dec 2026. ---------- */
 const BEACH_ZONES={
-  south:{name:'South Maui', short:'South', areas:'Kīhei to Mākena', bounds:[[-156.485,20.625],[-156.425,20.785]]},
-  west:{name:'West Side', short:'West', areas:'Olowalu to Kapalua', bounds:[[-156.70,20.79],[-156.60,21.03]]},
-  north:{name:'North Shore', short:'North', areas:'Kahului to Hoʻokipa', bounds:[[-156.50,20.87],[-156.33,20.95]]},
-  east:{name:'East Maui', short:'East', areas:'Hāna side', bounds:[[-156.10,20.63],[-155.97,20.80]]} };
+  south:{name:'South Maui', short:'South', order:'north to south', areas:'Kīhei to Mākena', bounds:[[-156.485,20.625],[-156.425,20.785]]},
+  west:{name:'West Side', short:'West', order:'south to north', areas:'Ukumehame to Kapalua', bounds:[[-156.70,20.79],[-156.60,21.03]]},
+  north:{name:'North Shore', short:'North', order:'west to east', areas:'Kahului to Hoʻokipa', bounds:[[-156.50,20.87],[-156.33,20.95]]},
+  east:{name:'East Maui', short:'East', order:'north to south', areas:'Waiʻānapanapa to Hāmoa', bounds:[[-156.10,20.63],[-155.97,20.80]]} };
 const CO='https://www.mauicounty.gov/Facilities/Facility/Details/', WCA='Kept up by the Wailea Community Association';
 const BEACHES=[
   {id:'maipoina', zone:'south', name:'Mai Poina ʻOe Iaʻu', short:'Mai Poina', area:'North Kīhei · south end of Sugar Beach', lat:20.7735, lng:-156.4603, hours:'7 AM – 7 PM',
@@ -565,14 +565,14 @@ const BEACHES=[
    rest:'One portable toilet', shower:'One outdoor shower', guard:false, fee:'free', park:'Free city lot at Kaiaʻu Pl and S. Kīhei Rd',
    extras:[], note:'Quieter end of the Kamaʻole beaches. Good for bodyboarding.', src:CO+'191'},
   {id:'kam1', zone:'south', name:'Kamaʻole Beach Park I', short:'Kamaʻole I', area:'Kīhei', lat:20.7229, lng:-156.4482, hours:'7 AM – 7 PM',
-   rest:'Comfort station', shower:'Three outdoor showers', guard:true, fee:'free', park:'Free: an 18-space lot plus a lot across the street',
-   extras:['4 picnic tables','3 BBQ grills','Sand volleyball court'], note:'The beach access ramp is closed until it’s repaired.', src:CO+'202'},
+   rest:'Comfort station', shower:'Three outdoor showers', guard:true, fee:'paid', park:'Park Maui (paved lots): Hawaiʻi residents free all day with a Hawaiʻi license (scan it at the pay station or in the app). Visitors $10/day, $50/week or $150/month in the Park Maui app or at the pay station. Weekends and County holidays: residents only before 10 AM',
+   extras:['4 picnic tables','3 BBQ grills','Sand volleyball court'], note:'The beach access ramp is closed until it’s repaired.', src:CO+'202', src2:'https://mauinow.com/2026/07/10/park-maui-launches-with-free-parking-and-priority-access-for-kama%ca%bbaina-at-select-kama%ca%bbole-beach-parks/'},
   {id:'kam2', zone:'south', name:'Kamaʻole Beach Park II', short:'Kamaʻole II', area:'Kīhei', lat:20.7167, lng:-156.4467, hours:'7 AM – 8 PM',
    rest:'Comfort station', shower:'One outdoor shower', guard:true, fee:'free', park:'Street parking only (free)',
-   extras:['3 picnic tables','3 BBQ grills'], note:'Smallest of the three Kamaʻole parks, with street parking only.', src:CO+'232'},
+   extras:['3 picnic tables','3 BBQ grills'], note:'Smallest of the three Kamaʻole parks. Street parking only, and not part of Park Maui, so it stays free.', src:CO+'232'},
   {id:'kam3', zone:'south', name:'Kamaʻole Beach Park III', short:'Kamaʻole III', area:'Kīhei', lat:20.7127, lng:-156.4462, hours:'7 AM – 8 PM',
-   rest:'Comfort station plus two portable toilets', shower:'Three outdoor showers', guard:true, fee:'free', park:'Free lot with 82 spaces',
-   extras:['Big playground','22 picnic tables','8 BBQ grills','Lots of grass'], note:'Family favorite, with one of South Maui’s most popular playgrounds next to the sand.', src:CO+'233'},
+   rest:'Comfort station plus two portable toilets', shower:'Three outdoor showers', guard:true, fee:'paid', park:'Park Maui (paved lots): Hawaiʻi residents free all day with a Hawaiʻi license (scan it at the pay station or in the app). Visitors $10/day, $50/week or $150/month in the Park Maui app or at the pay station. Weekends and County holidays: residents only before 10 AM (82 spaces)',
+   extras:['Big playground','22 picnic tables','8 BBQ grills','Lots of grass'], note:'Family favorite, with one of South Maui’s most popular playgrounds next to the sand.', src:CO+'233', src2:'https://mauinow.com/2026/07/10/park-maui-launches-with-free-parking-and-priority-access-for-kama%ca%bbaina-at-select-kama%ca%bbole-beach-parks/'},
   {id:'keawakapu', zone:'south', name:'Keawakapu Beach', short:'Keawakapu', area:'Kīhei / Wailea line', lat:20.6998, lng:-156.4452, hours:'7 AM – 8 PM',
    rest:'One portable toilet at the Keawakapu II lot', shower:'Yes', guard:false, fee:'free', park:'Free, across the street on Kilohana Dr',
    extras:[], note:'Long white-sand stretch, good for walks and paddleboarding. Lock the car and keep valuables out of sight.', src:CO+'385'},
@@ -603,6 +603,69 @@ const BEACHES=[
   {id:'bigbeach', zone:'south', name:'Big Beach (Oneloa), Mākena State Park', short:'Big Beach', area:'Mākena', lat:20.6313, lng:-156.4464, hours:'5 AM – 7 PM (to 7:45 PM May–July)',
    rest:'Portable toilets at the entrance', shower:'None, and no drinking water', guard:true, fee:'paid', park:'Hawaiʻi residents park free with a Hawaiʻi ID. Visitors: $10 per car plus $5 per person entry (kids 3 and under free); pay at the kiosk or with ParkMobile',
    extras:['Picnic tables'], note:'Big and beautiful, but the shore break can be very dangerous. Swim only on calm days, near the lifeguards.', src:'https://dlnr.hawaii.gov/dsp/parks/maui/makena-state-park/'},
+  /* West Side (south to north) */
+  {id:'ukumehame', zone:'west', name:'Ukumehame Beach Park', short:'Ukumehame', area:'Pali side, south of Olowalu', lat:20.7947, lng:-156.5820, hours:'7 AM – 8 PM',
+   rest:'Two portable toilets', shower:'None', guard:null, fee:'free', park:'Free: a 12-space lot at the south end, plus shoulder and gravel parking for about 8 cars',
+   extras:['6 picnic tables','1 BBQ grill'], note:'Mellow beginner surf on south swells, right off the highway.', src:CO+'119'},
+  {id:'launiupoko', zone:'west', name:'Launiupoko Beach Park', short:'Launiupoko', area:'South of Lahaina', lat:20.8431, lng:-156.6529, hours:'7 AM – 10 PM',
+   rest:'Comfort station', shower:'One outdoor shower', guard:null, fee:'free', park:'Free: 40 spaces, plus 50 across the highway',
+   extras:['Rock-walled keiki pool','14 picnic tables','4 BBQ grills','Wheelchair accessible'], note:'The walled keiki pool is great for little ones; easy surf outside the reef.', src:CO+'128'},
+  {id:'puamana', zone:'west', name:'Puamana Beach Park', short:'Puamana', area:'South end of Lahaina', lat:20.8547, lng:-156.6634, hours:'7 AM – 7 PM',
+   rest:'None', shower:'One outdoor shower', guard:null, fee:'free', park:'Free lot with 26 spaces',
+   extras:['8 picnic tables','Shady lawn'], note:'A shady picnic spot. The county doesn’t list it for swimming; the shoreline is rocky.', src:CO+'118'},
+  {id:'wahikuli', zone:'west', name:'Wahikuli Wayside Park', short:'Wahikuli', area:'Between Lahaina and Kāʻanapali', lat:20.9002, lng:-156.6855, hours:'7 AM – 8 PM',
+   rest:'Three restroom pavilions', shower:'Three outdoor showers', guard:null, fee:'free', park:'Free: three lots, about 100 spaces',
+   extras:['25 covered picnic pavilions','BBQ grills'], note:'Lots of shade; swimming and snorkeling on calm days.', src:CO+'121'},
+  {id:'hanakaoo', zone:'west', name:'Hanakaʻōʻō Beach Park (Canoe Beach)', short:'Canoe Beach', area:'South end of Kāʻanapali', lat:20.9114, lng:-156.6925,
+   rest:'Comfort station and a restroom pavilion', shower:'Two outdoor showers', guard:true, fee:'free', park:'Free: a 33-space paved lot plus two gravel lots',
+   extras:['12 covered picnic pavilions','4 BBQ grills','Canoe clubs'], note:'Lifeguarded and usually calm; outrigger canoe clubs launch here.', src:CO+'171'},
+  {id:'kaanapali', zone:'west', name:'Kāʻanapali Beach (Black Rock)', short:'Kāʻanapali', area:'Kāʻanapali resorts', lat:20.9268, lng:-156.6957,
+   rest:'At Whalers Village and the beach parks', shower:'At beach access points', guard:false, fee:null, park:'A small free public beach-access lot just south of the Sheraton (fills fast). Whalers Village garage: $8 an hour, $50 a day max, validated with a purchase',
+   extras:['Snorkeling at Black Rock','Beach walk'], note:'Long resort beach. Snorkel the reef at Black Rock on calm mornings; no lifeguard there.', src:'https://mauisnorkeling.com/kaanapali-beach/'},
+  {id:'kahekili', zone:'west', name:'Kahekili Beach Park (Airport Beach)', short:'Kahekili', area:'North Kāʻanapali', lat:20.9359, lng:-156.6928,
+   rest:'Yes', shower:'Outdoor showers', guard:false, fee:'free', park:'Free lot by the beach; fills at peak times',
+   extras:['Picnic tables'], note:'One of West Maui’s easiest snorkels, straight out from the sand.', src:'https://www.auntiesnorkel.com/maui-guidebook/an-overview-of-auntie-snorkels-maui-beach-guides/kahekili-beach-park-airport-beach-guide/'},
+  {id:'honokowai', zone:'west', name:'Honokōwai Beach Park', short:'Honokōwai', area:'Honokōwai', lat:20.9546, lng:-156.6868, hours:'7 AM – 8 PM',
+   rest:'Comfort station', shower:'One outdoor shower', guard:false, fee:'free', park:'Free lot with 27 spaces (one-way)',
+   extras:['Playground','8 picnic tables','3 BBQ grills'], note:'Neighborhood park with a playground; the water in front is shallow over reef.', src:CO+'107'},
+  {id:'napili', zone:'west', name:'Nāpili Bay', short:'Nāpili', area:'Nāpili', lat:20.9960, lng:-156.6672,
+   rest:'At the resorts', shower:'Near the resorts', guard:false, fee:'free', park:'No public lot: free street parking, plus about 40 stalls in the alley near The Gazebo',
+   extras:['Turtles','Calm most summer days'], note:'Crescent bay with turtles. It can get rough in winter, and there’s no lifeguard.', src:'https://thehawaiivacationguide.com/napili-bay/'},
+  {id:'kapalua', zone:'west', name:'Kapalua Bay', short:'Kapalua Bay', area:'Kapalua', lat:21.0003, lng:-156.6670,
+   rest:'Public restrooms', shower:null, guard:false, fee:null, park:'Small public beach-access lot. Check the posted rules, and don’t use resort or restaurant parking',
+   extras:['Snorkeling'], note:'Sheltered bay that’s often calm for swimming and snorkeling. No lifeguard.', src:'https://www.hawaii-guide.com/maui/beaches/kapalua-bay-beach'},
+  {id:'fleming', zone:'west', name:'D.T. Fleming Beach Park', short:'DT Fleming', area:'Kapalua', lat:21.0050, lng:-156.6509, hours:'7 AM – 8 PM',
+   rest:'Comfort station and restrooms', shower:'Outdoor shower', guard:true, fee:'paid', park:'A 22-space lot by the park and an 80-space lot across Lower Honoapiʻilani Rd (paid parking)',
+   extras:['11 picnic tables','Wheelchair ramp to the beach'], note:'Lifeguarded, but the shorebreak and currents get strong on winter swells.', src:CO+'170'},
+  /* North Shore (west to east) */
+  {id:'kanaha', zone:'north', name:'Kanahā Beach Park', short:'Kanahā', area:'Kahului, by the airport', lat:20.9005, lng:-156.4388, hours:'7 AM – 8 PM',
+   rest:'Two restroom pavilions', shower:'Outdoor showers', guard:'Lifeguard station staffed 8 AM – 5 PM', fee:'free', park:'Free: four lots, about 190 spaces',
+   extras:['23 picnic tables','13 BBQ grills','Shade trees'], note:'Kitesurf and windsurf central once the trades fill in; mornings are calmer for a swim.', src:CO+'101'},
+  {id:'babybeach', zone:'north', name:'Baby Beach (Wawau Point)', short:'Baby Beach', area:'Spreckelsville, west end of Baldwin', lat:20.9152, lng:-156.4003,
+   rest:'Portable toilet', shower:'None', guard:null, fee:'free', park:'Dirt parking at the beach access (free)',
+   extras:['Reef-protected wading'], note:'A reef wall keeps the water shallow and calm, which is why families with little kids like it.', src:CO+'465'},
+  {id:'baldwin', zone:'north', name:'Baldwin Beach Park', short:'Baldwin', area:'Between Kahului and Pāʻia', lat:20.9133, lng:-156.3924, hours:'7 AM – 7 PM',
+   rest:'Comfort station plus three portable toilets', shower:'One outdoor shower', guard:true, fee:'free', park:'Free: road-shoulder parking for about 100 cars and a sand lot for about 70',
+   extras:['Covered pavilion with 18 tables','3 BBQ grills'], note:'Long sandy beach with a lifeguard; the shorebreak can be strong.', src:CO+'165'},
+  {id:'paiabay', zone:'north', name:'Pāʻia Bay (Lower Pāʻia Park)', short:'Pāʻia Bay', area:'Pāʻia town', lat:20.9203, lng:-156.3864, hours:'7 AM – 8 PM',
+   rest:'Comfort station', shower:'One outdoor shower', guard:false, fee:'free', park:'Unmarked parking along the entry road, shared with the Pāʻia Youth Center. The Pāʻia Bay lot is closed for repairs',
+   extras:[], note:'Walkable from Pāʻia town; surfers and bodyboarders on north swells.', src:CO+'115'},
+  {id:'hookipa', zone:'north', name:'Hoʻokipa Beach Park', short:'Hoʻokipa', area:'Just past Pāʻia', lat:20.9344, lng:-156.3558,
+   rest:'Restroom pavilion', shower:'Outdoor showers', guard:null, fee:'free', park:'Free: three lots with 170+ spaces, plus the lookout lot',
+   extras:['3 pavilions with BBQ grills','Turtles on the sand'], note:'Watch expert surfers and windsurfers from the lookout. Turtles haul out on the beach in the afternoon; give them space.', src:CO+'169'},
+  /* East Maui (north to south) */
+  {id:'waianapanapa', zone:'east', name:'Waiʻānapanapa State Park', short:'Waiʻānapanapa', area:'Black sand beach, just before Hāna', lat:20.7865, lng:-156.0021, hours:'7 AM – 6 PM',
+   rest:null, shower:null, guard:null, fee:'paid', park:'Reservations required for visitors: $10 per car plus $5 per person (kids 3 and under free). Hawaiʻi residents free with a Hawaiʻi ID',
+   extras:['Black sand beach','Sea caves','Coastal trail'], note:'Book online before you drive out. The surf is often dangerous, so swim only on very calm days.', src:'https://dlnr.hawaii.gov/dsp/parks/maui/waianapanapa-state-park/'},
+  {id:'hanabay', zone:'east', name:'Hāna Bay Beach Park', short:'Hāna Bay', area:'Hāna town', lat:20.7556, lng:-155.9842, hours:'7 AM – 8 PM',
+   rest:'One restroom building', shower:'Three showers', guard:null, fee:'free', park:'About 140 spaces, mostly unmarked along the access road',
+   extras:['Pavilion with 13 tables','BBQ grills','Canoe launch'], note:'The calmest swimming in Hāna, inside the bay.', src:CO+'150'},
+  {id:'koki', zone:'east', name:'Kōkī Beach', short:'Kōkī', area:'Just past Hāna', lat:20.7287, lng:-155.9857,
+   rest:'None', shower:'None', guard:false, fee:'free', park:'Roadside parking on Haneoʻo Rd',
+   extras:['Picnic tables'], note:'Beautiful, but not for swimming: strong rip currents. Stay off the crumbling red cinder hill.', src:'https://www.to-hawaii.com/maui/beaches/koki-beach/'},
+  {id:'hamoa', zone:'east', name:'Hāmoa Beach', short:'Hāmoa', area:'Haneoʻo Rd, past Kōkī', lat:20.7191, lng:-155.9878,
+   rest:null, shower:null, guard:false, fee:null, park:'Limited parking along Haneoʻo Rd; park only where it’s allowed',
+   extras:['Bodyboarding'], note:'Gorgeous crescent beach, but there’s no lifeguard and rip currents when the surf is up.', src:'https://beatofhawaii.com/the-road-to-hana-most-dangerous-beaches-have-no-lifeguard/'},
 ];
 const SHORE_NAME={north:'North shore',south:'South shore',west:'West shore',east:'East shore'};
 const LABELS = [
@@ -1582,17 +1645,19 @@ function toggleFav(id){ const b=BEACHES.find(x=>x.id===id); if(!b) return; const
   toast(on?'⭐ '+b.short+' added to favorites':'Removed '+b.short+' from favorites'); renderAll(); }
 const keepOpen = k => S.keepOpen?.[k] ? ' open' : '';
 const hasShower = b => b.shower && !/^None/.test(b.shower);
+const hasRest = b => b.rest && !/^None/.test(b.rest);
+const guardTxt = b => typeof b.guard==='string' ? b.guard : b.guard ? 'On duty' : b.guard===false ? 'None' : 'Not listed in our sources';
 function beachFacts(b){
   const row=(ic,k,v,no)=>`<li class="${no?'no':''}"><span aria-hidden="true">${ic}</span><span><b>${k}</b> ${esc(v)}</span></li>`;
-  let h=`<ul class="bfacts">${row('🚻','Restrooms:',b.rest||'Not listed in our sources',!b.rest)}${row('🚿','Showers:',b.shower||'Not listed in our sources',!hasShower(b))}${row('🛟','Lifeguard:',b.guard?'On duty':'None',!b.guard)}${row('🅿️','Parking:',b.park)}${b.hours?row('🕖','Hours:',b.hours):''}</ul>`;
+  let h=`<ul class="bfacts">${row('🚻','Restrooms:',b.rest||'Not listed in our sources',!hasRest(b))}${row('🚿','Showers:',b.shower||'Not listed in our sources',!hasShower(b))}${row('🛟','Lifeguard:',guardTxt(b),!b.guard)}${row('🅿️','Parking:',b.park)}${b.hours?row('🕖','Hours:',b.hours):''}</ul>`;
   if(b.extras?.length) h+=`<p class="bx">${b.extras.map(x=>`<span>${esc(x)}</span>`).join('')}</p>`;
   if(b.note) h+=`<p class="note" style="margin:6px 0 0">${esc(b.note)}</p>`;
   return h; }
 function feePill(b){ return b.fee==='free'?'<span class="pill p-good">Free parking</span>' : b.fee==='paid'?'<span class="pill p-fair">Paid for visitors</span>' : ''; }
 function beachRow(b, fav, key){
-  const icons=[b.rest&&'🚻', hasShower(b)&&'🚿', b.guard&&'🛟'].filter(Boolean).join('');
-  return `<details class="beach" data-keep="${key}:${b.id}"${keepOpen(key+':'+b.id)}><summary><span class="nm">${esc(b.name)}<small>${esc(b.area)}</small></span><span class="bam" aria-label="${esc([b.rest&&'restrooms',hasShower(b)&&'showers',b.guard&&'lifeguard'].filter(Boolean).join(', ')||'no facilities listed')}">${icons}</span><button type="button" class="bstar${fav?' on':''}" data-fav="${b.id}" aria-pressed="${fav}" aria-label="${fav?'Remove '+esc(b.short)+' from':'Add '+esc(b.short)+' to'} favorites">${fav?'★':'☆'}</button></summary>
-    <div class="bbody">${feePill(b)}${beachFacts(b)}<div class="bbtns"><button type="button" class="tbtn" data-go="beach:${b.id}">📍 Show on map</button>${safeUrl(b.src)?`<a class="tbtn" href="${esc(b.src)}" target="_blank" rel="noopener">Source ↗</a>`:''}</div></div></details>`; }
+  const icons=[hasRest(b)&&'🚻', hasShower(b)&&'🚿', b.guard&&'🛟'].filter(Boolean).join('');
+  return `<details class="beach" data-keep="${key}:${b.id}"${keepOpen(key+':'+b.id)}><summary><span class="nm">${esc(b.name)}<small>${esc(b.area)}</small></span><span class="bam" aria-label="${esc([hasRest(b)&&'restrooms',hasShower(b)&&'showers',b.guard&&'lifeguard'].filter(Boolean).join(', ')||'no facilities listed')}">${icons}</span><button type="button" class="bstar${fav?' on':''}" data-fav="${b.id}" aria-pressed="${fav}" aria-label="${fav?'Remove '+esc(b.short)+' from':'Add '+esc(b.short)+' to'} favorites">${fav?'★':'☆'}</button></summary>
+    <div class="bbody">${feePill(b)}${beachFacts(b)}<div class="bbtns"><button type="button" class="tbtn" data-go="beach:${b.id}">📍 Show on map</button>${safeUrl(b.src)?`<a class="tbtn" href="${esc(b.src)}" target="_blank" rel="noopener">Source ↗</a>`:''}${safeUrl(b.src2)?`<a class="tbtn" href="${esc(b.src2)}" target="_blank" rel="noopener">Parking rules ↗</a>`:''}</div></div></details>`; }
 function southTides(ds){
   const P=preds('makena'); if(!P.length) return '<p class="note">Tide predictions are loading.</p>';
   const ws=lowWindows(ds,P), sh=t=>clock(t).replace(' AM','a').replace(' PM','p');
@@ -1605,7 +1670,7 @@ function beachesSection(ds){
     h+=`<details class="bzone" data-keep="zone:${z}"${keepOpen('zone:'+z)}><summary><span class="nm">${esc(Z.name)}<small>${list.length?list.length+' beaches':'Coming soon'} · ${esc(Z.areas)}${favs.length?` · ⭐ ${favs.length}`:''}</small></span></summary>`
       +(list.length ? '' : `<p class="note" style="margin:4px 0 8px">${esc(Z.name)} beaches are coming soon.</p>`)+(z==='south'?southTides(ds):'')
       +(!list.length ? '</details>' : '')+(list.length ? `<div class="bfav"><h5>⭐ Favorites${shared?' <small>shared with everyone on this trip</small>':''}</h5>${favs.length?favs.map(b=>beachRow(b,true,'fav')).join(''):`<p class="note" style="margin:0">Tap ☆ on a beach to save it here${shared?' so the whole group sees it':''}.</p>`}</div>`
-      +`<h5 class="ball">All ${esc(Z.name)} beaches <small>north to south</small></h5>${list.map(b=>beachRow(b,fav.has(b.id),'all')).join('')}</details>` : ''); }
+      +`<h5 class="ball">All ${esc(Z.name)} beaches <small>${esc(Z.order||'')}</small></h5>${list.map(b=>beachRow(b,fav.has(b.id),'all')).join('')}</details>` : ''); }
   return h; }
 function beachCard(id){
   const b=BEACHES.find(x=>x.id===id); if(!b) return '';
@@ -1689,7 +1754,7 @@ function aiContext(q, ds){
     weather: d ? { sky: wxInfo(d.code,1)[1], high: Math.round(d.hi), low: Math.round(d.lo), rainChance: d.rain!=null?Math.round(d.rain)+'%':null, nowF: ds===todayStr()&&w?.now?Math.round(w.now.t):null } : null,
     trip: S.mode==='visitor'&&S.trip ? { name:S.trip.name, town:S.trip.town, from:S.trip.start, to:S.trip.end } : null,
     options: c.map(x=>({ id:x.go, name:x.name, details:x.why, status:x.pill.t, milesFromHome:+x.mi.toFixed(1), tags:x.tags })),
-    beaches: /beach|sand|shower|restroom|bathroom|lifeguard|parking|playground|swim|favorite/i.test(q) ? BEACHES.map(b=>({ id:'beach:'+b.id, name:b.name, area:b.area, restrooms:b.rest||'not listed', showers:b.shower||'not listed', lifeguard:!!b.guard, parking:b.park, extras:b.extras, milesFromHome:+milesFrom(b.lat,b.lng).toFixed(1), favorite:favBeaches().has(b.id) })) : undefined };
+    beaches: /beach|sand|shower|restroom|bathroom|lifeguard|parking|playground|swim|favorite/i.test(q) ? BEACHES.map(b=>({ id:'beach:'+b.id, name:b.name, zone:BEACH_ZONES[b.zone].name, area:b.area, restrooms:b.rest||'not listed', showers:b.shower||'not listed', lifeguard:guardTxt(b), parking:b.park, extras:b.extras, milesFromHome:+milesFrom(b.lat,b.lng).toFixed(1), favorite:favBeaches().has(b.id) })) : undefined };
 }
 async function aiAnswer(q, ds){
   const ctx=aiContext(q, ds), model=await aiModel();
@@ -1705,7 +1770,7 @@ QUESTION: ${String(q).slice(0,300)}`;
   const txt=res.response.text();
   let j; try{ j=JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g,'')); }catch(e){ j={answer:txt, picks:[]}; }
   const byId=new Map(askCandidates(ds).map(x=>[x.go,x]));
-  BEACHES.forEach(b=>{ if(!byId.has('beach:'+b.id)) byId.set('beach:'+b.id,{go:'beach:'+b.id, icon:'🏖️', name:b.short, why:[b.rest&&'restrooms',hasShower(b)&&'showers',b.guard&&'lifeguard'].filter(Boolean).join(' · ')||'no facilities', pill:{k:'good',t:'Beach'}, score:0, tags:['beach'], lat:b.lat, lng:b.lng, mi:milesFrom(b.lat,b.lng)}); });
+  BEACHES.forEach(b=>{ if(!byId.has('beach:'+b.id)) byId.set('beach:'+b.id,{go:'beach:'+b.id, icon:'🏖️', name:b.short, why:[hasRest(b)&&'restrooms',hasShower(b)&&'showers',b.guard&&'lifeguard'].filter(Boolean).join(' · ')||'no facilities', pill:{k:'good',t:'Beach'}, score:0, tags:['beach'], lat:b.lat, lng:b.lng, mi:milesFrom(b.lat,b.lng)}); });
   return { text:String(j.answer||'').slice(0,800), picks:(Array.isArray(j.picks)?j.picks:[]).map(id=>byId.get(id)).filter(Boolean).slice(0,3) };
 }
 let ASK_SEQ=0;

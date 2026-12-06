@@ -109,6 +109,13 @@ describe('beaches', ()=>{
     const facts=await k3.locator('.bfacts').innerText();
     assert.match(facts, /Lifeguard: On duty/); assert.match(facts, /82 spaces/); assert.match(facts, /Three outdoor showers/);
     assert.match(await zone.locator('details.beach[data-keep="all:bigbeach"] .bfacts').textContent(), /\$10 per car/);
+    const k1=await zone.locator('details.beach[data-keep="all:kam1"]').textContent();
+    assert.match(k1, /Paid for visitors/); assert.match(k1, /Park Maui[\s\S]*residents only before 10 AM/); assert.match(k1, /Parking rules/);
+    assert.match(await zone.locator('details.beach[data-keep="all:kam2"]').textContent(), /Free parking/, 'Kamaʻole II stays free');
+    const counts=await sec.locator('details.bzone').evaluateAll(z=>z.map(x=>x.dataset.keep+'='+x.querySelectorAll('details.beach[data-keep^="all:"]').length));
+    assert.deepEqual(counts, ['zone:south=18','zone:west=11','zone:north=5','zone:east=4']);
+    assert.match(await sec.locator('details.beach[data-keep="all:kanaha"] .bfacts').textContent(), /Lifeguard: Lifeguard station staffed 8 AM – 5 PM/);
+    assert.match(await sec.locator('details.beach[data-keep="all:waianapanapa"] .bfacts').textContent(), /Reservations required/);
     // favorite it: the star doesn't open or close the row, and it shows up under Favorites and on the map
     await k3.locator('[data-fav]').click();
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('mdm-favbeach'))), ['kam3']);

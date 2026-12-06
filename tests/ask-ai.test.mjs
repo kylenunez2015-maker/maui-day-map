@@ -31,7 +31,7 @@ describe('Ask with Gemini', ()=>{
     await page.fill('#askq','Which beach has showers and a lifeguard?'); await page.press('#askq','Enter');
     await page.waitForFunction(()=>window.__aiPrompts?.length===1); await page.waitForSelector('.aibox:not(.loading)');
     const prompt=await page.evaluate(()=>window.__aiPrompts[0]);
-    assert.match(prompt, /"beaches":\[/); assert.match(prompt, /"id":"beach:kam3","name":"Kamaʻole Beach Park III"[^}]*"lifeguard":true/);
+    assert.match(prompt, /"beaches":\[/); assert.match(prompt, /"id":"beach:kam3","name":"Kamaʻole Beach Park III"[^}]*"lifeguard":"On duty"/);
     await page.fill('#askq','Something close to home after work?'); await page.press('#askq','Enter');
     await page.waitForFunction(()=>window.__aiPrompts.length===2);
     assert.doesNotMatch(await page.evaluate(()=>window.__aiPrompts[1]), /"beaches"/, 'only when the question is about beaches');
