@@ -48,6 +48,7 @@ describe('the brief', ()=>{
     await page.click('#vAhead'); assert.equal(await page.locator('.day').count(), 5);
     await page.locator('.day').nth(4).click();
     assert.match(await page.locator('#ptitle').innerText(), /Friday · Dec 4/);
+    await page.click('[data-evtab=recurring]');                                  // weekly venue schedules live under Recurring
     assert.match(await section(page,'Community events').innerText(), /Whalers Village activities/);
     await page.context().close();
   });
@@ -72,6 +73,19 @@ describe('the brief', ()=>{
     assert.doesNotMatch(await ev.innerText(), /Trivia night/); assert.match(await ev.innerText(), /Craft fair/);
     await page.click('[data-evtab=restaurants]');
     assert.match(await ev.innerText(), /Trivia night/); assert.doesNotMatch(await ev.innerText(), /Craft fair/);
+    await page.context().close();
+  });
+  test('markets and weekly events sit under Recurring, so Community shows one-time events', async()=>{
+    const page=await openPage(browser, srv.url);
+    await inPage(page, m=>{ m.S.events={items:[
+      {id:'c1',title:'Iration concert',place:'MACC',town:'Kahului',days:['2026-11-29'],sort:1900,lat:20.88,lng:-156.46},
+      {id:'m1',title:'Sunday farmers market',place:'Test Park',town:'Kīhei',days:['2026-11-29'],sort:800,lat:20.74,lng:-156.44}]}; m.renderAll(); });
+    const ev=section(page,'Community events');
+    const tabs=await ev.locator('[data-evtab]').allInnerTexts();
+    assert.deepEqual(tabs.map(t=>t.replace(/\s+\d+$/,'')), ['Community','Recurring','Restaurants']);
+    assert.match(await ev.innerText(), /Iration concert/); assert.doesNotMatch(await ev.innerText(), /farmers market/);
+    await page.click('[data-evtab=recurring]');
+    assert.match(await ev.innerText(), /Sunday farmers market/); assert.doesNotMatch(await ev.innerText(), /Iration/);
     await page.context().close();
   });
 });

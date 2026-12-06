@@ -122,7 +122,7 @@ describe('trip planner (saved on this device)', ()=>{
     assert.equal(await page.locator('#pbody h3',{hasText:'South Maui Activities'}).count(), 0);
     await page.locator('#pbody .sech',{hasText:'Community events'}).click();
     assert.equal(await page.locator('#pbody .star').count(), 0, 'today (Nov 29) is before the trip');
-    await page.click('#vAhead'); await page.click('.day[data-d="2026-12-02"]');
+    await page.click('#vAhead'); await page.click('.day[data-d="2026-12-02"]'); await page.click('[data-evtab=recurring]');
     assert.ok(await page.locator('#pbody .star').count()>0, 'Dec 2 is a trip day');
     await page.context().close();
   });

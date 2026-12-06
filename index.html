@@ -1069,7 +1069,7 @@ function recurringEvents(){
       const endOf = t => { const m=t.split('–')[1]?.trim().match(/^(\d{1,2})(?::(\d\d))?\s*(AM|PM)$/); return m ? ((+m[1])%12+(m[3]==='PM'?12:0))*100+(+(m[2]||0)) : null; };
       const ends = acts.map(a=>({a,e:endOf(a[1])})), latest = ends.reduce((x,y)=>(y.e??-1)>(x.e??-1)?y:x);
       const time = acts.length===1 ? acts[0][1] : ends.every(x=>x.e!==null) ? hm12(acts[0][0])+'–'+latest.a[1].split('–')[1] : hm12(acts[0][0])+' onward';
-      out.push({id:v.id+'-'+ds, title:v.title, days:[ds], sort:acts[0][0], time, place:v.name, town:v.town, lat:v.lat, lng:v.lng,
+      out.push({id:v.id+'-'+ds, recurring:true, title:v.title, days:[ds], sort:acts[0][0], time, place:v.name, town:v.town, lat:v.lat, lng:v.lng,
         desc:v.desc, lines: single ? [] : acts.map(a=>a[1]+' · '+a[2]+(a[3]?' ('+a[3]+')':'')), caveat:v.caveat||'', url:v.url, recurring:true});
     }
   }
@@ -1567,9 +1567,8 @@ function tripDayCard(ds){
   const far = S.events?.to && ds>S.events.to;
   let h='';
   if(far) h+=`<p class="note" style="padding-top:12px">One-off events are listed a week or so ahead (bigger holiday events about a month ahead), so check back closer to ${L.long}. Weekly schedules are shown below.</p>`;
-  const evR=ev.filter(isRestaurant), evC=ev.filter(e=>!isRestaurant(e));
-  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--event)"></span><h3>Community</h3><small>${evC.length}</small></div>${evC.map(e=>evRow(e,ds)).join('')||'<p class="note muted">Nothing listed yet.</p>'}</section>`;
-  if(evR.length) h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--event)"></span><h3>Restaurants</h3><small>${evR.length}</small></div>${evR.map(e=>evRow(e,ds)).join('')}</section>`;
+  const sp=evSplit(ev), sec=(k,title,always)=> (sp[k].length||always) ? `<section class="sec"><div class="sech"><span class="dot" style="background:var(--event)"></span><h3>${title}</h3><small>${sp[k].length}</small></div>${sp[k].map(e=>evRow(e,ds)).join('')||'<p class="note muted">Nothing listed yet.</p>'}</section>` : '';
+  h+=sec('community','Community',true)+sec('recurring','Recurring')+sec('restaurants','Restaurants');
   return h;
 }
 function bindVisitor(b){
@@ -1709,10 +1708,10 @@ function overview(){
   let h=askBlock()+freshness()+(S.mode==='visitor'?'':afterWorkSection(ds));
   // events
   const evAll=eventItems().sort((a,b)=>(a.sort||0)-(b.sort||0));
-  const evR=evAll.filter(isRestaurant), evC=evAll.filter(e=>!isRestaurant(e)), tab=S.evTab||'community', ev= tab==='restaurants' ? evR : evC;
+  const sp=evSplit(evAll), tab=S.evTab||'community', ev=sp[tab]||sp.community;
   h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--event)"></span><h3>Community events</h3><small>${evAll.length? evAll.length+' on '+L.dow:''}</small></div>`;
-  h+=`<div class="evtabs" role="tablist" aria-label="Event type"><button role="tab" data-evtab="community" aria-selected="${tab==='community'}">Community <span>${evC.length}</span></button><button role="tab" data-evtab="restaurants" aria-selected="${tab==='restaurants'}">Restaurants <span>${evR.length}</span></button></div>`;
-  h+= ev.length ? ev.map(e=>evRow(e,ds)).join('') : `<p class="note">${!S.events?'Events are loading.': tab==='restaurants' ? 'No restaurant events listed for '+L.long+' yet.' : 'Nothing on the list for '+L.long+' yet.'}</p>`;
+  h+=`<div class="evtabs" role="tablist" aria-label="Event type">${[['community','Community'],['recurring','Recurring'],['restaurants','Restaurants']].map(([k,n])=>`<button role="tab" data-evtab="${k}" aria-selected="${tab===k}">${n} <span>${sp[k].length}</span></button>`).join('')}</div>`;
+  h+= ev.length ? ev.map(e=>evRow(e,ds)).join('') : `<p class="note">${!S.events?'Events are loading.': tab==='restaurants' ? 'No restaurant events listed for '+L.long+' yet.' : tab==='recurring' ? 'No markets or weekly events on '+L.long+'.' : 'No one-time events listed for '+L.long+' yet. Check the Recurring tab for markets and weekly activities.'}</p>`;
   h+='</section>';
   // tides
   const P=preds('makena');
@@ -1749,6 +1748,11 @@ function overview(){
   return h;
 }
 const isRestaurant = e => e.category==='restaurant';
+// Recurring: the page's own weekly venue schedules, anything the events list marks "recurring", or titles that say so (markets, swap meets, weekly nights)
+const REC_RE=/farmers[ʻ'’]?\s*market|swap meet|\bweekly\b|\bevery (day|week|sun|mon|tue|wed|thu|fri|sat)|\b(sun|mon|tues|wednes|thurs|fri|satur)days\b|\b(first|second|third|fourth|last) (friday|saturday|sunday)\b|art night|open mic|toddler time|story ?time|kanikapila/i;
+const ONEOFF_RE=/\b(play|theat(er|re)|concert|production|musical|ballet|nutcracker|festival|contest|tournament|competition|parade)\b/i;   // shows and contests stay one-time even with several dates
+const isRecurring = e => e.recurring===false ? false : !!(e.recurring || (!ONEOFF_RE.test(e.title||'') && !ONEOFF_RE.test((e.desc||'').slice(0,80)) && REC_RE.test((e.title||'')+' '+(e.desc||''))));
+function evSplit(list){ const r=list.filter(isRestaurant), rest=list.filter(e=>!isRestaurant(e)); return { restaurants:r, recurring:rest.filter(isRecurring), community:rest.filter(e=>!isRecurring(e)) }; }
 const evRow = (e, ds) => { const row=`<button class="row" data-go="event:${esc(e.id)}"><span class="nm">${esc(e.title)}<small>${esc(e.place)}${e.town?' · '+esc(e.town):''}</small></span><span class="ev-t">${esc(e.time||'')}</span></button>`;
   if(!canStar(ds)) return row; const on=isStarred(e.id,ds);
   return `<div class="evline">${row}<button class="star" data-star="${esc(e.id)}" data-d="${ds}" aria-pressed="${on}" aria-label="${on?'Remove from':'Add to'} trip: ${esc(e.title)}">${on?'★':'☆'}</button></div>`; };
@@ -1951,7 +1955,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, timeLabel, slotsOf, actList, me, setMyName, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 

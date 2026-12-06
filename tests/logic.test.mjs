@@ -253,4 +253,18 @@ describe('Ask', ()=>{
   });
 });
 
+describe('event tabs', ()=>{
+  test('one-time vs recurring vs restaurants', async()=>{
+    const r=await inPage(page, m=>[
+      {title:'Sunday farmers market'}, {title:'Maui Swap Meet'}, {title:'Mele Mondays'}, {title:'Bingo Bells', desc:'Free bingo; repeats Wednesdays through Dec 23.'},
+      {title:'Iration concert'}, {title:'Makaliʻi Rising (theater)', desc:'Shadow-puppet play. Shows Thursdays and Fridays.'}, {title:'Lahaina Skate Jam'},
+      {title:'Pop-up shop', recurring:true}, {title:'Trivia Night', category:'restaurant', desc:'Every Tuesday.'}, {title:'Kiwanis Weekly Market', recurring:false},
+    ].map(e=>{ const s=m.evSplit([e]); return e.title+': '+Object.keys(s).find(k=>s[k].length); }));
+    assert.deepEqual(r, ['Sunday farmers market: recurring','Maui Swap Meet: recurring','Mele Mondays: recurring','Bingo Bells: recurring',
+      'Iration concert: community','Makaliʻi Rising (theater): community','Lahaina Skate Jam: community','Pop-up shop: recurring','Trivia Night: restaurants','Kiwanis Weekly Market: community']);
+    const weekly=await inPage(page, m=>window.__mdm.recurringEvents().every(e=>m.isRecurring(e)));
+    assert.equal(weekly, true, 'the page’s weekly venue schedules are all recurring');
+  });
+});
+
 test('no script errors while loading', ()=>{ assert.deepEqual(page.errors, []); });
