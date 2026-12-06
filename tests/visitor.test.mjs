@@ -69,6 +69,32 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
+  test('activities: add your own with an optional time of day, change it, remove it', async()=>{
+    const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
+    await makeTrip(page);
+    const day=page.locator('#tday-2026-12-02');
+    const add=async(text,slot)=>{ await day.locator('.actadd input').fill(text); if(slot!=null) await day.locator('.actadd select').selectOption(slot); await day.locator('.actadd button').click(); };
+    await add('Snorkel at Turtle Town','am');
+    await add('Beach day','all');
+    await add('Pick up leis', null);
+    await add('Old Lāhaina Lūʻau','eve');
+    assert.equal(await page.evaluate(()=>document.activeElement?.closest('.actadd')?.dataset.actAdd), '2026-12-02', 'focus stays in the add box for the next one');
+    const rows=async()=>(await day.locator('.acts .titem').evaluateAll(els=>els.map(e=>e.querySelector('select').selectedOptions[0].text+' | '+e.querySelector('.nm2').textContent)));
+    assert.deepEqual(await rows(), ['All day | Beach day','Morning | Snorkel at Turtle Town','Evening | Old Lāhaina Lūʻau','No time | Pick up leis']);
+    await day.locator('.acts .titem', {hasText:'Pick up leis'}).locator('select').selectOption('pm');
+    assert.deepEqual((await rows())[2], 'Afternoon | Pick up leis');
+    await day.locator('.acts .titem', {hasText:'Beach day'}).locator('.x').click();
+    assert.equal((await rows()).length, 3);
+    await day.locator('.actadd input').fill('   '); await day.locator('.actadd button').click();
+    assert.equal((await rows()).length, 3, 'a blank activity is not added');
+    const ics=await inPage(page, m=>m.icsText(m.trip));
+    assert.match(ics, /SUMMARY:Morning: Snorkel at Turtle Town/); assert.match(ics, /SUMMARY:Afternoon: Pick up leis/);
+    await page.reload(); await page.waitForSelector('.tripbar');
+    assert.equal(await page.locator('#tday-2026-12-02 .acts .titem').count(), 3);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
   test('Explore tab: no South Maui section for visitors, and stars only on trip days', async()=>{
     const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
     await makeTrip(page);
@@ -122,7 +148,9 @@ describe('shared trips (Firebase)', ()=>{
     await a.waitForFunction(()=>document.querySelector('#tday-2026-12-03 [data-meal="l"]')?.value==='Poke from Foodland', null, {timeout:5000});
     const id=await firstEventOn(a,'2026-12-03');
     await inPage(a, (m,id)=>m.toggleStar(id,'2026-12-03'), id);
-    await b.waitForFunction(()=>document.querySelectorAll('#tday-2026-12-03 .titem').length===1, null, {timeout:5000});
+    await b.waitForFunction(()=>document.querySelectorAll('#tday-2026-12-03 .titem:not(.acts .titem)').length===1, null, {timeout:5000});
+    await b.locator('#tday-2026-12-04 .actadd input').fill('Haleakalā sunrise'); await b.locator('#tday-2026-12-04 .actadd select').selectOption('am'); await b.locator('#tday-2026-12-04 .actadd button').click();
+    await a.waitForFunction(()=>/Haleakalā sunrise/.test(document.querySelector('#tday-2026-12-04 .acts')?.textContent||''), null, {timeout:5000});
 
     await a.click('[data-trip-share]');
     assert.doesNotMatch(await a.textContent('.tripbar'), /Firebase project is connected/);
