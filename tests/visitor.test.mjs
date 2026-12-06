@@ -160,6 +160,37 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
+  test('link surf, snorkel and dark-sky spots into the plan, and open them from it', async()=>{
+    const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
+    await makeTrip(page);   // Dec 1–4
+    // from a spot's card
+    await inPage(page, m=>{ m.S.sel=null; }); await page.click('[data-vtab="explore"]');
+    await page.evaluate(()=>window.__mdm && document.querySelector('#pbody')); 
+    await page.locator('#pbody .sech',{hasText:'Surf'}).click(); await page.locator('#pbody .row',{hasText:'The Cove'}).first().click();
+    assert.ok(await page.isVisible('.planlink'));
+    await page.selectOption('#plday','2026-12-03'); await page.click('[data-plan-add]');
+    assert.match(await page.textContent('.planlink'), /Already on: Thu Dec 3/);
+    // the plan shows it with a 📍 that opens the spot again
+    await page.click('#back'); await page.click('[data-vtab="plan"]');
+    const d3=page.locator('#tday-2026-12-03');
+    assert.equal(await d3.locator('.actitle').first().inputValue(), 'Surf The Cove');
+    await d3.locator('.x.pin').click();
+    assert.match(await page.textContent('#ptitle'), /The Cove/);
+    await page.click('#back');
+    // from the day's "Add a spot" list: stargazing comes in as an evening activity
+    await page.locator('#tday-2026-12-02 [data-spot-add]').selectOption('sky:');
+    const d2=page.locator('#tday-2026-12-02');
+    assert.equal(await d2.locator('.actitle').first().inputValue(), 'Stargazing at Haleakalā summit');
+    assert.match(await d2.locator('.actchip').first().innerText(), /Evening/);
+    await d2.locator('[data-tpick-done]').click();
+    await d2.locator('[data-spot-add]').selectOption('zone:south');
+    assert.ok((await d2.locator('.actitle').evaluateAll(e=>e.map(x=>x.value))).some(v=>/^Snorkel /.test(v)), 'snorkel area added');
+    const groups=await d2.locator('[data-spot-add] optgroup').evaluateAll(g=>g.map(x=>x.label));
+    assert.deepEqual(groups, ['Surf','Snorkel','Tide spots','Dark skies','South Maui']);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
   test('Explore tab: no South Maui section for visitors, and stars only on trip days', async()=>{
     const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
     await makeTrip(page);
