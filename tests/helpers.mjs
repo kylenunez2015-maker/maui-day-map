@@ -82,6 +82,7 @@ export async function openPageIn(ctx, base, opts={}){
   await ctx.route('**/thesnorkelstore.com/**', r=>{ page.requests.snorkel++; return snorkel==='ok'
     ? r.fulfill({contentType:'application/json', body:JSON.stringify([{modified:'2026-11-30T08:00:00', content:{rendered:fs.readFileSync(path.join(FIX,'snorkel.html'),'utf8')}}])})
     : r.fulfill({status:500,body:'down'}); });
+  if(!firebase) await ctx.route('**/firebase-config.js', r=>r.fulfill({ contentType:'application/javascript', body:'window.MDM_FIREBASE=null;' }));   // tests never touch the real project
   if(firebase){                                   // a stand-in for Firebase: shared through localStorage, so two pages in one context see each other's edits
     await ctx.route('**/firebase-config.js', r=>r.fulfill({ contentType:'application/javascript', body:'window.MDM_FIREBASE={projectId:"test"};' }));
     await ctx.route('**/www.gstatic.com/firebasejs/**', r=>r.fulfill({ contentType:'application/javascript',

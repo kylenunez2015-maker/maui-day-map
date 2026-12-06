@@ -4,7 +4,7 @@ A satellite and 3D terrain map of Maui for planning family days: surf at our fav
 
 - `index.html` — the map (MapLibre GL, SunCalc). Weather loads live from Open-Meteo in the browser on every page load and every 15 minutes.
 - **Kamaʻāina or Visitor** — first visit asks which; the header button switches. Visitors set a trip (name, town they're staying in, dates), star events onto days (Find events works for any trip day), plan breakfast/lunch/dinner and notes, and download the plan as a calendar file (.ics).
-- `firebase-config.js`, `firestore.rules` — shared trips. With `window.MDM_FIREBASE = null` trips are saved on each device only. Paste a Firebase web-app config to turn on live shared trips (anyone with a trip's link can view and edit that trip).
+- `firebase-config.js`, `firestore.rules` — shared trips, using the Firebase project "Maui Map" (maui-map-a4ba7, free Spark plan). Set `window.MDM_FIREBASE = null` to keep trips on each device only (anyone with a trip's link can view and edit that trip).
 - Map layers start off; opening a brief section turns its layer on (closing turns it off), and opening a card shows its layer.
 - **South Maui Activities** and **Ask** — Kyle's favorites around Kīhei and Wailea (surf, parks, the range, shelling, sunset, the Wailea Beach Path, Aloha Field, kites at Kalama), timed for after work (workdays end 4:30 PM; Thursday and weekends are free), and a question box that ranks spots from the map's own data. No AI service is called; nothing leaves the page.
 - `data/` — conditions refreshed by scheduled tasks: `snorkel.json`, `surf.json`, `tides.json` (daily), `events.json` (daily)
