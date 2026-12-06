@@ -288,6 +288,10 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .tdh h4{margin:0;font:800 15px var(--display);flex:1}
 .tdh small{color:var(--ink-2);font-size:12px}
 .titem{display:flex;align-items:center;gap:8px;padding:6px 0}
+.acts .titem{flex-wrap:wrap;align-items:center;gap:2px 8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.acts .titem .actchip{max-width:calc(100% - 44px)}
+.acts .titem .x{order:2;margin-left:auto}
+.acts .titem .actitle,.acts .titem .conttitle{order:3;flex:1 1 100%;padding-left:2px}
 .titem .tt{font:700 11.5px var(--mono);color:var(--ink-3);width:62px;flex:none}
 .titem button.nm2{flex:1;min-width:0;text-align:left;font:600 13.5px var(--body);color:var(--ink)}
 .titem button.nm2 small{display:block;font-weight:500;color:var(--ink-3);font-size:12px}
@@ -336,7 +340,7 @@ a.row.hl{text-decoration:none;color:inherit}
 .conttitle{flex:1;min-width:0;font:600 13.5px var(--body);color:var(--ink);padding:5px 6px}
 .conttitle small{display:block;font:500 11.5px var(--body);color:var(--ink-3)}
 .acts{margin-top:8px}
-.actitle{flex:1;min-width:0;font:600 13.5px var(--body);color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 6px}
+.actitle{flex:1;min-width:0;font:600 13.5px var(--body);line-height:1.35;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 6px;resize:none;overflow:hidden;white-space:pre-wrap;overflow-wrap:anywhere;box-sizing:border-box;display:block}
 .actitle:hover{border-color:var(--line)}
 .actitle:focus{background:var(--panel-2);border-color:var(--surf);outline:none}
 .meals{margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:0 10px}
@@ -350,7 +354,7 @@ a.row.hl{text-decoration:none;color:inherit}
 .meals .meal:first-of-type{margin-top:0}
 .acts h5{margin:0 0 2px;font:700 11.5px var(--body);color:var(--ink-2)}
 .slotsel{flex:none;font:600 12px var(--body);color:var(--ink);background:var(--chip);border:0;border-radius:8px;padding:6px 4px;max-width:96px}
-.actchip{flex:none;max-width:46%;font:700 12px var(--body);color:var(--ink);background:var(--chip);border-radius:8px;padding:7px 9px;text-align:left;line-height:1.2}
+.actchip{flex:none;max-width:42%;white-space:normal;font:700 12px var(--body);color:var(--ink);background:var(--chip);border-radius:8px;padding:7px 9px;text-align:left;line-height:1.2}
 .actchip.empty{color:var(--ink-3)}
 .actchip[aria-expanded="true"]{outline:2px solid var(--surf)}
 .tpick{margin:2px 0 8px;padding:10px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line)}
@@ -1666,7 +1670,7 @@ function planView(t){
       +`<div class="acts"><h5>Activities</h5>`
       +carriedActs(t,d).map(c=>`<div class="titem cont"><button type="button" class="actchip" data-jump="${c.from}" aria-label="Starts ${esc(dayShort(c.from))}; show that day">Day ${c.n} of ${c.of}</button><span class="nm2 conttitle">${esc(c.a.title)}<small>Multi-day · started ${esc(dayShort(c.from))}</small></span></div>`).join('')
       +actList(day).map(([id,a0])=>{ const a={...a0,_from:d}, lab=timeLabel(a), open=S.actEdit===id, sl=slotsOf(a), later=tripDays(t).filter(x=>x>d);
-        return `<div class="titem"><button type="button" class="actchip${lab?'':' empty'}" data-act-time-open="${esc(id)}" aria-expanded="${open}" aria-label="Time for ${esc(a.title)}: ${esc(lab||'none')}">${esc(lab||'🕘 Time')}</button><input class="actitle nm2" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" value="${esc(a.title)}" aria-label="Activity name (tap to edit)"><button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`
+        return `<div class="titem"><button type="button" class="actchip${lab?'':' empty'}" data-act-time-open="${esc(id)}" aria-expanded="${open}" aria-label="Time for ${esc(a.title)}: ${esc(lab||'none')}">${esc(lab||'🕘 Time')}</button><textarea class="actitle nm2" rows="1" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" aria-label="Activity name (tap to edit)">${esc(a.title)}</textarea><button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`
           +(open?`<div class="tpick" data-tpick="${esc(id)}" data-d="${d}"><div class="tslots" role="group" aria-label="Time of day">${[['am','Morning'],['pm','Afternoon'],['eve','Evening'],['all','All day']].map(([k,n])=>`<button type="button" data-slot-tog="${k}" aria-pressed="${sl.includes(k)}">${n}</button>`).join('')}</div>
             <div class="ttimes"><label>Start <input type="time" data-act-time="time" value="${esc(a.time||'')}"></label><label>End <input type="time" data-act-time="end" value="${esc(a.end||'')}"${a.time?'':' disabled'}></label></div>${later.length?`<div class="ttimes"><label>Multi-day <select data-act-until aria-label="Activity lasts until">${['',...later].map(x=>`<option value="${x}"${(a.until||'')===x?' selected':''}>${x?'through '+esc(dayShort(x)):'Just this day'}</option>`).join('')}</select></label></div>`:''}<div class="ttimes"><button type="button" class="linkbtn" data-tpick-clear>Clear</button><button type="button" class="tbtn pri" data-tpick-done>Done</button></div></div>`:''); }).join('')
       +`<form class="actadd" data-act-add="${d}"><input data-tin-free maxlength="120" placeholder="Add an activity" aria-label="New activity for ${esc(L.long)}"><button type="submit">Add</button></form></div>`
@@ -1764,7 +1768,8 @@ function bindVisitor(b){
         tripWrite(path, v||undefined, el.dataset.actTitle ? `renamed “${cur}” to “${v}” on ${dayShort(d)}` : v ? `set ${what} for ${dayShort(d)}: “${v}”` : `cleared ${what} for ${dayShort(d)}`); }
       if(el.dataset.meal){ const sm=el.closest('.meals')?.querySelector('summary small'), m=S.trip.days?.[d]?.meals||{}, f=MEALS.filter(([k])=>m[k]);   // keep the folded summary current
         if(sm) sm.textContent = f.length ? f.map(([k,n])=>n+': '+m[k]).join(' · ') : 'Add breakfast, lunch or dinner'; } };
-    el.onchange=save; el.onkeydown=e=>{ if(e.key==='Enter') el.blur(); };
+    el.onchange=save; el.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); el.blur(); } };
+    if(el.tagName==='TEXTAREA'){ const fit=()=>{ el.style.height='auto'; el.style.height=el.scrollHeight+'px'; }; fit(); el.addEventListener('input',()=>{ el.value=el.value.replace(/\n/g,' '); fit(); }); }   // activity names wrap to fit
     el.onblur=()=>{ save(); setTimeout(()=>{ if(S.deferRender && !(document.activeElement?.matches?.('#pbody [data-tin]'))) renderPanel(); },0); };
   });
 }

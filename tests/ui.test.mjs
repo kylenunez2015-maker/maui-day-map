@@ -263,6 +263,20 @@ describe('after work and Ask', ()=>{
 });
 
 describe('phone layout', ()=>{
+  test('long activity names wrap instead of being cut off', async()=>{
+    const page=await openPage(browser, srv.url, {viewport:{width:375,height:812}, storage:{'mdm-mode':'visitor','mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
+    await page.fill('#tname','T'); await page.fill('#tstart','2026-12-01'); await page.fill('#tend','2026-12-02'); await page.click('#tripf button[type=submit]'); await page.waitForSelector('.tripbar');
+    const d=page.locator('#tday-2026-12-01'), long='Drive up to Haleakalā for sunrise, then breakfast at Kula Lodge and lavender farm';
+    await d.locator('.actadd input').fill(long); await d.locator('.actadd button').click(); await d.locator('[data-tpick-done]').click();
+    const t=d.locator('.actitle').first();
+    assert.equal(await t.inputValue(), long);
+    const r=await t.evaluate(el=>({h:el.clientHeight, sh:el.scrollHeight, lines:Math.round(el.clientHeight/parseFloat(getComputedStyle(el).lineHeight))}));
+    assert.ok(r.lines>=2 && r.sh<=r.h+2, 'the whole name is visible over several lines: '+JSON.stringify(r));
+    await t.click(); await t.evaluate(el=>el.setSelectionRange(el.value.length,el.value.length)); await t.type(' and pie'); await t.press('Enter');
+    assert.equal(await inPage(page, m=>Object.values(m.trip.days['2026-12-01'].acts)[0].title), long+' and pie', 'Enter saves instead of adding a new line');
+    assert.equal(await page.evaluate(()=>document.getElementById('pbody').scrollWidth<=document.getElementById('pbody').clientWidth), true);
+    await page.context().close();
+  });
   test('trip form fits a phone: date boxes stay inside the panel and don’t overlap', async()=>{
     const page=await openPage(browser, srv.url, {viewport:{width:375,height:812}, storage:{'mdm-mode':'visitor'}, openAll:false});
     const fits=async()=>page.evaluate(()=>{ const pb=document.getElementById('pbody').getBoundingClientRect(), a=document.getElementById('tstart').getBoundingClientRect(), b=document.getElementById('tend').getBoundingClientRect();
