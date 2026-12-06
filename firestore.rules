@@ -1,0 +1,17 @@
+rules_version = '2';
+// Shared trip itineraries for Maui Day Map (Visitor mode).
+// Anyone with a trip's link can open and edit that one trip. Trip ids are long and random,
+// nobody can list or search trips, and trips can't be deleted from the page.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /trips/{tripId} {
+      allow get: if tripId.size() >= 16;
+      allow list, delete: if false;
+      allow create: if tripId.size() >= 16
+        && request.resource.data.keys().hasAll(['name', 'town', 'start', 'end', 'days'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80;
+      allow update: if request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.days is map;
+    }
+  }
+}

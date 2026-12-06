@@ -3,6 +3,8 @@
 A satellite and 3D terrain map of Maui for planning family days: surf at our favorite breaks, tides at the tide-dependent beaches, The Snorkel Store's daily zone ratings, community and restaurant events (with built-in weekly schedules for The Shops at Wailea, Whalers Village, Queen Kaʻahumanu Center and the main farmers markets), live weather for each town (tap a town name), a "Look Ahead" view of the next 5 days, and a 14-night stargazing outlook.
 
 - `index.html` — the map (MapLibre GL, SunCalc). Weather loads live from Open-Meteo in the browser on every page load and every 15 minutes.
+- **Kamaʻāina or Visitor** — first visit asks which; the header button switches. Visitors set a trip (name, town they're staying in, dates), star events onto days (Find events works for any trip day), plan breakfast/lunch/dinner and notes, and download the plan as a calendar file (.ics).
+- `firebase-config.js`, `firestore.rules` — shared trips. With `window.MDM_FIREBASE = null` trips are saved on each device only. Paste a Firebase web-app config to turn on live shared trips (anyone with a trip's link can view and edit that trip).
 - Map layers start off; opening a brief section turns its layer on (closing turns it off), and opening a card shows its layer.
 - **South Maui Activities** and **Ask** — Kyle's favorites around Kīhei and Wailea (surf, parks, the range, shelling, sunset, the Wailea Beach Path, Aloha Field, kites at Kalama), timed for after work (workdays end 4:30 PM; Thursday and weekends are free), and a question box that ranks spots from the map's own data. No AI service is called; nothing leaves the page.
 - `data/` — conditions refreshed by scheduled tasks: `snorkel.json`, `surf.json`, `tides.json` (daily), `events.json` (daily)
@@ -17,6 +19,7 @@ Sources: Open-Meteo weather, The Shops at Wailea events page, The Snorkel Store 
 
 - **logic** — the page's own functions with a fixed clock: Hawaiʻi dates, tides, surf ratings, live swell, weather parsing, Snorkel Store parsing, permanent venue schedules, event de-duplication, after-work timing, Ask ranking, Milky Way season and meteor showers.
 - **data** — checks `data/*.json` (written by the scheduled tasks) for missing fields, off-island coordinates, bad dates and stray email addresses.
+- **visitor** — Kamaʻāina/Visitor choice, trip setup, starring events, meals and notes, reloads, the calendar file, and two people editing one shared trip (with a stand-in for Firebase).
 - **ui** — what you see and tap: brief order, Kīhei weather, retry after a failed load, sections closed on start, South Maui Activities, the Ask box, Look Ahead, restaurant tab, snorkel caching, town and cam cards, stargazing tabs, phone layout.
 
 Every outside service (weather, swell, Snorkel Store, imagery, map libraries) is answered locally, so the tests run offline and give the same result every time.
@@ -27,3 +30,13 @@ npm install
 npx playwright install chromium   # first time only
 npm test
 ```
+
+## Turning on shared trips (Firebase, free Spark plan)
+
+1. Go to console.firebase.google.com, **Add project** (any name, e.g. maui-day-map). Google Analytics is not needed.
+2. **Build → Firestore Database → Create database**, production mode, location `us-west1` (or any).
+3. In Firestore, open the **Rules** tab, replace everything with the contents of `firestore.rules`, and **Publish**.
+4. **Project settings (gear) → Your apps → Web (`</>`)**, register an app (no hosting), and copy the `firebaseConfig` object.
+5. Put it in `firebase-config.js`: `window.MDM_FIREBASE = { apiKey: "...", authDomain: "...", projectId: "...", ... };`
+
+These config values identify the project; they are not passwords. The rules allow reading and editing one trip at a time by its long random id, and nothing else.

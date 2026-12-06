@@ -58,12 +58,14 @@ export async function openPage(browser, base, opts={}){
 }
 /** Same as openPage, but in a context you made (e.g. with extra routes). */
 export async function openPageIn(ctx, base, opts={}){
-  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', summit='ok', storage, openAll=true } = opts;
+  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', summit='ok', storage, openAll=true, hash='', firebase=false } = opts;
   const page = await ctx.newPage();
   page.errors=[]; page.on('pageerror',e=>page.errors.push(e.message));
   page.requests={weather:0, swell:0, snorkel:0, buoys:0};
   await page.clock.setFixedTime(new Date(now));
-  if(storage) await ctx.addInitScript(s=>{ for(const [k,v] of Object.entries(s)) localStorage.setItem(k,v); }, storage);
+  // Most tests use the Kamaʻāina map; pass storage:{'mdm-mode':''} or a visitor setup to change that.
+  const seed={ 'mdm-mode':'local', ...(storage||{}) };
+  await ctx.addInitScript(s=>{ for(const [k,v] of Object.entries(s)) { if(v==='') localStorage.removeItem(k); else localStorage.setItem(k,v); } }, seed);
   await ctx.route('**/cdn.jsdelivr.net/**', r=>r.fulfill({ contentType:'application/javascript',
     path: r.request().url().includes('maplibre') ? require.resolve('maplibre-gl/dist/maplibre-gl.js') : require.resolve('suncalc/suncalc.js') }));
   await ctx.route('**/fonts.googleapis.com/**', r=>r.fulfill({ contentType:'text/css', body:'' }));
@@ -80,8 +82,13 @@ export async function openPageIn(ctx, base, opts={}){
   await ctx.route('**/thesnorkelstore.com/**', r=>{ page.requests.snorkel++; return snorkel==='ok'
     ? r.fulfill({contentType:'application/json', body:JSON.stringify([{modified:'2026-11-30T08:00:00', content:{rendered:fs.readFileSync(path.join(FIX,'snorkel.html'),'utf8')}}])})
     : r.fulfill({status:500,body:'down'}); });
-  await page.goto(base+'index.html?mdmtest');
-  await page.waitForFunction(()=>window.__mdm && document.querySelector('#pbody .sec'), null, { timeout:20000 });
+  if(firebase){                                   // a stand-in for Firebase: shared through localStorage, so two pages in one context see each other's edits
+    await ctx.route('**/firebase-config.js', r=>r.fulfill({ contentType:'application/javascript', body:'window.MDM_FIREBASE={projectId:"test"};' }));
+    await ctx.route('**/www.gstatic.com/firebasejs/**', r=>r.fulfill({ contentType:'application/javascript',
+      path: path.join(FIX, r.request().url().includes('firestore') ? 'fake-firestore.js' : 'fake-firebase-app.js') }));
+  }
+  await page.goto(base+'index.html?mdmtest'+hash);
+  await page.waitForFunction(()=>window.__mdm && window.__mdm.S.events && !/Loading the map/.test(document.getElementById('pbody').textContent), null, { timeout:20000 });
   // Sections start closed; most tests read their contents, so open them all unless a test checks the closed state.
   if(openAll) await page.evaluate(()=>{ ['south maui activities','community events','tides','surf','buoys','snorkel','weather','night sky'].forEach(k=>window.__mdm.OPEN[k]=1); window.__mdm.renderAll(); });
   return page;

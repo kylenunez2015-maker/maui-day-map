@@ -1,0 +1,132 @@
+// Kamaʻāina / Visitor choice and the visitor trip planner: dates, starred events, meals, sharing.
+import { test, before, after, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { startServer, launch, openPage, openPageIn, inPage } from './helpers.mjs';
+
+let srv, browser;
+before(async()=>{ srv=await startServer(); browser=await launch(); });
+after(async()=>{ await browser?.close(); srv?.server.close(); });
+
+const VISITOR={'mdm-mode':'visitor'};
+async function makeTrip(page, {name='Nunez Christmas', town='Wailea', start='2026-12-01', end='2026-12-04'}={}){
+  await page.fill('#tname', name); await page.selectOption('#ttown', town);
+  await page.fill('#tstart', start); await page.fill('#tend', end);
+  await page.click('#tripf button[type=submit]');
+  await page.waitForSelector('.tripbar');
+}
+// a weekly venue event (built into the page, so it doesn't depend on today's events.json)
+const firstEventOn = (page, ds) => inPage(page, (m,d)=>m.S && window.__mdm.recurringEvents().find(e=>e.days.includes(d))?.id, ds);
+
+describe('choosing Kamaʻāina or Visitor', ()=>{
+  test('a first visit asks; Visitor opens the trip setup; the header button switches back', async()=>{
+    const page=await openPage(browser, srv.url, {storage:{'mdm-mode':''}, openAll:false});
+    assert.equal(await page.isVisible('#welcome'), true);
+    await page.click('#welcome [data-mode="visitor"]');
+    assert.equal(await page.isVisible('#welcome'), false);
+    assert.equal(await page.textContent('#modeBtn'), 'Visitor');
+    assert.ok(await page.isVisible('#tripf'));
+    assert.equal(await page.isVisible('.lyr[data-l="aw"]'), false, 'no South Maui layer button for visitors');
+    await page.click('#modeBtn'); await page.click('#welcome [data-mode="local"]');
+    assert.equal(await page.textContent('#modeBtn'), 'Kamaʻāina');
+    assert.ok(await page.locator('#pbody h3',{hasText:'South Maui Activities'}).count()===1);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+});
+
+describe('trip planner (saved on this device)', ()=>{
+  test('make a trip, star an event, plan meals, and it is all there after a reload', async()=>{
+    const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
+    await makeTrip(page);
+    assert.match(await page.textContent('.tripbar'), /Tue Dec 1 – Fri Dec 4 · 4 days · staying in Wailea/);
+    assert.match(await page.textContent('.tripbar'), /Saved on this device/);
+    assert.equal(await inPage(page, m=>m.HOME), 'Wailea');
+    assert.equal(await page.locator('.cal button').count(), 4);
+    assert.match(page.url(), /#trip=[A-Za-z0-9]{20}$/);
+
+    const id=await firstEventOn(page,'2026-12-02'); assert.ok(id, 'a weekly event on Dec 2');
+    await page.click('[data-tripday="2026-12-02"]');
+    assert.match(await page.textContent('#ptitle'), /Events · Wed Dec 2/);
+    await page.click(`.star[data-star="${id}"]`);
+    assert.equal(await page.getAttribute(`.star[data-star="${id}"]`,'aria-pressed'), 'true');
+    await page.click('#back');
+    const day=page.locator('#tday-2026-12-02');
+    assert.equal(await day.locator('.titem').count(), 1);
+    assert.match(await page.locator('.cal button').nth(1).innerText(), /★/);
+
+    await day.locator('[data-meal="d"]').fill('Tacos at home'); await day.locator('[data-meal="d"]').press('Enter');
+    await day.locator('[data-note]').fill('Pick up Grandma 2 PM'); await page.locator('#tday-2026-12-03 [data-meal="b"]').click();
+    const t=await inPage(page, m=>m.trip.days['2026-12-02']);
+    assert.equal(t.meals.d, 'Tacos at home'); assert.equal(t.note, 'Pick up Grandma 2 PM'); assert.ok(t.ev[id]);
+
+    await page.reload(); await page.waitForSelector('.tripbar');
+    assert.equal(await page.inputValue('#tday-2026-12-02 [data-meal="d"]'), 'Tacos at home');
+    assert.equal(await page.locator('#tday-2026-12-02 .titem').count(), 1);
+    // remove it again
+    await page.click(`#tday-2026-12-02 .x[data-star="${id}"]`);
+    assert.equal(await page.locator('#tday-2026-12-02 .titem').count(), 0);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
+  test('Explore tab: no South Maui section for visitors, and stars only on trip days', async()=>{
+    const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
+    await makeTrip(page);
+    await page.click('[data-vtab="explore"]');
+    assert.ok(await page.isVisible('#askq'));
+    assert.equal(await page.locator('#pbody h3',{hasText:'South Maui Activities'}).count(), 0);
+    await page.locator('#pbody .sech',{hasText:'Community events'}).click();
+    assert.equal(await page.locator('#pbody .star').count(), 0, 'today (Nov 29) is before the trip');
+    await page.click('#vAhead'); await page.click('.day[data-d="2026-12-02"]');
+    assert.ok(await page.locator('#pbody .star').count()>0, 'Dec 2 is a trip day');
+    await page.context().close();
+  });
+
+  test('calendar file and the share message without Firebase', async()=>{
+    const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
+    await makeTrip(page, {name:'Nunez, Christmas'});
+    const id=await firstEventOn(page,'2026-12-01');
+    await inPage(page, (m,id)=>{ m.toggleStar(id,'2026-12-01'); m.tripWrite(['days','2026-12-01','meals','d'],'Monkeypod Kitchen'); }, id);
+    const ics=await inPage(page, m=>m.icsText(m.trip));
+    assert.match(ics, /BEGIN:VCALENDAR[\s\S]*X-WR-CALNAME:Nunez\\, Christmas[\s\S]*DTSTART;VALUE=DATE:20261201[\s\S]*SUMMARY:Meals: Monkeypod Kitchen[\s\S]*END:VCALENDAR$/);
+    assert.equal((ics.match(/BEGIN:VEVENT/g)||[]).length, 2);
+    await page.click('[data-trip-share]');
+    assert.match(await page.textContent('.tripbar'), /Sharing works once your free Firebase project is connected/);
+    await page.context().close();
+  });
+
+  test('dates are checked', async()=>{
+    const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
+    await page.fill('#tname','X'); await page.fill('#tstart','2026-12-10'); await page.fill('#tend','2026-12-05');
+    await page.click('#tripf button[type=submit]');
+    assert.equal(await page.locator('.tripbar').count(), 0);
+    await page.context().close();
+  });
+});
+
+describe('shared trips (Firebase)', ()=>{
+  test('two family members on the same link see each other’s changes', async()=>{
+    const ctx=await browser.newContext({viewport:{width:1280,height:900}});
+    const a=await openPageIn(ctx, srv.url, {storage:VISITOR, firebase:true, openAll:false});
+    await makeTrip(a, {name:'Family Christmas'});
+    await a.waitForSelector('.sync.live');
+    const link=a.url(), hash=link.slice(link.indexOf('#'));
+    assert.equal(await inPage(a, m=>m.tripLink(m.trip.id)), link.replace('?mdmtest',''));
+
+    const b=await openPageIn(ctx, srv.url, {storage:{'mdm-mode':'local','mdm-trip-cur':''}, firebase:true, openAll:false, hash});
+    await b.waitForSelector('.sync.live');
+    assert.equal(await b.textContent('#modeBtn'), 'Visitor', 'a trip link opens the visitor planner');
+    assert.equal(await b.textContent('#ptitle'), 'Family Christmas');
+
+    await b.locator('#tday-2026-12-03 [data-meal="l"]').fill('Poke from Foodland'); await b.locator('#tday-2026-12-03 [data-meal="l"]').press('Enter');
+    await a.waitForFunction(()=>document.querySelector('#tday-2026-12-03 [data-meal="l"]')?.value==='Poke from Foodland', null, {timeout:5000});
+    const id=await firstEventOn(a,'2026-12-03');
+    await inPage(a, (m,id)=>m.toggleStar(id,'2026-12-03'), id);
+    await b.waitForFunction(()=>document.querySelectorAll('#tday-2026-12-03 .titem').length===1, null, {timeout:5000});
+
+    await a.click('[data-trip-share]');
+    assert.doesNotMatch(await a.textContent('.tripbar'), /Firebase project is connected/);
+    assert.deepEqual([...a.errors, ...b.errors], []);
+    await ctx.close();
+  });
+});

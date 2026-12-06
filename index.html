@@ -71,6 +71,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 
 /* layer rail */
 .rail{position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px}
+[hidden].lyr{display:none!important}
 .lyr{display:flex;align-items:center;gap:8px;background:var(--panel);box-shadow:var(--shadow);border-radius:999px;padding:7px 12px 7px 8px;font-weight:700;font-size:13px;transition:opacity .2s,transform .2s}
 .lyr .sw{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;transition:transform .25s}
 .lyr[aria-pressed="false"]{opacity:.55}
@@ -230,6 +231,47 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .askout .ah{font-size:12px;color:var(--ink-3);font-weight:600;margin:4px 0 2px}
 .awic{width:28px;text-align:center;font-size:19px;line-height:1;flex:none}
 .placemk .c{background:#FF7A59}
+.modebtn{margin-left:4px;font:700 11px var(--body);color:var(--ink-2);background:var(--chip);border-radius:999px;padding:3px 9px;align-self:center}
+.welcome{position:fixed;inset:0;z-index:50;background:rgba(6,18,28,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.welcome[hidden]{display:none}
+.wcard{background:var(--panel);color:var(--ink);border-radius:18px;box-shadow:var(--shadow);padding:22px;max-width:420px;width:100%}
+.wcard h2{margin:0 0 14px;font:800 20px var(--display)}
+.wopt{display:block;width:100%;text-align:left;background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px}
+.wopt:hover{border-color:var(--surf)}
+.wopt b{display:block;font:700 16px var(--body);color:var(--ink)}
+.wopt small{display:block;margin-top:3px;color:var(--ink-2);font-size:13px;line-height:1.35}
+.evline{display:flex;align-items:center;gap:2px}
+.evline .row{flex:1;min-width:0}
+.star{flex:none;width:36px;height:36px;border-radius:10px;font-size:19px;line-height:1;color:var(--ink-3)}
+.star[aria-pressed="true"]{color:#F2A900}
+.tripbar{padding:12px 0 10px;border-bottom:1px solid var(--line)}
+.tripbar h3{margin:0;font:800 18px var(--display)}
+.tripbar p{margin:2px 0 0;color:var(--ink-2);font-size:13px}
+.tbtns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tbtn{font:700 12.5px var(--body);color:var(--ink);background:var(--chip);border-radius:999px;padding:6px 11px}
+.tbtn.pri{background:var(--surf);color:#fff}
+.sync{font:600 11px var(--body);color:var(--ink-3)}
+.sync.live{color:#1F9D55}.sync.err{color:var(--poor)}
+.tform label{display:block;font:700 12px var(--body);color:var(--ink-2);margin:12px 0 4px}
+.tform input,.tform select,.meal input{width:100%;font:500 14px var(--body);color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+.tform .two{display:flex;gap:8px}.tform .two>div{flex:1;min-width:0}
+.tform button[type=submit]{margin-top:16px;width:100%;font:700 14px var(--body);background:var(--surf);color:#fff;border-radius:10px;padding:11px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0 4px}
+.cal .dw{font:700 10px var(--body);color:var(--ink-3);text-align:center}
+.cal button{aspect-ratio:1;border-radius:9px;background:var(--panel-2);font:700 13px var(--mono);color:var(--ink);position:relative}
+.cal button i{position:absolute;left:50%;bottom:5px;transform:translateX(-50%);font:700 9px var(--body);font-style:normal;color:#F2A900}
+.cal span{aspect-ratio:1}
+.tday{border-top:1px solid var(--line);padding:12px 0 8px;scroll-margin-top:8px}
+.tdh{display:flex;align-items:center;gap:8px}
+.tdh h4{margin:0;font:800 15px var(--display);flex:1}
+.tdh small{color:var(--ink-2);font-size:12px}
+.titem{display:flex;align-items:center;gap:8px;padding:6px 0}
+.titem .tt{font:700 11.5px var(--mono);color:var(--ink-3);width:62px;flex:none}
+.titem button.nm2{flex:1;min-width:0;text-align:left;font:600 13.5px var(--body);color:var(--ink)}
+.titem button.nm2 small{display:block;font-weight:500;color:var(--ink-3);font-size:12px}
+.titem .x{flex:none;width:30px;height:30px;border-radius:8px;color:var(--ink-3)}
+.meal{display:flex;align-items:center;gap:8px;margin-top:6px}
+.meal span{width:62px;flex:none;font:700 11.5px var(--body);color:var(--ink-2)}
 .evtabs{display:flex;gap:4px;background:var(--chip);border-radius:10px;padding:3px;margin:0 0 6px}
 .evtabs button{flex:1;padding:6px 8px;border-radius:8px;font-weight:700;font-size:12.5px;color:var(--ink-2);transition:background .2s,color .2s}
 .evtabs button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
@@ -244,7 +286,7 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 <div id="map" role="application" aria-label="Map of Maui"></div>
 
 <header class="hdr">
-  <div class="brand"><h1>Maui Day Map</h1><span id="dateLbl"></span></div>
+  <div class="brand"><h1>Maui Day Map</h1><span id="dateLbl"></span><button class="modebtn" id="modeBtn" type="button" aria-label="Switch between Kamaʻāina and Visitor">Kamaʻāina</button></div>
   <div class="seg" id="seg" data-v="today">
     <span class="thumb"></span>
     <button id="vToday" aria-pressed="true">Today</button>
@@ -270,9 +312,17 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
   <div class="pbody" id="pbody"></div>
 </aside>
 <div class="toast" id="toast"></div>
+<div class="welcome" id="welcome" hidden role="dialog" aria-modal="true" aria-labelledby="wTitle">
+  <div class="wcard">
+    <h2 id="wTitle">Aloha! How are you using the map?</h2>
+    <button type="button" class="wopt" data-mode="local"><b>🌺 Kamaʻāina</b><small>I live on Maui. Show me today’s surf, snorkel, tides, weather and events.</small></button>
+    <button type="button" class="wopt" data-mode="visitor"><b>✈️ Visitor</b><small>I’m planning a trip. Pick where I’m staying and my dates, star events and plan each day.</small></button>
+  </div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/suncalc@1.9.0/suncalc.js"></script>
+<script src="firebase-config.js"></script>
 <script>
 (() => {
 /* ---------- static favorites ---------- */
@@ -580,7 +630,7 @@ function wxMissing(){
   if(S.wxState!=='failed') return 'Loading the weather…';
   return 'The weather didn’t load. <button class="lnk" data-wx-retry>Try again</button>';
 }
-const HOME='Kīhei';
+const LOCAL_HOME='Kīhei'; let HOME=LOCAL_HOME;               // visitors: the town they're staying in
 function wxSection(ds){
   const isToday=ds===todayStr(), today=todayStr();
   let h=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--fair)"></span><h3>Weather</h3><small>${S.wx?(S.wxState==='ok'?'Open-Meteo':'As of '+clock(S.wx.at)):''}</small></div>`;
@@ -941,7 +991,7 @@ function sunsetAct(a,ds,lat,lng){
 }
 function recurringEvents(){
   const out=[], base=hstNow();
-  for(let i=-3;i<=14;i++){
+  for(let i=-3;i<=45;i++){                                   // far enough ahead for a trip's dates
     const ds=ymd(new Date(base.getTime()+i*864e5)), dt=new Date(dayStart(ds)-HST), dow=dt.getUTCDay(), nth=Math.ceil(dt.getUTCDate()/7);
     for(const v of VENUES){
       let acts=[...(v.week?.[dow]||[]), ...(v.monthly||[]).filter(m=>m.dow===dow && m.n===nth).map(m=>m.act)];
@@ -1195,6 +1245,187 @@ function askBlock(){
 }
 function runAsk(q){ S.askDraft=null; S.ask=askAnswer(q); renderPanel(); }
 
+/* ---------- Kamaʻāina / Visitor modes and trip plans ---------- */
+const MODE_KEY='mdm-mode', TRIPS_KEY='mdm-trips-v1', CUR_KEY='mdm-trip-cur';
+const lsGet=(k,d)=>{ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } };
+const lsSet=(k,v)=>{ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} };
+S.mode = (()=>{ try{ const m=localStorage.getItem(MODE_KEY); return m==='local'||m==='visitor'?m:null; }catch(e){ return null; } })();
+S.trip=null; S.syncState='local'; S.vTab='plan';
+function renderModeBtn(){ const b=$('modeBtn'); if(b) b.textContent = S.mode==='visitor' ? 'Visitor' : 'Kamaʻāina';
+  const aw=document.querySelector('.lyr[data-l="aw"]'); if(aw) aw.hidden = S.mode==='visitor';      // South Maui favorites are for locals
+  if(S.mode==='visitor' && S.layers.aw) setLayer('aw',false); }
+function showWelcome(on){ $('welcome').hidden=!on; if(on) $('welcome').querySelector('.wopt').focus(); }
+function setMode(m){
+  S.mode=m; try{ localStorage.setItem(MODE_KEY,m); }catch(e){}
+  HOME = m==='visitor' && S.trip ? tripHome(S.trip) : LOCAL_HOME;
+  if(m==='visitor' && !S.trip){ const cur=lsGet(CUR_KEY,null); if(cur) openTrip(cur); }
+  showWelcome(false); S.sel=null; renderModeBtn(); renderAll();
+}
+const tripHome = t => TOWNS.some(x=>x.name===t.town) ? t.town : LOCAL_HOME;
+const addDay = (d,n) => ymd(new Date(Date.parse(d+'T12:00:00Z')+n*864e5));
+function tripDays(t){ const out=[]; if(!t||!DAY_RE.test(t.start)||!DAY_RE.test(t.end)) return out; for(let d=t.start; d<=t.end && out.length<45; d=addDay(d,1)) out.push(d); return out; }
+const DAY_RE=/^\d{4}-\d\d-\d\d$/;
+const inTrip = ds => !!S.trip && ds>=S.trip.start && ds<=S.trip.end;
+const canStar = ds => S.mode==='visitor' && !!ds && inTrip(ds);
+const isStarred = (id,ds) => !!S.trip?.days?.[ds]?.ev?.[id];
+function newTripId(){ const a='abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', r=crypto.getRandomValues(new Uint8Array(20)); return [...r].map(x=>a[x%a.length]).join(''); }
+function saveLocal(t){ const all=lsGet(TRIPS_KEY,{}); all[t.id]=t; lsSet(TRIPS_KEY,all); }
+function applyTrip(t){ if(!t.days||typeof t.days!=='object') t.days={}; S.trip=t; S.tripMissing=false; if(S.mode==='visitor') HOME=tripHome(t); }
+const tripLink = id => location.origin+location.pathname+'#trip='+id;
+
+// Firebase (free Spark plan) turns on live shared trips once firebase-config.js has the project's config
+let FB=null, FB_TRY=null, TRIP_UNSUB=null;
+function fbInit(){
+  if(!window.MDM_FIREBASE) return Promise.resolve(null);
+  if(FB_TRY) return FB_TRY;
+  FB_TRY=(async()=>{ try{
+    const V='10.12.2', app=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`), fs=await import(`https://www.gstatic.com/firebasejs/${V}/firebase-firestore.js`);
+    FB={fs, db:fs.getFirestore(app.initializeApp(window.MDM_FIREBASE))}; return FB;
+  }catch(e){ console.warn('[mdm] Firebase did not load', e); FB_TRY=null; return null; } })();
+  return FB_TRY;
+}
+async function openTrip(id){
+  S.tripId=id; lsSet(CUR_KEY,id);
+  const local=lsGet(TRIPS_KEY,{})[id]; if(local) applyTrip(local);
+  const fb=await fbInit();
+  if(!fb){ S.syncState = window.MDM_FIREBASE ? 'error' : 'local'; if(!local){ S.trip=null; S.tripMissing=true; } renderAll(); return; }
+  S.syncState='connecting'; renderAll(); TRIP_UNSUB?.();
+  TRIP_UNSUB=fb.fs.onSnapshot(fb.fs.doc(fb.db,'trips',id), snap=>{
+    if(snap.exists()){ applyTrip({...snap.data(), id}); saveLocal(S.trip); }
+    else if(local){ const {id:_,...data}=local; fb.fs.setDoc(fb.fs.doc(fb.db,'trips',id),data).catch(()=>{}); }   // a trip made before sharing was on: upload it
+    else { S.trip=null; S.tripMissing=true; }
+    S.syncState='live'; renderAll();
+  }, ()=>{ S.syncState='error'; renderAll(); });
+}
+async function createTrip(f){
+  const t={id:newTripId(), name:f.name, town:f.town, start:f.start, end:f.end, created:Date.now(), updated:Date.now(), days:{}};
+  saveLocal(t); applyTrip(t); S.tripId=t.id; lsSet(CUR_KEY,t.id); S.vTab='plan';
+  try{ history.replaceState(null,'','#trip='+t.id); }catch(e){}
+  const fb=await fbInit();
+  if(fb){ try{ const {id,...data}=t; await fb.fs.setDoc(fb.fs.doc(fb.db,'trips',t.id),data); openTrip(t.id); }catch(e){ S.syncState='error'; } } else S.syncState=window.MDM_FIREBASE?'error':'local';
+  renderAll();
+}
+function tripWrite(path, value){                              // one field at a time, so two people editing different days don't overwrite each other
+  if(!S.trip) return; let o=S.trip;
+  for(let i=0;i<path.length-1;i++){ if(!o[path[i]]||typeof o[path[i]]!=='object') o[path[i]]={}; o=o[path[i]]; }
+  if(value===undefined) delete o[path[path.length-1]]; else o[path[path.length-1]]=value;
+  S.trip.updated=Date.now(); saveLocal(S.trip);
+  if(FB && S.syncState==='live'){ const f=FB.fs;
+    f.updateDoc(f.doc(FB.db,'trips',S.trip.id), new f.FieldPath(...path), value===undefined?f.deleteField():value, 'updated', S.trip.updated)
+     .catch(()=>{ S.syncState='error'; renderAll(); }); }
+}
+function toggleStar(id, ds){
+  if(!S.trip) return; if(!inTrip(ds)){ toast('That day isn’t during your trip'); return; }
+  if(isStarred(id,ds)){ tripWrite(['days',ds,'ev',id],undefined); toast('Removed from your plan'); }
+  else { const e=allEvents().find(x=>x.id===id); if(!e) return;
+    tripWrite(['days',ds,'ev',id],{title:e.title||'', time:e.time||'', sort:+e.sort||0, place:e.place||'', town:e.town||'', url:safeUrl(e.url)||''}); toast('★ Added to '+dlab(ds).dow+' '+dlab(ds).md); }
+  renderAll();
+}
+async function shareTrip(){
+  const url=tripLink(S.trip.id);
+  if(S.syncState!=='live'){ S.shareMsg='Sharing works once your free Firebase project is connected. Until then this trip is saved on this device only.'; renderPanel(); return; }
+  try{ if(navigator.share){ await navigator.share({title:S.trip.name, text:'Our Maui trip plan', url}); return; } }catch(e){ if(e && e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(url); toast('Trip link copied'); S.shareMsg=null; }catch(e){ S.shareMsg=url; }
+  renderPanel();
+}
+const MEALS=[['b','Breakfast'],['l','Lunch'],['d','Dinner']];
+function icsText(t){                                          // all-day entries per day: starred events plus meals, for Apple/Google Calendar
+  const esc2=x=>String(x||'').replace(/[\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n'), stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Maui Day Map//Trip//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:'+esc2(t.name)];
+  for(const d of tripDays(t)){ const day=t.days?.[d]||{}, dt=d.replace(/-/g,''), nx=addDay(d,1).replace(/-/g,'');
+    const push=(uid,sum,desc)=>L.push('BEGIN:VEVENT','UID:'+uid+'@mauidaymap','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+dt,'DTEND;VALUE=DATE:'+nx,'SUMMARY:'+esc2(sum),...(desc?['DESCRIPTION:'+esc2(desc)]:[]),'END:VEVENT');
+    Object.entries(day.ev||{}).sort((a,b)=>(a[1].sort||0)-(b[1].sort||0)).forEach(([id,e])=>push(t.id+'-'+d+'-'+id, (e.time?e.time+' ':'')+e.title, [e.place,e.town].filter(Boolean).join(', ')+(e.url?'\n'+e.url:'')));
+    const meals=MEALS.filter(([k])=>day.meals?.[k]).map(([k,n])=>n+': '+day.meals[k]);
+    if(meals.length) push(t.id+'-'+d+'-meals','Meals: '+MEALS.filter(([k])=>day.meals?.[k]).map(([k])=>day.meals[k]).join(' / '), meals.join('\n'));
+    if(day.note) push(t.id+'-'+d+'-note','Note: '+day.note,''); }
+  L.push('END:VCALENDAR'); return L.join('\r\n');
+}
+function downloadIcs(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([icsText(S.trip)],{type:'text/calendar'})); a.download=(S.trip.name||'Maui trip').replace(/[^\w\- ]+/g,'').trim()+'.ics'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
+
+function tripForm(t){
+  const town=t?.town||LOCAL_HOME, min=todayStr();
+  return `<form class="tform" id="tripf"><label for="tname">Trip name</label><input id="tname" required maxlength="80" placeholder="Christmas on Maui" value="${esc(t?.name||'')}">
+    <label for="ttown">Where are you staying?</label><select id="ttown">${TOWNS.map(x=>`<option${x.name===town?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
+    <div class="two"><div><label for="tstart">Arrive</label><input id="tstart" type="date" required min="${t?'':min}" value="${esc(t?.start||'')}"></div><div><label for="tend">Leave</label><input id="tend" type="date" required value="${esc(t?.end||'')}"></div></div>
+    <button type="submit">${t?'Save trip':'Start planning'}</button>${t?'<p class="foot" style="padding-top:8px"><button type="button" class="linkbtn" data-trip-cancel>Cancel</button> · <button type="button" class="linkbtn" data-trip-new>Start a different trip</button></p>':''}</form>`;
+}
+function visitorView(){
+  if(!S.trip){ setTitle('Plan your Maui trip',false);
+    return (S.tripMissing?`<p class="note" style="padding-top:12px">That trip link didn’t open. It may need the shared-trip setup, or the link was cut off.</p>`:'')
+      +`<p class="note" style="padding-top:12px">Tell us where you’re staying and when, then star events and plan meals for each day.</p>`+tripForm(null); }
+  const t=S.trip; setTitle(t.name,false);
+  if(S.editTrip) return tripForm(t);
+  const a=dlab(t.start), z=dlab(t.end), n=tripDays(t).length;
+  const sync = S.syncState==='live' ? '<span class="sync live">● Shared · syncs live</span>' : S.syncState==='connecting' ? '<span class="sync">Connecting…</span>' : S.syncState==='error' ? '<span class="sync err">Couldn’t reach the shared trip; changes are saved on this device</span>' : '<span class="sync">Saved on this device</span>';
+  let h=`<div class="tripbar"><p>${a.dow} ${a.md} – ${z.dow} ${z.md} · ${n} day${n===1?'':'s'} · staying in ${esc(t.town)}</p>${sync}
+    <div class="tbtns"><button class="tbtn pri" data-trip-share>Share trip</button><button class="tbtn" data-trip-edit>Edit</button><button class="tbtn" data-trip-ics>Add to calendar</button></div>
+    ${S.shareMsg?`<p class="note" style="margin:8px 0 0">${S.shareMsg.startsWith('http')?'Copy this link: <input readonly style="width:100%" value="'+esc(S.shareMsg)+'">':esc(S.shareMsg)}</p>`:''}</div>`;
+  h+=`<div class="evtabs" role="tablist" aria-label="Trip view" style="margin-top:10px"><button role="tab" data-vtab="plan" aria-selected="${S.vTab==='plan'}">🗓️ Trip plan</button><button role="tab" data-vtab="explore" aria-selected="${S.vTab==='explore'}">🧭 Explore Maui</button></div>`;
+  if(S.vTab==='explore'){ const o=overview(); setTitle(t.name,false); return h+o; }
+  return h+planView(t);
+}
+function planView(t){
+  const days=tripDays(t); if(!days.length) return '<p class="note">Set your dates to start planning.</p>';
+  const first=new Date(Date.parse(days[0]+'T12:00:00Z')).getUTCDay();
+  let cal='<div class="cal" aria-label="Trip calendar">'+['S','M','T','W','T','F','S'].map(x=>`<span class="dw">${x}</span>`).join('')+'<span></span>'.repeat(first);
+  cal+=days.map(d=>{ const c=Object.keys(t.days?.[d]?.ev||{}).length; return `<button data-jump="${d}" aria-label="${esc(dlab(d).long+' '+dlab(d).md)}${c?', '+c+' starred':''}">${+d.slice(8)}${c?`<i>${'★'.repeat(Math.min(c,3))}</i>`:''}</button>`; }).join('')+'</div>';
+  const wx=S.wx?.towns?.[HOME];
+  return cal+days.map(d=>{ const day=t.days?.[d]||{}, L=dlab(d), w=wx?.days?.find(x=>x.d===d), wi=w?wxInfo(w.code,1):null;
+    const ev=Object.entries(day.ev||{}).sort((a,b)=>(a[1].sort||0)-(b[1].sort||0));
+    const known=new Set(allEvents().map(e=>e.id));
+    return `<div class="tday" id="tday-${d}"><div class="tdh"><h4>${L.long}, ${L.md}${d===todayStr()?' · Today':''}</h4>${w?`<small>${wi[0]} ${deg(w.hi)}/${deg(w.lo)}</small>`:''}<button class="tbtn" data-tripday="${d}">Find events</button></div>`
+      +(ev.length?ev.map(([id,e])=>`<div class="titem"><span class="tt">${esc(e.time||'')}</span><button class="nm2" ${known.has(id)?`data-go="event:${esc(id)}"`:'disabled'}>★ ${esc(e.title)}<small>${esc([e.place,e.town].filter(Boolean).join(' · '))}</small></button><button class="x" data-star="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(e.title)}">✕</button></div>`).join('')
+        :`<p class="note muted" style="margin:6px 0">Nothing starred yet.</p>`)
+      +MEALS.map(([k,n])=>`<label class="meal"><span>${n}</span><input data-tin data-meal="${k}" data-d="${d}" maxlength="120" placeholder="${k==='d'?'Restaurant, or what we’ll cook':'Restaurant or meal'}" value="${esc(day.meals?.[k]||'')}"></label>`).join('')
+      +`<label class="meal"><span>Notes</span><input data-tin data-note data-d="${d}" maxlength="240" placeholder="Who’s driving, reservations, packing…" value="${esc(day.note||'')}"></label></div>`; }).join('');
+}
+function tripDayCard(ds){
+  const L=dlab(ds); setTitle('Events · '+L.dow+' '+L.md,true);
+  const ev=allEvents().filter(e=>(e.days||[]).includes(ds)).sort((a,b)=>(a.sort||0)-(b.sort||0));
+  const far = S.events?.to && ds>S.events.to;
+  let h='';
+  if(far) h+=`<p class="note" style="padding-top:12px">One-off events are listed a week or so ahead (bigger holiday events about a month ahead), so check back closer to ${L.long}. Weekly schedules are shown below.</p>`;
+  const evR=ev.filter(isRestaurant), evC=ev.filter(e=>!isRestaurant(e));
+  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--event)"></span><h3>Community</h3><small>${evC.length}</small></div>${evC.map(e=>evRow(e,ds)).join('')||'<p class="note muted">Nothing listed yet.</p>'}</section>`;
+  if(evR.length) h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--event)"></span><h3>Restaurants</h3><small>${evR.length}</small></div>${evR.map(e=>evRow(e,ds)).join('')}</section>`;
+  return h;
+}
+function bindVisitor(b){
+  const f=b.querySelector('#tripf');
+  if(f) f.onsubmit=e=>{ e.preventDefault();
+    const v={name:$('tname').value.trim()||'Maui trip', town:$('ttown').value, start:$('tstart').value, end:$('tend').value};
+    if(!DAY_RE.test(v.start)||!DAY_RE.test(v.end)||v.end<v.start){ toast('Pick arrive and leave dates'); return; }
+    if(tripDays(v).length>=45){ toast('Trips can be up to 45 days'); return; }
+    if(S.trip && S.editTrip){ ['name','town','start','end'].forEach(k=>{ if(S.trip[k]!==v[k]) tripWrite([k],v[k]); }); HOME=tripHome(S.trip); S.editTrip=false; renderAll(); }
+    else createTrip(v); };
+  b.querySelectorAll('[data-trip-cancel]').forEach(el=>el.onclick=()=>{ S.editTrip=false; renderPanel(); });
+  b.querySelectorAll('[data-trip-new]').forEach(el=>el.onclick=()=>{ TRIP_UNSUB?.(); TRIP_UNSUB=null; S.trip=null; S.editTrip=false; S.tripMissing=false; lsSet(CUR_KEY,null); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} HOME=LOCAL_HOME; renderAll(); });
+  b.querySelectorAll('[data-trip-edit]').forEach(el=>el.onclick=()=>{ S.editTrip=true; renderPanel(); });
+  b.querySelectorAll('[data-trip-share]').forEach(el=>el.onclick=shareTrip);
+  b.querySelectorAll('[data-trip-ics]').forEach(el=>el.onclick=downloadIcs);
+  b.querySelectorAll('[data-vtab]').forEach(el=>el.onclick=()=>{ S.vTab=el.dataset.vtab; renderAll(); });
+  b.querySelectorAll('[data-tripday]').forEach(el=>el.onclick=()=>{ S.sel={type:'tripday',id:el.dataset.tripday}; renderPanel(); openSheet(true); $('pbody').scrollTop=0; });
+  b.querySelectorAll('[data-jump]').forEach(el=>el.onclick=()=>{ document.getElementById('tday-'+el.dataset.jump)?.scrollIntoView({behavior:'smooth',block:'start'}); });
+  b.querySelectorAll('[data-star]').forEach(el=>el.onclick=ev=>{ ev.stopPropagation(); toggleStar(el.dataset.star, el.dataset.d); });
+  b.querySelectorAll('[data-tin]').forEach(el=>{
+    const save=()=>{ const d=el.dataset.d, v=el.value.trim().slice(0,240), path=el.hasAttribute('data-note')?['days',d,'note']:['days',d,'meals',el.dataset.meal];
+      const cur=path.reduce((o,k)=>o?.[k],S.trip); if((cur||'')!==v) tripWrite(path, v||undefined); };
+    el.onchange=save; el.onkeydown=e=>{ if(e.key==='Enter') el.blur(); };
+    el.onblur=()=>{ save(); setTimeout(()=>{ if(S.deferRender && !(document.activeElement?.matches?.('#pbody [data-tin]'))) renderPanel(); },0); };
+  });
+}
+function startModes(){
+  const h=location.hash, m=h.match(/^#trip=([A-Za-z0-9]{16,40})$/);
+  if(m){ S.mode='visitor'; try{ localStorage.setItem(MODE_KEY,'visitor'); }catch(e){} openTrip(m[1]); }
+  else if(S.mode==='visitor'){ const cur=lsGet(CUR_KEY,null); if(cur) openTrip(cur); }
+  renderModeBtn();
+  document.querySelectorAll('#welcome [data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+  $('modeBtn').onclick=()=>showWelcome(true);
+  $('welcome').onclick=e=>{ if(e.target.id==='welcome' && S.mode) showWelcome(false); };
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape' && !$('welcome').hidden && S.mode) showWelcome(false); });
+  if(!S.mode) showWelcome(true);
+}
+
 /* ---------- panel ---------- */
 const OPEN={};
 const SEC_LAYER={'south maui activities':'aw','community events':'event','tides':'tide','surf':'surf','snorkel':'snorkel','night sky':'sky'};
@@ -1223,10 +1454,15 @@ function freshness(){
   if(S.dbState==='slow') return '<p class="note">Still reaching the latest conditions. What you see may be out of date.</p>';
   return '';
 }
-function renderPanel(){
+function renderPanel(force){
+  const ae=document.activeElement;                          // don't wipe a meal or note someone is typing; redraw when they leave it
+  if(!force && ae && ae.matches && ae.matches('#pbody [data-tin]')){ S.deferRender=true; return; }
+  S.deferRender=false;
   const sel=S.sel, b=$('pbody'), qi=$('askq'), hadFocus=qi && document.activeElement===qi;
   if(qi && qi.value!==(S.ask?.q??'')) S.askDraft=qi.value;
-  if(!sel){ b.innerHTML=overview(); makeCollapsible(b); }
+  if(!sel && S.mode==='visitor'){ b.innerHTML=visitorView(); makeCollapsible(b); }
+  else if(!sel){ b.innerHTML=overview(); makeCollapsible(b); }
+  else if(sel.type==='tripday') b.innerHTML=tripDayCard(sel.id);
   else if(sel.type==='surf') b.innerHTML=surfCard(SURF.find(s=>s.id===sel.id));
   else if(sel.type==='tide') b.innerHTML=tideCard(TIDES.find(t=>t.id===sel.id));
   else if(sel.type==='zone') b.innerHTML=zoneCard(sel.id);
@@ -1245,17 +1481,18 @@ function renderPanel(){
   b.querySelectorAll('[data-evtab]').forEach(el=>el.onclick=()=>{ S.evTab=el.dataset.evtab; renderPanel(); });
   b.querySelectorAll('[data-wx-retry]').forEach(el=>el.onclick=()=>{ S.wxState='loading'; renderPanel(); loadWeather(); });
   b.querySelectorAll('[data-sky]').forEach(el=>el.onclick=()=>{ S.skyDay = S.skyDay===el.dataset.sky ? null : el.dataset.sky; renderPanel(); });
+  bindVisitor(b);
 }
 function overview(){
   const ds=activeDay(), L=dlab(ds), isToday=ds===todayStr();
   setTitle(isToday ? 'Today · '+L.dow+' '+L.md : L.long+' · '+L.md, false);
-  let h=askBlock()+freshness()+afterWorkSection(ds);
+  let h=askBlock()+freshness()+(S.mode==='visitor'?'':afterWorkSection(ds));
   // events
   const evAll=eventItems().sort((a,b)=>(a.sort||0)-(b.sort||0));
   const evR=evAll.filter(isRestaurant), evC=evAll.filter(e=>!isRestaurant(e)), tab=S.evTab||'community', ev= tab==='restaurants' ? evR : evC;
   h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--event)"></span><h3>Community events</h3><small>${evAll.length? evAll.length+' on '+L.dow:''}</small></div>`;
   h+=`<div class="evtabs" role="tablist" aria-label="Event type"><button role="tab" data-evtab="community" aria-selected="${tab==='community'}">Community <span>${evC.length}</span></button><button role="tab" data-evtab="restaurants" aria-selected="${tab==='restaurants'}">Restaurants <span>${evR.length}</span></button></div>`;
-  h+= ev.length ? ev.map(evRow).join('') : `<p class="note">${!S.events?'Events are loading.': tab==='restaurants' ? 'No restaurant events listed for '+L.long+' yet.' : 'Nothing on the list for '+L.long+' yet.'}</p>`;
+  h+= ev.length ? ev.map(e=>evRow(e,ds)).join('') : `<p class="note">${!S.events?'Events are loading.': tab==='restaurants' ? 'No restaurant events listed for '+L.long+' yet.' : 'Nothing on the list for '+L.long+' yet.'}</p>`;
   h+='</section>';
   // tides
   const P=preds('makena');
@@ -1292,7 +1529,9 @@ function overview(){
   return h;
 }
 const isRestaurant = e => e.category==='restaurant';
-const evRow = e => `<button class="row" data-go="event:${esc(e.id)}"><span class="nm">${esc(e.title)}<small>${esc(e.place)}${e.town?' · '+esc(e.town):''}</small></span><span class="ev-t">${esc(e.time||'')}</span></button>`;
+const evRow = (e, ds) => { const row=`<button class="row" data-go="event:${esc(e.id)}"><span class="nm">${esc(e.title)}<small>${esc(e.place)}${e.town?' · '+esc(e.town):''}</small></span><span class="ev-t">${esc(e.time||'')}</span></button>`;
+  if(!canStar(ds)) return row; const on=isStarred(e.id,ds);
+  return `<div class="evline">${row}<button class="star" data-star="${esc(e.id)}" data-d="${ds}" aria-pressed="${on}" aria-label="${on?'Remove from':'Add to'} trip: ${esc(e.title)}">${on?'★':'☆'}</button></div>`; };
 function surfCard(s){
   setTitle(s.name,true); const ds=activeDay(), r=surfFor(s,ds), L=dlab(ds);
   let h=`<p class="note" style="margin:12px 0 0">${esc(s.area)} · ${esc(SHORE_NAME[s.shore])}</p>`;
@@ -1421,12 +1660,15 @@ function eventCard(e){
   if(Array.isArray(e.lines)&&e.lines.length) h+=`<ul class="bul note">${e.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
   if(e.caveat) h+=`<p class="note muted">${esc(e.caveat)}</p>`;
   if(u) h+=`<p><a class="lnk" href="${esc(u)}" target="_blank" rel="noopener">Event listing ↗</a></p>`;
+  if(S.mode==='visitor' && S.trip){ const ds=(e.days||[]).filter(inTrip);
+    h+= ds.length ? `<div class="tbtns">${ds.map(d=>{ const on=isStarred(e.id,d), L=dlab(d); return `<button class="tbtn${on?'':' pri'}" data-star="${esc(e.id)}" data-d="${d}" aria-pressed="${on}">${on?'★ On your plan':'☆ Add to plan'} · ${L.dow} ${L.md}</button>`; }).join('')}</div>`
+      : `<p class="note muted">This isn’t during your trip.</p>`; }
   return h;
 }
 function eventList(ids){
   const items=allEvents().filter(e=>ids.includes(e.id));
   setTitle(items.length+' events here',true);
-  return `<section class="sec">${items.map(evRow).join('')}</section>`;
+  return `<section class="sec">${items.map(e=>evRow(e,activeDay())).join('')}</section>`;
 }
 
 /* ---------- selection ---------- */
@@ -1473,6 +1715,7 @@ setInterval(()=>{ if(S.loaded) { renderMarkers(); if(!S.sel) renderPanel(); } },
 loadWeather(); loadSwell(); loadBuoys(); loadSummit(); setInterval(()=>{ loadWeather(); loadSwell(); loadSnorkel(); loadBuoys(); loadSummit(); },15*60e3);
 addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible' && S.wx && Date.now()-S.wx.at>10*60e3) loadWeather(); });
 renderPanelPlaceholder();
+startModes();
 function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="padding-top:14px">Loading the map…</p>'; }
 
 /* ---------- conditions data (refreshed daily by a scheduled task) ---------- */
@@ -1484,11 +1727,11 @@ function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="
   loadSnorkel();
 })();
 /* ---------- test hook: only with ?mdmtest in the URL (used by tests/, invisible otherwise) ---------- */
-if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF, TIDES, VENUES, METEORS, TOWNS, HOME,
+if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF, TIDES, VENUES, METEORS, TOWNS,
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 
