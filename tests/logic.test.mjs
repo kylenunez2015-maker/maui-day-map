@@ -267,4 +267,14 @@ describe('event tabs', ()=>{
   });
 });
 
+describe('special events (hand-checked resort events)', ()=>{
+  test('merged into the event list, and skipped when the daily list already has them', async()=>{
+    const r=await inPage(page, m=>{ const all=m.allEvents(); return { tree: all.filter(e=>/Tree Lighting/.test(e.title)).map(e=>e.days[0]+' '+e.time), santa: all.some(e=>/Santa arrives by outrigger/.test(e.title)) }; });
+    assert.deepEqual(r.tree, ['2026-12-16 6 PM']); assert.equal(r.santa, true);
+    const d=await inPage(page, m=>{ const keep=m.S.events; m.S.events={...keep, items:[...(keep.items||[]), {id:'dup',title:'Grand Wailea tree lighting ceremony',days:['2026-12-16'],sort:1800,place:'Grand Wailea',town:'Wailea',lat:20.687,lng:-156.443}]};
+      const n=m.allEvents().filter(e=>/tree lighting/i.test(e.title)).length; m.S.events=keep; m.allEvents(); return n; });
+    assert.equal(d, 1, 'no duplicate when the daily list has the same event');
+  });
+});
+
 test('no script errors while loading', ()=>{ assert.deepEqual(page.errors, []); });

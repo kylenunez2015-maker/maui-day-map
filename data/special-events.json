@@ -1,0 +1,78 @@
+{
+  "about": "Hand-checked public events further ahead (resorts and hotels). The page merges these with events.json and skips any the daily list already has. Remove events once they're past.",
+  "updated": "2026-12-05",
+  "items": [
+    {
+      "id": "grand-wailea-menorah-2026",
+      "title": "Hanukkah menorah lighting",
+      "days": ["2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10", "2026-12-11"],
+      "time": "Sunset",
+      "sort": 1745,
+      "place": "Grand Wailea, Main Lobby",
+      "town": "Wailea",
+      "lat": 20.6866, "lng": -156.4433,
+      "desc": "Nightly menorah lighting in the lobby at sunset. Open to the public.",
+      "url": "https://grandwailea.com/festive"
+    },
+    {
+      "id": "grand-wailea-holiday-marketplace-2026",
+      "title": "Grand Wailea Holiday Marketplace",
+      "days": ["2026-12-16"],
+      "time": "4–8 PM",
+      "sort": 1600,
+      "place": "Grand Wailea, Main Lobby",
+      "town": "Wailea",
+      "lat": 20.6866, "lng": -156.4433,
+      "desc": "Made-on-Maui gifts from more than 40 local vendors. Open to the public; the tree lighting is at 6 PM.",
+      "url": "https://grandwailea.com/festive"
+    },
+    {
+      "id": "grand-wailea-tree-lighting-2026",
+      "title": "Grand Wailea Tree Lighting Ceremony",
+      "days": ["2026-12-16"],
+      "time": "6 PM",
+      "sort": 1800,
+      "place": "Grand Wailea, front drive",
+      "town": "Wailea",
+      "lat": 20.6871, "lng": -156.4426,
+      "desc": "Live entertainment and a countdown to the holiday light display at the main entrance. Open to the public.",
+      "url": "https://grandwailea.com/festive"
+    },
+    {
+      "id": "grand-wailea-santa-outrigger-2026",
+      "title": "Santa arrives by outrigger canoe",
+      "days": ["2026-12-24"],
+      "time": "9 AM",
+      "sort": 900,
+      "place": "Wailea Beach (Grand Wailea)",
+      "town": "Wailea",
+      "lat": 20.6856, "lng": -156.4441,
+      "desc": "Santa paddles in by outrigger on Christmas Eve morning. Open to the public.",
+      "url": "https://grandwailea.com/festive"
+    },
+    {
+      "id": "grand-wailea-christmas-services-2026",
+      "title": "Christmas Day services at the Seaside Chapel",
+      "days": ["2026-12-25"],
+      "time": "8 AM & 10 AM",
+      "sort": 800,
+      "place": "Grand Wailea, Seaside Chapel",
+      "town": "Wailea",
+      "lat": 20.6863, "lng": -156.4446,
+      "desc": "Christmas morning services in the oceanfront chapel. Open to the public.",
+      "url": "https://grandwailea.com/festive"
+    },
+    {
+      "id": "grand-wailea-nye-bbq-2026",
+      "title": "New Year's Eve Backyard BBQ",
+      "days": ["2026-12-31"],
+      "time": "4–7 PM",
+      "sort": 1600,
+      "place": "Grand Wailea, Chapel Lawn",
+      "town": "Wailea",
+      "lat": 20.6863, "lng": -156.4446,
+      "desc": "Open to the public; food is for purchase.",
+      "url": "https://grandwailea.com/festive"
+    }
+  ]
+}

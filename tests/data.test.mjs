@@ -39,6 +39,23 @@ describe('events.json', ()=>{
   });
 });
 
+describe('special-events.json (hand-checked resort and hotel events)', ()=>{
+  const sp = read('special-events');
+  test('every event is complete, on Maui, with a source link, and ids are unique', ()=>{
+    assert.ok(Array.isArray(sp.items));
+    for(const e of sp.items){
+      const where = `special event ${e.id}`;
+      for(const k of ['id','title','place','town','url']) assert.equal(typeof e[k], 'string', `${where}: ${k}`);
+      assert.ok(Array.isArray(e.days) && e.days.length, `${where}: days`); e.days.forEach(d=>assert.match(d, DAY, where));
+      assert.ok(onMaui(e.lat,e.lng), `${where}: ${e.lat},${e.lng} is not on Maui`);
+      assert.equal(typeof e.sort, 'number', `${where}: sort`);
+      assert.match(e.url, /^https:\/\//, `${where}: url must be https`);
+      if(e.category) assert.equal(e.category, 'restaurant', `${where}: unknown category`);
+    }
+    const ids=sp.items.map(e=>e.id); assert.equal(new Set(ids).size, ids.length);
+  });
+});
+
 describe('surf.json', ()=>{
   const su = read('surf');
   test('has issue time and days with four shores of NWS ranges', ()=>{

@@ -9,6 +9,7 @@ A satellite and 3D terrain map of Maui for planning family days: surf at our fav
 - Map layers start off; opening a brief section turns its layer on (closing turns it off), and opening a card shows its layer.
 - **Ask with Gemini** — when `firebase-config.js` has a model and an App Check (reCAPTCHA) site key, the Ask box also sends the question plus today's map data to Gemini through Firebase AI Logic (free tier) and shows its answer and picks; otherwise, or if Gemini fails, the built-in picks are shown.
 - **South Maui Activities** and **Ask** — Kyle's favorites around Kīhei and Wailea (surf, parks, the range, shelling, sunset, the Wailea Beach Path, Aloha Field, kites at Kalama), timed for after work (workdays end 4:30 PM; Thursday and weekends are free), and a question box that ranks spots from the map's own data. No AI service is called; nothing leaves the page.
+- `data/special-events.json` — hand-checked public events further ahead (resorts and hotels), merged with the daily list; the page skips any the daily list already has.
 - `data/` — conditions refreshed by scheduled tasks: `snorkel.json`, `surf.json`, `tides.json` (daily), `events.json` (daily)
 - `t3/`, `tiles.json` — bundled Esri World Imagery and AWS Terrain Tiles for Maui
 - `geo.json` — coastline traced from 10 m elevation data, reef halo, snorkel zones

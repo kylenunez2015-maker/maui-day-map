@@ -1137,7 +1137,10 @@ let _evSrc=null, _evAll=[], _evDay='';
 function allEvents(){
   const d=todayStr();
   if(_evSrc!==S.events || _evDay!==d){ _evSrc=S.events; _evDay=d;
-    const fromList=(S.events?.items||[]).filter(e=>{ const t=(e.title||'')+' '+(e.place||''); return !VENUES.some(v=>v.key.test(t) && v.match.test(e.title||'')); });
+    const norm=t=>String(t||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+    const daily=S.events?.items||[], seen=new Set(daily.flatMap(e=>(e.days||[]).map(d=>norm(e.title)+'|'+d)));
+    const special=(S.events?.special||S.special||[]).filter(e=>!(e.days||[]).some(d=>seen.has(norm(e.title)+'|'+d)));   // hand-checked resort events the daily list doesn't have
+    const fromList=[...daily, ...special].filter(e=>{ const t=(e.title||'')+' '+(e.place||''); return !VENUES.some(v=>v.key.test(t) && v.match.test(e.title||'')); });
     _evAll=[...fromList, ...recurringEvents()]; }
   return _evAll;
 }
@@ -2004,7 +2007,8 @@ function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="
 /* ---------- conditions data (refreshed daily by a scheduled task) ---------- */
 (async () => {
   const get = n => fetch('data/'+n+'.json?v='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);
-  const [sn,su,ti,ev] = await Promise.all(['snorkel','surf','tides','events'].map(get));
+  const [sn,su,ti,ev,sp] = await Promise.all(['snorkel','surf','tides','events','special-events'].map(get));
+  if(ev && sp && Array.isArray(sp.items)) ev.special=sp.items; else if(!ev && sp) S.special=sp.items;
   if(sn && sn.regions && (!S.snorkel || (sn.date||'')>(S.snorkel.date||''))) S.snorkel=sn;
   S.surf=su; S.tides=ti; S.events=ev; S.dbState='ok'; renderAll();
   loadSnorkel();
