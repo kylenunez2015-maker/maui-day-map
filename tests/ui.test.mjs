@@ -97,11 +97,13 @@ describe('beaches', ()=>{
     await sec.locator('.sech').click();
     assert.equal(await page.getAttribute('.lyr[data-l="beach"]','aria-pressed'), 'true', 'opening Beaches shows them on the map');
     assert.ok(await sec.locator('.subh',{hasText:'Tides'}).isVisible(), 'tides live under Beaches now');
+    assert.deepEqual(await sec.locator('.subh ~ .row .nm').evaluateAll(e=>e.map(x=>x.firstChild.textContent.trim())), ['Nakalele Blowhole'], 'only Nakalele under Tides');
     assert.equal(await page.locator('#pbody > .sec h3',{hasText:/^Tides$/}).count(), 0, 'no separate Tides section');
     const zone=sec.locator('details.bzone[data-keep="zone:south"]');
     assert.equal(await zone.getAttribute('open'), null, 'zones start closed');
     await zone.locator('> summary').click();
     assert.equal(await zone.locator('details.beach[data-keep^="all:"]').count(), 18);
+    assert.match(await zone.innerText(), /Low tide today[\s\S]*(South Maui low tide|No daytime low tide)/i, 'the South Maui tide schedule sits in the South zone');
     const k3=zone.locator('details.beach[data-keep="all:kam3"]');
     await k3.locator('summary .nm').click();
     const facts=await k3.locator('.bfacts').innerText();
@@ -120,6 +122,29 @@ describe('beaches', ()=>{
     assert.match(await page.textContent('#pbody'), /Restrooms: Yes/);
     await page.click('#pbody [data-fav="wailea"]');
     assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('mdm-favbeach'))), ['kam3','wailea']);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+  test('the Beaches map button asks which zone, then zooms there; Hide beaches turns them off', async()=>{
+    const page=await openPage(browser, srv.url, {openAll:false});
+    await page.waitForFunction(()=>window.__mdm.S.loaded, null, {timeout:15000}).catch(()=>{});
+    await page.evaluate(()=>{ window.__fit=[]; const m=window.__mdm.map; if(!m) return; const f=m.fitBounds.bind(m); m.fitBounds=(b,o)=>{ window.__fit.push(b); return f(b,o); }; });
+    await page.click('.lyr[data-l="beach"]');
+    assert.deepEqual(await page.locator('#beachMenu [data-bzone]').evaluateAll(e=>e.map(x=>x.querySelector('b').textContent)), ['South','West','North','East']);
+    assert.equal(await page.getAttribute('.lyr[data-l="beach"]','aria-pressed'), 'false', 'just opening the menu changes nothing');
+    await page.click('#beachMenu [data-bzone="west"]');
+    assert.equal(await page.locator('#beachMenu').count(), 0);
+    assert.equal(await page.getAttribute('.lyr[data-l="beach"]','aria-pressed'), 'true');
+    if(await page.evaluate(()=>!!window.__mdm.map)) assert.deepEqual(await page.evaluate(()=>window.__fit[0]), await page.evaluate(()=>window.__mdm.BEACH_ZONES.west.bounds), 'zooms to the West Side');
+    await page.click('.lyr[data-l="beach"]'); await page.click('#beachMenu [data-bzone="south"]');
+    assert.equal(await page.getAttribute('details.bzone[data-keep="zone:south"]','open'), '', 'the sidebar opens to that zone');
+    await page.click('.lyr[data-l="beach"]');
+    assert.equal(await page.getAttribute('#beachMenu [data-bzone="south"]','aria-current'), 'true');
+    await page.click('#beachMenu [data-bzone="off"]');
+    assert.equal(await page.getAttribute('.lyr[data-l="beach"]','aria-pressed'), 'false');
+    // tapping elsewhere closes the menu
+    await page.click('.lyr[data-l="beach"]'); await page.click('#pbody', {position:{x:10,y:10}});
+    assert.equal(await page.locator('#beachMenu').count(), 0);
     assert.deepEqual(page.errors, []);
     await page.context().close();
   });

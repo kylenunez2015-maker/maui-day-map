@@ -205,11 +205,11 @@ describe('trip planner (saved on this device)', ()=>{
     await d2.locator('.actitle:focus').pressSequentially('Big Beach'); await d2.locator('.actitle:focus').press('Tab');
     assert.ok((await d2.locator('.actitle').evaluateAll(e=>e.map(x=>x.value))).includes('Beach: Big Beach'));
     // its 🌌 opens that night's sky timeline instead of flying to the summit
-    const before=await page.evaluate(()=>window.__mdm.map?.getCenter?.().toArray?.() ?? null);
+    await page.evaluate(()=>{ window.__fly=0; const m=window.__mdm.map; if(m){ const f=m.flyTo.bind(m); m.flyTo=(o)=>{ window.__fly++; return f(o); }; } });
     await d2.locator('[data-sky-night]').click();
     assert.match(await page.textContent('#ptitle'), /Stargazing/);
     assert.equal(await page.getAttribute('.skyrow[data-sky="2026-12-02"]','aria-expanded'), 'true');
-    if(before) assert.deepEqual(await page.evaluate(()=>window.__mdm.map.getCenter().toArray()), before);
+    assert.equal(await page.evaluate(()=>window.__fly), 0, 'no flying off to the summit');
     assert.deepEqual(page.errors, []);
     await page.context().close();
   });

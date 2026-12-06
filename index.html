@@ -253,6 +253,11 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .mk.far.fav .beachmk .tag{display:block}
 .mk.far .beachmk .c{width:13px;height:13px;font-size:0!important;border-width:2px}
 .sw.beach{background:var(--sand)}
+#beachMenu{position:fixed;z-index:30;display:flex;flex-direction:column;gap:2px;min-width:200px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+#beachMenu button{display:block;text-align:left;padding:8px 10px;border-radius:10px;background:none;color:var(--ink);font:700 14px var(--body)}
+#beachMenu button small{display:block;font:500 12px var(--body);color:var(--ink-2)}
+#beachMenu button:hover,#beachMenu button:focus-visible,#beachMenu button[aria-current]{background:var(--panel-2)}
+#beachMenu button.off{color:var(--ink-2);font-weight:600;border-top:1px solid var(--line);border-radius:0 0 10px 10px}
 details.bzone,details.beach{border-radius:12px}
 details.bzone>summary,details.beach>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px}
 details.bzone>summary::-webkit-details-marker,details.beach>summary::-webkit-details-marker{display:none}
@@ -487,7 +492,7 @@ a.row.hl{text-decoration:none;color:inherit}
   <button class="lyr" id="bReset" aria-label="Reset the map view"><span class="sw" style="background:var(--ink);color:var(--panel);font:700 12px var(--body)">⤢</span>Reset</button>
   <button class="lyr" data-l="aw" aria-pressed="false"><span class="sw" style="background:#FF7A59"></span>South Maui</button>
   <button class="lyr" data-l="surf" aria-pressed="false"><span class="sw surf"></span>Surf</button>
-  <button class="lyr" data-l="beach" aria-pressed="false"><span class="sw beach"></span>Beaches</button>
+  <button class="lyr" data-l="beach" aria-pressed="false" aria-haspopup="menu" aria-expanded="false"><span class="sw beach"></span>Beaches</button>
   <button class="lyr" data-l="snorkel" aria-pressed="false"><span class="sw snork"></span>Snorkel</button>
   <button class="lyr" data-l="event" aria-pressed="false"><span class="sw event"></span>Events</button>
   <button class="lyr" data-l="sky" aria-pressed="false"><span class="sw sky"></span>Night sky</button>
@@ -528,8 +533,6 @@ const SURF = [
 ];
 SURF.forEach(s=>{ s.station = s.shore==='south' ? 'makena' : 'kahului'; });
 const TIDES = [
-  {id:'secret', short:'Secret Beach', name:'Makena Cove', area:'Secret Beach', station:'makena', lng:-156.4452, lat:20.6366, note:'More sand to sit on around low tide.'},
-  {id:'sugarbeach', short:'Sugar Beach', name:'Sugar Beach', area:'By Kealia Pond, Kīhei', station:'makena', lng:-156.4712, lat:20.7905, note:'Starfish show up in the shallows near Kealia at low tide.'},
   {id:'blowhole', short:'Blowhole', name:'Nakalele Blowhole', area:'Kahekili Hwy, past Kapalua', station:'kahului', pref:'H', icon:'spout', lng:-156.5895, lat:21.0263, note:'Spouts biggest around high tide, especially with a north swell running. Come in the morning for rainbows in the spray. Stay well back from the hole and off the wet rocks; people have been swept in.'},
   {id:'shelling', short:'Shelling', name:'South Maui shelling', area:'Kīhei to Wailea beaches', station:'makena', lng:-156.4445, lat:20.7040, note:'Walk the wrack line on the falling tide after the morning high.'},
 ];
@@ -539,7 +542,11 @@ const ZONES = {
   south:{name:'South Shore', short:'SOUTH', areas:'Olowalu, Kīhei, Wailea, Makena', lng:-156.4600, lat:20.6600},
 };
 /* ---------- beaches (by zone; South Maui first). Amenities from Maui County park pages and the state park page, checked Dec 2026. ---------- */
-const BEACH_ZONES={ south:{name:'South Maui', areas:'Kīhei to Mākena'} };
+const BEACH_ZONES={
+  south:{name:'South Maui', short:'South', areas:'Kīhei to Mākena', bounds:[[-156.485,20.625],[-156.425,20.785]]},
+  west:{name:'West Side', short:'West', areas:'Olowalu to Kapalua', bounds:[[-156.70,20.79],[-156.60,21.03]]},
+  north:{name:'North Shore', short:'North', areas:'Kahului to Hoʻokipa', bounds:[[-156.50,20.87],[-156.33,20.95]]},
+  east:{name:'East Maui', short:'East', areas:'Hāna side', bounds:[[-156.10,20.63],[-155.97,20.80]]} };
 const CO='https://www.mauicounty.gov/Facilities/Facility/Details/', WCA='Kept up by the Wailea Community Association';
 const BEACHES=[
   {id:'maipoina', zone:'south', name:'Mai Poina ʻOe Iaʻu', short:'Mai Poina', area:'North Kīhei · south end of Sugar Beach', lat:20.7735, lng:-156.4603, hours:'7 AM – 7 PM',
@@ -1457,7 +1464,7 @@ function renderMarkers(){
     if(P.length && ds===todayStr()){ const h0=heightAt(Date.now(),P), h1=heightAt(Date.now()+6e5,P);
       if(arr && h0!=null&&h1!=null){ arr.style.transformOrigin='7px 4px'; arr.style.transform = h1>=h0?'':'rotate(180deg)'; } }
     tag.textContent=t.short;
-    o.el.classList.toggle('hide',!S.layers.beach); o.el.classList.toggle('sel',S.sel?.type==='tide'&&S.sel.id===t.id);
+    o.el.classList.toggle('hide', t.id==='shelling' ? !S.layers.aw && !(S.sel?.type==='tide'&&S.sel.id==='shelling') : !S.layers.beach); o.el.classList.toggle('sel',S.sel?.type==='tide'&&S.sel.id===t.id);
   });
   M.labels.forEach(l=>{ if(l.k!=='town') return; const w=S.wx?.towns?.[l.t], wt=l.el.querySelector('.wt');
     if(!w) wt.textContent=''; else if(ds===todayStr()) wt.textContent=deg(w.now.t); else { const d=w.days.find(x=>x.d===ds); wt.textContent=d?deg(d.hi):''; }
@@ -1586,14 +1593,19 @@ function beachRow(b, fav, key){
   const icons=[b.rest&&'🚻', hasShower(b)&&'🚿', b.guard&&'🛟'].filter(Boolean).join('');
   return `<details class="beach" data-keep="${key}:${b.id}"${keepOpen(key+':'+b.id)}><summary><span class="nm">${esc(b.name)}<small>${esc(b.area)}</small></span><span class="bam" aria-label="${esc([b.rest&&'restrooms',hasShower(b)&&'showers',b.guard&&'lifeguard'].filter(Boolean).join(', ')||'no facilities listed')}">${icons}</span><button type="button" class="bstar${fav?' on':''}" data-fav="${b.id}" aria-pressed="${fav}" aria-label="${fav?'Remove '+esc(b.short)+' from':'Add '+esc(b.short)+' to'} favorites">${fav?'★':'☆'}</button></summary>
     <div class="bbody">${feePill(b)}${beachFacts(b)}<div class="bbtns"><button type="button" class="tbtn" data-go="beach:${b.id}">📍 Show on map</button>${safeUrl(b.src)?`<a class="tbtn" href="${esc(b.src)}" target="_blank" rel="noopener">Source ↗</a>`:''}</div></div></details>`; }
+function southTides(ds){
+  const P=preds('makena'); if(!P.length) return '<p class="note">Tide predictions are loading.</p>';
+  const ws=lowWindows(ds,P), sh=t=>clock(t).replace(' AM','a').replace(' PM','p');
+  return `<h5 class="ball">🌊 Low tide ${ds===todayStr()?'today':'on '+esc(dlab(ds).long)} <small>NOAA, Mākena</small></h5>`
+    +(ws.length ? ws.map(w=>`<div class="row" style="cursor:default"><span class="nm">South Maui low tide<small>Low ${clock(w.low.t)} · ${w.low.v.toFixed(1)} ft</small></span><span class="num">${sh(w.a)}–${sh(w.b)}</span></div>`).join('') : '<p class="note" style="margin:0">No daytime low tide.</p>'); }
 function beachesSection(ds){
   const fav=favBeaches(), shared=S.mode==='visitor' && S.trip;
   let h=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--sand)"></span><h3>Beaches</h3><small>${fav.size?fav.size+' favorite'+(fav.size===1?'':'s'):'Amenities & tides'}</small></div>`;
   for(const [z,Z] of Object.entries(BEACH_ZONES)){ const list=BEACHES.filter(b=>b.zone===z), favs=list.filter(b=>fav.has(b.id));
-    h+=`<details class="bzone" data-keep="zone:${z}"${keepOpen('zone:'+z)}><summary><span class="nm">${esc(Z.name)}<small>${list.length} beaches · ${esc(Z.areas)}${favs.length?` · ⭐ ${favs.length}`:''}</small></span></summary>`
-      +`<div class="bfav"><h5>⭐ Favorites${shared?' <small>shared with everyone on this trip</small>':''}</h5>${favs.length?favs.map(b=>beachRow(b,true,'fav')).join(''):`<p class="note" style="margin:0">Tap ☆ on a beach to save it here${shared?' so the whole group sees it':''}.</p>`}</div>`
-      +`<h5 class="ball">All ${esc(Z.name)} beaches <small>north to south</small></h5>${list.map(b=>beachRow(b,fav.has(b.id),'all')).join('')}</details>`; }
-  h+=`<p class="note" style="margin:6px 0 0">More zones (West Side, North Shore, East Maui) are on the way.</p>`;
+    h+=`<details class="bzone" data-keep="zone:${z}"${keepOpen('zone:'+z)}><summary><span class="nm">${esc(Z.name)}<small>${list.length?list.length+' beaches':'Coming soon'} · ${esc(Z.areas)}${favs.length?` · ⭐ ${favs.length}`:''}</small></span></summary>`
+      +(list.length ? '' : `<p class="note" style="margin:4px 0 8px">${esc(Z.name)} beaches are coming soon.</p>`)+(z==='south'?southTides(ds):'')
+      +(!list.length ? '</details>' : '')+(list.length ? `<div class="bfav"><h5>⭐ Favorites${shared?' <small>shared with everyone on this trip</small>':''}</h5>${favs.length?favs.map(b=>beachRow(b,true,'fav')).join(''):`<p class="note" style="margin:0">Tap ☆ on a beach to save it here${shared?' so the whole group sees it':''}.</p>`}</div>`
+      +`<h5 class="ball">All ${esc(Z.name)} beaches <small>north to south</small></h5>${list.map(b=>beachRow(b,fav.has(b.id),'all')).join('')}</details>` : ''); }
   return h; }
 function beachCard(id){
   const b=BEACHES.find(x=>x.id===id); if(!b) return '';
@@ -1626,7 +1638,7 @@ function askCandidates(ds){
     out.push({go:'zone:'+id, icon:'🤿', name:'Snorkel '+z.name, why:(r.notes?.[0]||z.areas), pill:{k:v>=4?'good':v>=3?'fair':'poor',t:v.toFixed(1)+' / 5'}, score:v>=4?3:v>=3?1.6:0.2, tags:v>=3.5?['snorkel','swim','kids']:['snorkel','swim'], lat:z.lat, lng:z.lng}); });
   TIDES.filter(t=>t.id!=='shelling').forEach(t=>{ const P=preds(t.station), w=P.length?tideWindows(ds,P,t.pref||'L')[0]:null;
     out.push({go:'tide:'+t.id, icon:t.icon==='spout'?'💨':'🌊', name:t.name, why:w?(t.pref==='H'?'High':'Low')+'-tide window '+hm(w.a)+'–'+hm(w.b):t.note.split('.')[0], pill:w?{k:'good',t:hm(w.a)+'–'+hm(w.b)}:{k:'mute',t:'Any time'}, score:w?1.8:0.8,
-      tags:t.id==='sugarbeach'?['beach','kids','walk','swim']:t.id==='secret'?['beach','swim','walk']:['walk'], lat:t.lat, lng:t.lng}); });
+      tags:['walk'], lat:t.lat, lng:t.lng}); });
   allEvents().filter(e=>(e.days||[]).includes(ds) && isFinite(e.lat) && isFinite(e.lng)).forEach(e=>{ const txt=(e.title||'')+' '+(e.desc||'');
     const tags=['event']; if(isRestaurant(e)||/dinner|food|brew|beer|pupu|happy hour/i.test(txt)) tags.push('food'); if(/kid|keiki|family|craft|ukulele|hula|movie/i.test(txt)) tags.push('kids'); if(/market/i.test(txt)) tags.push('food','walk');
     out.push({go:'event:'+e.id, icon:'🎟️', name:e.title, why:[e.place,e.time].filter(Boolean).join(' · '), pill:{k:'mute',t:e.time||'Today'}, score:1.6, tags, lat:+e.lat, lng:+e.lng}); });
@@ -2219,12 +2231,8 @@ function overview(){
   h+= ev.length ? ev.map(e=>evRow(e,ds)).join('') : `<p class="note">${!S.events?'Events are loading.': tab==='restaurants' ? 'No restaurant events listed for '+L.long+' yet.' : tab==='recurring' ? 'No markets or weekly events on '+L.long+'.' : 'No one-time events listed for '+L.long+' yet. Check the Recurring tab for markets and weekly activities.'}</p>`;
   h+='</section>';
   // tides
-  const P=preds('makena');
-  h+=beachesSection(ds)+`<h4 class="subh"><span class="dot" style="background:var(--tide)"></span>Tides <small>NOAA</small></h4>`;
-  if(P.length){ const ws=lowWindows(ds,P);
-    h+= ws.length ? ws.map(w=>`<div class="row" style="cursor:default"><span class="nm">South Maui low tide<small>Low ${clock(w.low.t)} · ${w.low.v.toFixed(1)} ft</small></span><span class="num">${clock(w.a).replace(' AM','a').replace(' PM','p')}–${clock(w.b).replace(' AM','a').replace(' PM','p')}</span></div>`).join('') : '<p class="note">No daytime low tide.</p>';
-    h+=TIDES.map(t=>`<button class="row" data-go="tide:${t.id}"><span class="nm">${esc(t.name)}<small>${esc(t.area)}</small></span><span class="muted">›</span></button>`).join('');
-  } else h+='<p class="note">Tide predictions are loading.</p>';
+  h+=beachesSection(ds)+`<h4 class="subh"><span class="dot" style="background:var(--tide)"></span>Tides <small>NOAA</small></h4>`
+    +TIDES.filter(t=>t.id!=='shelling').map(t=>`<button class="row" data-go="tide:${t.id}"><span class="nm">${esc(t.name)}<small>${esc(t.area)}</small></span><span class="muted">›</span></button>`).join('');
   h+='</section>';
   // surf
   const warn=S.surf?.days?.[ds]?.warning;
@@ -2442,7 +2450,31 @@ $('grip').onclick=()=>openSheet(!$('panel').classList.contains('open'));
 /* controls */
 function setView(v){ S.view=v; S.sel=null; renderAll(); }
 $('vToday').onclick=()=>setView('today'); $('vAhead').onclick=()=>setView('ahead');
-document.querySelectorAll('.lyr[data-l]').forEach(b=>b.onclick=()=>{ const l=b.dataset.l; setLayer(l,!S.layers[l]); toast((S.layers[l]?'Showing ':'Hiding ')+b.textContent.trim().toLowerCase()); });
+function closeBeachMenu(){ document.getElementById('beachMenu')?.remove(); document.querySelector('.lyr[data-l="beach"]')?.setAttribute('aria-expanded','false'); }
+function openBeachMenu(btn){
+  if(document.getElementById('beachMenu')){ closeBeachMenu(); return; }
+  const m=document.createElement('div'); m.id='beachMenu'; m.setAttribute('role','menu'); m.setAttribute('aria-label','Beach zones');
+  m.innerHTML=Object.entries(BEACH_ZONES).map(([z,Z])=>{ const n=BEACHES.filter(b=>b.zone===z).length;
+      return `<button role="menuitem" data-bzone="${z}"${S.beachZone===z&&S.layers.beach?' aria-current="true"':''}><b>${esc(Z.short)}</b><small>${esc(Z.areas)}${n?' · '+n+' beaches':' · coming soon'}</small></button>`; }).join('')
+    +(S.layers.beach?'<button role="menuitem" data-bzone="off" class="off">Hide beaches</button>':'');
+  document.body.appendChild(m); btn.setAttribute('aria-expanded','true');
+  const r=btn.getBoundingClientRect();
+  if(innerWidth>=760){ m.style.right=(innerWidth-r.left+8)+'px'; m.style.top=r.top+'px'; }   /* beside the button on a computer */
+  else { m.style.bottom=(innerHeight-r.top+8)+'px'; if(r.right>innerWidth/2) m.style.right=Math.max(8,innerWidth-r.right)+'px'; else m.style.left=Math.max(8,r.left)+'px'; }   /* above it on a phone */
+  m.querySelectorAll('[data-bzone]').forEach(x=>x.onclick=e=>{ e.stopPropagation(); closeBeachMenu(); pickBeachZone(x.dataset.bzone); });
+  document.addEventListener('click', function off(e){ if(!document.body.contains(m)){ document.removeEventListener('click',off,true); return; } if(!m.contains(e.target) && !btn.contains(e.target)){ closeBeachMenu(); document.removeEventListener('click',off,true); } }, true);   /* a tap anywhere else closes it */
+  m.querySelector('button')?.focus();
+}
+function pickBeachZone(z){
+  if(z==='off'){ setLayer('beach',false); S.beachZone=null; toast('Hiding beaches'); return; }
+  const Z=BEACH_ZONES[z]; if(!Z) return;
+  S.beachZone=z; setLayer('beach',true); S.keepOpen=S.keepOpen||{}; S.keepOpen['zone:'+z]=true; OPEN['beaches']=1;   /* the sidebar opens to that zone too */
+  document.querySelector('#pbody details[data-keep="zone:'+z+'"]')?.setAttribute('open','');
+  if(typeof map!=='undefined' && map.fitBounds) map.fitBounds(Z.bounds,{padding:fitPad(),duration:1300,pitch:map.getPitch()});
+  const n=BEACHES.filter(b=>b.zone===z).length; toast(n ? 'Showing '+Z.name+' beaches' : Z.name+' beaches are coming soon');
+  renderPanel();
+}
+document.querySelectorAll('.lyr[data-l]').forEach(b=>b.onclick=()=>{ const l=b.dataset.l; if(l==='beach'){ openBeachMenu(b); return; } setLayer(l,!S.layers[l]); toast((S.layers[l]?'Showing ':'Hiding ')+b.textContent.trim().toLowerCase()); });
 let terrainOn=false;
 $('b3d').onclick=()=>{ terrainOn=!terrainOn; $('b3d').setAttribute('aria-pressed',terrainOn);
   if(terrainOn){ map.setTerrain({source:'dem',exaggeration:1}); map.easeTo({pitch:62,bearing:-18,zoom:Math.min(map.getZoom()+0.8,15),duration:1600}); }
@@ -2478,7 +2510,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, favBeaches, toggleFav, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 
