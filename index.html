@@ -1796,12 +1796,12 @@ async function createTrip(f){
 const ME_KEY='mdm-me';
 function me(){ let m=lsGet(ME_KEY,null); if(!m||!m.id){ m={id:'u'+newTripId().slice(0,12), name:''}; lsSet(ME_KEY,m); } return m; }
 const myName = () => me().name || '';
-function setMyName(n){ const m=me(); m.name=String(n||'').trim().slice(0,40);
+function setMyName(n){ const m=me(); m.name=String(n||'').trim().slice(0,40); S.prevName=null;
   const same=S.trip && m.name && Object.entries(S.trip.members||{}).filter(([id,x])=>id!==m.id && (x.name||'').trim().toLowerCase()===m.name.toLowerCase()).sort((a,b)=>a[1].at-b[1].at)[0];
   if(same) return useIdentity(same[0], same[1].name);         // typed a name already in the trip: that's you on another device
   lsSet(ME_KEY,m); if(S.trip && m.name) tripWrite(['members',m.id],{name:m.name, at:Date.now()}); }
 // Be the same person on every device: take over a name already in the trip (same id, so trips, comments and votes line up).
-function useIdentity(id, name){ const old=me(); if(!id) return;
+function useIdentity(id, name){ const old=me(); if(!id) return; S.prevName=null;
   if(S.trip && old.id!==id && S.trip.members?.[old.id]) tripWrite(['members',old.id],undefined);   // drop this device's duplicate
   lsSet(ME_KEY,{id, name:String(name||'').slice(0,40)});
   if(S.trip && !S.trip.members?.[id]) tripWrite(['members',id],{name, at:Date.now()}); }
@@ -1966,8 +1966,8 @@ function visitorView(){
     <div class="tbtns"><button class="tbtn pri" data-trip-share>Share trip</button><button class="tbtn" data-trip-edit>Edit</button><button class="tbtn" data-trip-ics>Add to calendar</button></div>
     ${S.shareMsg?`<p class="note" style="margin:8px 0 0">${S.shareMsg.startsWith('http')?'Copy this link: <input readonly style="width:100%" value="'+esc(S.shareMsg)+'">':esc(S.shareMsg)}</p>`:''}</div>`;
   h+=`<div class="evtabs" role="tablist" aria-label="Trip view" style="margin-top:10px"><button role="tab" data-vtab="plan" aria-selected="${S.vTab==='plan'}">🗓️ Trip plan</button><button role="tab" data-vtab="explore" aria-selected="${S.vTab==='explore'}">🧭 Explore</button><button role="tab" data-vtab="group" aria-selected="${S.vTab==='group'}">💬 Group${Object.keys(t.comments||{}).length?` <span>${Object.keys(t.comments).length}</span>`:''}</button></div>`;
-  if(!myName()) h+=`<form class="namecard" id="namef"><label for="myname">👋 What’s your name? <small>So everyone can see who added what and who commented.</small></label><div class="actadd"><input id="myname" maxlength="40" placeholder="Your name" autocomplete="given-name"><button type="submit">Save</button></div>${(()=>{ const others=Object.entries(t.members||{}).filter(([id,x])=>id!==me().id&&x.name).sort((a,b)=>a[1].at-b[1].at);
-    return others.length?`<p class="iam">Already planning on another device? Tap your name:</p><div class="iams">${others.map(([id,x])=>`<button type="button" class="who iambtn" data-iam="${esc(id)}"><i style="background:${colorFor(id)}">${esc(initials(x.name))}</i>${esc(x.name)}</button>`).join('')}</div>`:''; })()}</form>`;
+  if(!myName()) h+=`<form class="namecard" id="namef"><label for="myname">👋 What’s your name? <small>So everyone can see who added what and who commented.</small></label><div class="actadd"><input id="myname" maxlength="40" placeholder="Your name" autocomplete="given-name"><button type="submit">Save</button></div>${(()=>{ const mine=me().id, all=Object.entries(t.members||{}).filter(([,x])=>x.name).sort((a,b)=>(b[0]===mine)-(a[0]===mine) || a[1].at-b[1].at);
+    return all.length?`<p class="iam">Already on this trip? Tap your name:</p><div class="iams">${all.map(([id,x])=>`<button type="button" class="who iambtn" data-iam="${esc(id)}"><i style="background:${colorFor(id)}">${esc(initials(x.name))}</i>${esc(x.name)}${id===mine?' <small>(this device)</small>':''}</button>`).join('')}</div>`:''; })()}${S.prevName?`<button type="button" class="linkbtn" data-name-cancel style="margin-top:8px">Cancel, keep “${esc(S.prevName)}”</button>`:''}</form>`;
   if(S.vTab==='explore'){ const o=overview(); setTitle(t.name,false); return h+o; }
   if(S.vTab==='group') return h+groupView(t);
   return h+planView(t);
@@ -2061,7 +2061,8 @@ function bindVisitor(b){
   b.querySelectorAll('[data-trip-print]').forEach(el=>el.onclick=printTrip);
   const nf=b.querySelector('#namef'); if(nf) nf.onsubmit=e=>{ e.preventDefault(); const v=$('myname').value.trim(); if(!v) return; setMyName(v); toast('Thanks, '+v+'!'); renderPanel(true); };
   b.querySelectorAll('[data-iam]').forEach(el=>el.onclick=()=>{ const x=S.trip?.members?.[el.dataset.iam]; if(!x) return; useIdentity(el.dataset.iam, x.name); toast('Welcome back, '+x.name+'!'); renderPanel(true); });
-  b.querySelectorAll('[data-rename]').forEach(el=>el.onclick=()=>{ const m=me(); m.name=''; lsSet(ME_KEY,m); renderPanel(true); $('myname')?.focus(); });
+  b.querySelectorAll('[data-name-cancel]').forEach(el=>el.onclick=()=>{ const m=me(); m.name=S.prevName||''; S.prevName=null; lsSet(ME_KEY,m); renderPanel(true); });
+  b.querySelectorAll('[data-rename]').forEach(el=>el.onclick=()=>{ const m=me(); S.prevName=m.name||null; m.name=''; lsSet(ME_KEY,m); renderPanel(true); $('myname')?.focus(); });
   const cf=b.querySelector('#cmtf'); if(cf) cf.onsubmit=e=>{ e.preventDefault(); const ta=$('cmttext'), text=ta.value.trim().slice(0,600); if(!text||!myName()) return;
     const m=me(), id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), day=$('cmtday').value||'';
     S.cmtDraft=''; tripWrite(['comments',id],{who:m.name, by:m.id, text, day, at:Date.now()}); if(!S.trip.members?.[m.id]) tripWrite(['members',m.id],{name:m.name, at:Date.now()}); renderPanel(true); };

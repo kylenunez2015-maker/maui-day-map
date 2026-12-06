@@ -349,13 +349,20 @@ describe('trip members, comments and the change log', ()=>{
     // Now "the phone": a new device id with no name yet
     await page.evaluate(()=>localStorage.setItem('mdm-me', JSON.stringify({id:'uphone', name:''})));
     await page.click('[data-vtab="explore"]'); await page.click('[data-vtab="plan"]'); await page.waitForSelector('#namef');
-    assert.match(await page.textContent('#namef'), /another device/);
+    assert.match(await page.textContent('#namef'), /Already on this trip/);
     await page.click('[data-iam="ukyle"]');
     assert.equal(await page.locator('#namef').count(), 0);
     assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('mdm-me'))), {id:'ukyle', name:'Kyle'});
     await page.click('[data-vtab="group"]');
     assert.match(await page.textContent('.members'), /Kyle \(you\)/);
     assert.equal(await page.locator('.members .who').count(), 1, 'no duplicate Kyle');
+    // "Change my name" by mistake: your own name is listed (this device) and Cancel puts it back
+    await page.click('[data-rename]');
+    assert.match(await page.textContent('[data-iam="ukyle"]'), /Kyle \(this device\)/);
+    await page.click('[data-name-cancel]');
+    assert.equal(await page.locator('#namef').count(), 0); assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('mdm-me'))).name, 'Kyle');
+    await page.click('[data-rename]'); await page.click('[data-iam="ukyle"]');
+    assert.equal(JSON.parse(await page.evaluate(()=>localStorage.getItem('mdm-me'))).name, 'Kyle', 'tapping your own name works too');
     // Switch device again and just type the name: lowercase still matches, and the phone's stray entry is dropped
     await page.click('[data-rename]');
     await page.evaluate(()=>localStorage.setItem('mdm-me', JSON.stringify({id:'uphone2', name:''})));
