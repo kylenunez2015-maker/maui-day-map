@@ -12,7 +12,7 @@ const section = (page,name) => page.locator('#pbody > .sec',{has:page.locator('h
 describe('the brief', ()=>{
   test('sections are in the agreed order', async()=>{
     const page=await openPage(browser, srv.url);
-    assert.deepEqual(await headings(page), ['South Maui Activities','Community events','Tides','Surf','Snorkel','Weather','Night sky']);
+    assert.deepEqual(await headings(page), ['South Maui Activities','Community events','Beaches','Surf','Snorkel','Weather','Night sky']);
     await page.context().close();
   });
   test('Kīhei leads the weather, with a 5-day strip and other towns below', async()=>{
@@ -90,6 +90,41 @@ describe('the brief', ()=>{
   });
 });
 
+describe('beaches', ()=>{
+  test('Beaches: South Maui zone, amenities per beach, favorites, and tides inside the section', async()=>{
+    const page=await openPage(browser, srv.url, {openAll:false});
+    const sec=section(page,'Beaches');
+    await sec.locator('.sech').click();
+    assert.equal(await page.getAttribute('.lyr[data-l="beach"]','aria-pressed'), 'true', 'opening Beaches shows them on the map');
+    assert.ok(await sec.locator('.subh',{hasText:'Tides'}).isVisible(), 'tides live under Beaches now');
+    assert.equal(await page.locator('#pbody > .sec h3',{hasText:/^Tides$/}).count(), 0, 'no separate Tides section');
+    const zone=sec.locator('details.bzone[data-keep="zone:south"]');
+    assert.equal(await zone.getAttribute('open'), null, 'zones start closed');
+    await zone.locator('> summary').click();
+    assert.equal(await zone.locator('details.beach[data-keep^="all:"]').count(), 18);
+    const k3=zone.locator('details.beach[data-keep="all:kam3"]');
+    await k3.locator('summary .nm').click();
+    const facts=await k3.locator('.bfacts').innerText();
+    assert.match(facts, /Lifeguard: On duty/); assert.match(facts, /82 spaces/); assert.match(facts, /Three outdoor showers/);
+    assert.match(await zone.locator('details.beach[data-keep="all:bigbeach"] .bfacts').textContent(), /\$10 per car/);
+    // favorite it: the star doesn't open or close the row, and it shows up under Favorites and on the map
+    await k3.locator('[data-fav]').click();
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('mdm-favbeach'))), ['kam3']);
+    assert.match(await zone.locator('.bfav').innerText(), /Kamaʻole Beach Park III/);
+    assert.equal(await page.locator('details.beach[data-keep="all:kam3"]').getAttribute('open'), '', 'still open after the redraw');
+    assert.ok(await page.evaluate(()=>window.__mdm.S.loaded ? document.querySelectorAll('.mk.fav').length===1 : true));
+    // the card from the map, with Add to favorites
+    await page.locator('details.beach[data-keep="all:wailea"] summary .nm').click();
+    await page.locator('details.beach[data-keep="all:wailea"] [data-go="beach:wailea"]').click();
+    assert.match(await page.textContent('#ptitle'), /Wailea Beach/);
+    assert.match(await page.textContent('#pbody'), /Restrooms: Yes/);
+    await page.click('#pbody [data-fav="wailea"]');
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('mdm-favbeach'))), ['kam3','wailea']);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+});
+
 describe('wind and town highlights', ()=>{
   test('wind report under Surf: per shore, with offshore / onshore and gusts', async()=>{
     const page=await openPage(browser, srv.url);
@@ -151,7 +186,7 @@ describe('robustness', ()=>{
     const ctx=await browser.newContext(); await ctx.route('**/geo.json', ()=>{});   // never answers, so the map never loads
     const { openPageIn }=await import('./helpers.mjs'); const page=await openPageIn(ctx, srv.url);
     assert.equal(await page.evaluate(()=>window.__mdm.S.loaded), false);
-    assert.deepEqual((await headings(page)).slice(0,4), ['South Maui Activities','Community events','Tides','Surf']);
+    assert.deepEqual((await headings(page)).slice(0,4), ['South Maui Activities','Community events','Beaches','Surf']);
     await ctx.close();
   });
 });

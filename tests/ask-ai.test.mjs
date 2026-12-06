@@ -26,6 +26,17 @@ describe('Ask with Gemini', ()=>{
     assert.deepEqual(page.errors, []);
     await page.context().close();
   });
+  test('beach questions send the beach amenities along', async()=>{
+    const page=await openPage(browser, srv.url, {firebase:true, ai:'ok', openAll:false});
+    await page.fill('#askq','Which beach has showers and a lifeguard?'); await page.press('#askq','Enter');
+    await page.waitForFunction(()=>window.__aiPrompts?.length===1); await page.waitForSelector('.aibox:not(.loading)');
+    const prompt=await page.evaluate(()=>window.__aiPrompts[0]);
+    assert.match(prompt, /"beaches":\[/); assert.match(prompt, /"id":"beach:kam3","name":"Kamaʻole Beach Park III"[^}]*"lifeguard":true/);
+    await page.fill('#askq','Something close to home after work?'); await page.press('#askq','Enter');
+    await page.waitForFunction(()=>window.__aiPrompts.length===2);
+    assert.doesNotMatch(await page.evaluate(()=>window.__aiPrompts[1]), /"beaches"/, 'only when the question is about beaches');
+    await page.context().close();
+  });
   test('if Gemini fails, the map’s own picks stay and say so', async()=>{
     const page=await openPage(browser, srv.url, {firebase:true, ai:'fail', openAll:false});
     await page.locator('[data-ask]').first().click();

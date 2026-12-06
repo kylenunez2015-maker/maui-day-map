@@ -17,7 +17,7 @@ html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important
 /* Layout: full-bleed satellite map; floating header top-left, layer rail top-right, plan panel right (desktop) / bottom sheet (phone). */
 :root{
   --ocean:#7FBCDC; --shelf:#A9D6EA; --isle:#C9D3B8;
-  --surf:#1E6FD9; --tide:#2FD4C0; --event:#FFC83D; --good:#2FB86E; --fair:#F2B33D; --poor:#E5484D;
+  --sand:#E2A93B; --surf:#1E6FD9; --tide:#2FD4C0; --event:#FFC83D; --good:#2FB86E; --fair:#F2B33D; --poor:#E5484D;
   --ink:#0F2A3A; --ink-2:#4A6474; --ink-3:#7B909C;
   --hol:#B3122E;
   --panel:#FFFFFF; --panel-2:#F2F7FA; --line:#DCE7EE; --chip:#E8F1F6;
@@ -246,6 +246,40 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .askout .ah{font-size:12px;color:var(--ink-3);font-weight:600;margin:4px 0 2px}
 .awic{width:28px;text-align:center;font-size:19px;line-height:1;flex:none}
 .placemk .c{background:#FF7A59}
+.beachmk .c{background:var(--sand)}
+.mk.fav .beachmk .c{box-shadow:0 0 0 2.5px #F2A900,0 2px 5px rgba(0,0,0,.35)}
+.mk.fav .beachmk .tag::before{content:'★ ';color:#F2A900}
+.mk.far .beachmk .tag{display:none}
+.mk.far.fav .beachmk .tag{display:block}
+.mk.far .beachmk .c{width:13px;height:13px;font-size:0!important;border-width:2px}
+.sw.beach{background:var(--sand)}
+details.bzone,details.beach{border-radius:12px}
+details.bzone>summary,details.beach>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px}
+details.bzone>summary::-webkit-details-marker,details.beach>summary::-webkit-details-marker{display:none}
+details.bzone>summary{padding:10px 12px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px;margin:4px 0}
+details.bzone>summary::after,details.beach>summary::after{content:'›';color:var(--ink-3);font-size:18px;transition:transform .2s}
+details[open].bzone>summary::after,details[open].beach>summary::after{transform:rotate(90deg)}
+details.bzone>summary .nm,details.beach>summary .nm{flex:1;min-width:0;font:700 14px var(--body);color:var(--ink)}
+details.bzone>summary small,details.beach>summary small{display:block;font:500 12px var(--body);color:var(--ink-2)}
+details.beach{border-bottom:1px solid var(--line)}
+details.beach>summary{padding:9px 2px}
+.bam{font-size:13px;letter-spacing:1px;white-space:nowrap}
+.bstar{font-size:20px;line-height:1;color:var(--ink-3);padding:4px;min-width:34px;min-height:34px;background:none}
+.bstar.on{color:#F2A900}
+.bbody{padding:2px 2px 10px}
+.bfacts{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;font:500 13px/1.35 var(--body);color:var(--ink)}
+.bfacts li{display:grid;grid-template-columns:22px 1fr;gap:4px}
+.bfacts li b{font-weight:700}
+.bfacts li.no{color:var(--ink-2)}
+.bx{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0}
+.bx span{font:600 11.5px var(--body);background:var(--chip);color:var(--ink);padding:3px 8px;border-radius:999px}
+.bbtns{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+a.tbtn{text-decoration:none;display:inline-flex;align-items:center}
+.bfav{margin:4px 0 6px;padding:8px 10px;border:1px dashed #F2A900;border-radius:12px}
+.bfav h5,.ball{margin:2px 0 4px;font:700 11.5px var(--body);color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}
+.bfav h5 small,.ball small{text-transform:none;letter-spacing:0;font-weight:500}
+.subh{display:flex;align-items:center;gap:8px;margin:16px 0 6px;font:800 14px var(--display);color:var(--ink)}
+.subh small{font:500 12px var(--body);color:var(--ink-2)}
 .modebtn{margin-left:4px;font:700 11px var(--body);color:var(--ink-2);background:var(--chip);border-radius:999px;padding:3px 9px;align-self:center}
 .welcome{position:fixed;inset:0;z-index:50;background:rgba(6,18,28,.55);display:flex;align-items:center;justify-content:center;padding:16px}
 .welcome[hidden]{display:none}
@@ -453,7 +487,7 @@ a.row.hl{text-decoration:none;color:inherit}
   <button class="lyr" id="bReset" aria-label="Reset the map view"><span class="sw" style="background:var(--ink);color:var(--panel);font:700 12px var(--body)">⤢</span>Reset</button>
   <button class="lyr" data-l="aw" aria-pressed="false"><span class="sw" style="background:#FF7A59"></span>South Maui</button>
   <button class="lyr" data-l="surf" aria-pressed="false"><span class="sw surf"></span>Surf</button>
-  <button class="lyr" data-l="tide" aria-pressed="false"><span class="sw tide"></span>Tides</button>
+  <button class="lyr" data-l="beach" aria-pressed="false"><span class="sw beach"></span>Beaches</button>
   <button class="lyr" data-l="snorkel" aria-pressed="false"><span class="sw snork"></span>Snorkel</button>
   <button class="lyr" data-l="event" aria-pressed="false"><span class="sw event"></span>Events</button>
   <button class="lyr" data-l="sky" aria-pressed="false"><span class="sw sky"></span>Night sky</button>
@@ -504,6 +538,65 @@ const ZONES = {
   kaanapali:{name:'Kaʻanapali', short:'KP', areas:'Black Rock, Kahekili (Airport Beach)', lng:-156.6960, lat:20.9300},
   south:{name:'South Shore', short:'SOUTH', areas:'Olowalu, Kīhei, Wailea, Makena', lng:-156.4600, lat:20.6600},
 };
+/* ---------- beaches (by zone; South Maui first). Amenities from Maui County park pages and the state park page, checked Dec 2026. ---------- */
+const BEACH_ZONES={ south:{name:'South Maui', areas:'Kīhei to Mākena'} };
+const CO='https://www.mauicounty.gov/Facilities/Facility/Details/', WCA='Kept up by the Wailea Community Association';
+const BEACHES=[
+  {id:'maipoina', zone:'south', name:'Mai Poina ʻOe Iaʻu', short:'Mai Poina', area:'North Kīhei · south end of Sugar Beach', lat:20.7735, lng:-156.4603, hours:'7 AM – 7 PM',
+   rest:'Comfort station and a portable toilet', shower:'Two outdoor showers', guard:false, fee:'free', park:'Free: a 10-space lot by the pavilion, a gravel lot at the south end (about 15 cars), and street parking',
+   extras:['Picnic pavilion','3 BBQ grills','Picnic tables'], note:'Long sandy beach that runs north as Sugar Beach. Usually windy by afternoon.', src:CO+'161'},
+  {id:'kalepolepo', zone:'south', name:'Kalepolepo Beach Park', short:'Kalepolepo', area:'North Kīhei', lat:20.7654, lng:-156.4588, hours:'7 AM – 8 PM',
+   rest:'Portable toilets only', shower:'One outdoor shower', guard:false, fee:'free', park:'Free lot for about 9 cars',
+   extras:['3 picnic tables','1 BBQ grill'], note:'Small park beside the Koʻieʻie fishpond, an ancient Hawaiian fishpond.', src:CO+'201'},
+  {id:'kalama', zone:'south', name:'Kalama Park', short:'Kalama', area:'Kīhei', lat:20.7315, lng:-156.4530, hours:'7 AM – 10 PM',
+   rest:'Five restroom buildings', shower:'Two outdoor showers', guard:false, fee:'free', park:'Free: four lots, about 280 spaces',
+   extras:['Two big pavilions','Lots of grass','Skate park and ball fields'], note:'Big grassy park along a seawall, not a swimming beach. The Cove’s sand is at its south end.', src:CO+'207'},
+  {id:'cove', zone:'south', name:'Cove Beach Park', short:'The Cove', area:'Kīhei · south end of Kalama Park', lat:20.7277, lng:-156.4497, hours:'7 AM – 8 PM',
+   rest:'One portable toilet (wheelchair accessible)', shower:'One outdoor shower', guard:false, fee:'free', park:'Free lot with 24 spaces',
+   extras:['Boat ramp','2 picnic tables'], note:'Small sandy cove where Kīhei learns to surf; busy with surf lessons in the morning.', src:CO+'196'},
+  {id:'charleyyoung', zone:'south', name:'Charley Young Beach', short:'Charley Young', area:'Kīhei · north end of Kamaʻole I', lat:20.7248, lng:-156.4491, hours:'7 AM – 8 PM',
+   rest:'One portable toilet', shower:'One outdoor shower', guard:false, fee:'free', park:'Free city lot at Kaiaʻu Pl and S. Kīhei Rd',
+   extras:[], note:'Quieter end of the Kamaʻole beaches. Good for bodyboarding.', src:CO+'191'},
+  {id:'kam1', zone:'south', name:'Kamaʻole Beach Park I', short:'Kamaʻole I', area:'Kīhei', lat:20.7229, lng:-156.4482, hours:'7 AM – 7 PM',
+   rest:'Comfort station', shower:'Three outdoor showers', guard:true, fee:'free', park:'Free: an 18-space lot plus a lot across the street',
+   extras:['4 picnic tables','3 BBQ grills','Sand volleyball court'], note:'The beach access ramp is closed until it’s repaired.', src:CO+'202'},
+  {id:'kam2', zone:'south', name:'Kamaʻole Beach Park II', short:'Kamaʻole II', area:'Kīhei', lat:20.7167, lng:-156.4467, hours:'7 AM – 8 PM',
+   rest:'Comfort station', shower:'One outdoor shower', guard:true, fee:'free', park:'Street parking only (free)',
+   extras:['3 picnic tables','3 BBQ grills'], note:'Smallest of the three Kamaʻole parks, with street parking only.', src:CO+'232'},
+  {id:'kam3', zone:'south', name:'Kamaʻole Beach Park III', short:'Kamaʻole III', area:'Kīhei', lat:20.7127, lng:-156.4462, hours:'7 AM – 8 PM',
+   rest:'Comfort station plus two portable toilets', shower:'Three outdoor showers', guard:true, fee:'free', park:'Free lot with 82 spaces',
+   extras:['Big playground','22 picnic tables','8 BBQ grills','Lots of grass'], note:'Family favorite, with one of South Maui’s most popular playgrounds next to the sand.', src:CO+'233'},
+  {id:'keawakapu', zone:'south', name:'Keawakapu Beach', short:'Keawakapu', area:'Kīhei / Wailea line', lat:20.6998, lng:-156.4452, hours:'7 AM – 8 PM',
+   rest:'One portable toilet at the Keawakapu II lot', shower:'Yes', guard:false, fee:'free', park:'Free, across the street on Kilohana Dr',
+   extras:[], note:'Long white-sand stretch, good for walks and paddleboarding. Lock the car and keep valuables out of sight.', src:CO+'385'},
+  {id:'mokapu', zone:'south', name:'Mōkapu Beach', short:'Mōkapu', area:'Wailea', lat:20.6935, lng:-156.4441,
+   rest:'Yes, shared with Ulua', shower:'Yes', guard:false, fee:'free', park:'Free public lot on Haleali‘i Pl, before The Shops at Wailea (shared with Ulua)',
+   extras:['Grassy hill'], note:'Ulua’s twin, next door. '+WCA+'.', src:CO+'388'},
+  {id:'ulua', zone:'south', name:'Ulua Beach', short:'Ulua', area:'Wailea', lat:20.6905, lng:-156.4437,
+   rest:'Yes', shower:'Yes', guard:false, fee:'free', park:'Free public lot on Haleali‘i Pl, before The Shops at Wailea',
+   extras:['Grassy hill'], note:'Easy snorkeling off the rocks on calm mornings. '+WCA+'.', src:CO+'388'},
+  {id:'wailea', zone:'south', name:'Wailea Beach', short:'Wailea Beach', area:'Wailea · by the Grand Wailea and Four Seasons', lat:20.6826, lng:-156.4431,
+   rest:'Yes', shower:'Yes', guard:false, fee:'free', park:'Free public lot off Wailea Alanui Dr; fills early on sunny weekends',
+   extras:['Beach Path access','Rentals nearby'], note:WCA+'.', src:CO+'446'},
+  {id:'polo', zone:'south', name:'Polo Beach', short:'Polo', area:'Wailea · 4100 Wailea Alanui Dr', lat:20.6758, lng:-156.4435,
+   rest:'Yes', shower:'One shower', guard:false, fee:'free', park:'Free public lot',
+   extras:['8 picnic tables','4 BBQ grills','Grass'], note:'Wheelchair accessible. '+WCA+'.', src:CO+'390'},
+  {id:'palauea', zone:'south', name:'Palauea Beach (White Rock)', short:'White Rock', area:'Wailea / Mākena', lat:20.6706, lng:-156.4427, hours:'7 AM – 7 PM',
+   rest:'Portable toilet', shower:'None', guard:false, fee:'free', park:'Street-side parking (free)',
+   extras:[], note:'Quiet, undeveloped beach; bring water and rinse off at home.', src:CO+'391'},
+  {id:'poolenalena', zone:'south', name:'Pōʻōlenalena Beach', short:'Pōʻōlenalena', area:'Mākena · next to Chang’s Beach', lat:20.6630, lng:-156.4425, hours:'7 AM – 8 PM',
+   rest:'Portable toilet', shower:'None', guard:false, fee:'free', park:'Free lot with no marked stalls',
+   extras:[], note:'Wide, uncrowded sand; Chang’s Beach is the little cove just south.', src:CO+'164'},
+  {id:'makenalanding', zone:'south', name:'Mākena Landing', short:'Mākena Landing', area:'Mākena', lat:20.6539, lng:-156.4410,
+   rest:null, shower:null, guard:false, fee:null, park:'Small lot that fills early in the morning',
+   extras:['Kayak and snorkel launch'], note:'More a rocky landing than a sunbathing beach; turtles are common.', src:'https://www.to-hawaii.com/maui/beaches/makena-landing-beach-park/'},
+  {id:'maluaka', zone:'south', name:'Maluaka Beach', short:'Maluaka', area:'Mākena', lat:20.6468, lng:-156.4427,
+   rest:'At the parking lot', shower:'At the parking lot', guard:false, fee:null, park:'Two small lots: the main one at the south end, another by Keawalaʻi Church',
+   extras:['Grassy area','Picnic tables'], note:'Calm mornings are great for snorkeling with turtles.', src:'https://www.hawaii-guide.com/maui/beaches/maluaka-beach'},
+  {id:'bigbeach', zone:'south', name:'Big Beach (Oneloa), Mākena State Park', short:'Big Beach', area:'Mākena', lat:20.6313, lng:-156.4464, hours:'5 AM – 7 PM (to 7:45 PM May–July)',
+   rest:'Portable toilets at the entrance', shower:'None, and no drinking water', guard:true, fee:'paid', park:'Hawaiʻi residents park free with a Hawaiʻi ID. Visitors: $10 per car plus $5 per person entry (kids 3 and under free); pay at the kiosk or with ParkMobile',
+   extras:['Picnic tables'], note:'Big and beautiful, but the shore break can be very dangerous. Swim only on calm days, near the lifeguards.', src:'https://dlnr.hawaii.gov/dsp/parks/maui/makena-state-park/'},
+];
 const SHORE_NAME={north:'North shore',south:'South shore',west:'West shore',east:'East shore'};
 const LABELS = [
   ['Kahului',-156.468,20.884,'town'],['Kīhei',-156.437,20.758,'town'],['Lahaina',-156.655,20.885,'town'],['Pāʻia',-156.372,20.902,'town'],
@@ -512,7 +605,7 @@ const LABELS = [
 ];
 
 /* ---------- state ---------- */
-const S = { view:'today', day:null, layers:{aw:false,surf:false,tide:false,snorkel:false,event:false,sky:false}, sel:null,
+const S = { view:'today', day:null, layers:{aw:false,surf:false,beach:false,snorkel:false,event:false,sky:false}, sel:null,
   snorkel:null, surf:null, tides:null, events:null, loaded:false, dbState:'loading' };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1156,7 +1249,7 @@ map.on('load', async () => {
 });
 
 /* static markers */
-const M={surf:{},tide:{},zone:{},place:{},labels:[],sky:null};
+const M={surf:{},tide:{},zone:{},place:{},beach:{},labels:[],sky:null};
 const STAR={name:'Haleakalā summit',area:'Best dark sky on Maui · 10,023 ft',lng:-156.2502,lat:20.7146};
 const boardSvg = (c='#1E6FD9') => `<svg width="18" height="44" viewBox="0 0 18 44" aria-hidden="true" style="transform:rotate(-24deg)"><path d="M9 1C4 8 2 18 2 26c0 9 3 16 7 17 4-1 7-8 7-17 0-8-2-18-7-25z" fill="${c}" stroke="#fff" stroke-width="1.6"/><path d="M9 4v37" stroke="#fff" stroke-opacity=".7" stroke-width="1"/><path d="M7 38l2 4 2-4" fill="#fff" opacity=".9"/></svg>`;
 function mk(el,lng,lat,anchor='center'){ const lbl=el.getAttribute('aria-label'); const m=new maplibregl.Marker({element:el,anchor}).setLngLat([lng,lat]).addTo(map); if(lbl) el.setAttribute('aria-label',lbl); else el.setAttribute('aria-hidden','true'); return m; }
@@ -1195,9 +1288,16 @@ function buildStaticMarkers(){
     el.addEventListener('click',ev=>{ev.stopPropagation(); select({type:'place',id:p.id},true);});
     M.place[p.id]={el,m:mk(el,p.lng,p.lat,'top')};
   });
+  BEACHES.forEach(p=>{
+    const el=document.createElement('button'); el.className='mk'; el.setAttribute('aria-label',p.name+' (beach)');
+    el.innerHTML=`<div class="tidemk beachmk"><span class="c" style="font-size:12px">🏖️</span><span class="tag"></span></div>`; el.querySelector('.tag').textContent=p.short;
+    el.addEventListener('click',ev=>{ev.stopPropagation(); select({type:'beach',id:p.id},true);});
+    M.beach[p.id]={el,m:mk(el,p.lng,p.lat,'top')};
+  });
   labelZoom();
 }
-function labelZoom(){ const z=map.getZoom(); M.labels.forEach(l=>{ l.el.style.opacity = (l.k==='town' || z>=9.6) ? 1 : 0; }); }
+function labelZoom(){ const z=map.getZoom(); M.labels.forEach(l=>{ l.el.style.opacity = (l.k==='town' || z>=9.6) ? 1 : 0; });
+  Object.values(M.beach||{}).forEach(o=>o.el.classList.toggle('far', z<11.4)); }   /* beaches sit close together: small dots until you zoom in */
 
 /* ---------- permanent recurring events (venue schedules from their own sites; see README) ----------
    week: day of week (0 = Sunday) -> [[sortHHMM, 'time', 'activity', 'spot in the venue'], ...]
@@ -1357,13 +1457,14 @@ function renderMarkers(){
     if(P.length && ds===todayStr()){ const h0=heightAt(Date.now(),P), h1=heightAt(Date.now()+6e5,P);
       if(arr && h0!=null&&h1!=null){ arr.style.transformOrigin='7px 4px'; arr.style.transform = h1>=h0?'':'rotate(180deg)'; } }
     tag.textContent=t.short;
-    o.el.classList.toggle('hide',!S.layers.tide); o.el.classList.toggle('sel',S.sel?.type==='tide'&&S.sel.id===t.id);
+    o.el.classList.toggle('hide',!S.layers.beach); o.el.classList.toggle('sel',S.sel?.type==='tide'&&S.sel.id===t.id);
   });
   M.labels.forEach(l=>{ if(l.k!=='town') return; const w=S.wx?.towns?.[l.t], wt=l.el.querySelector('.wt');
     if(!w) wt.textContent=''; else if(ds===todayStr()) wt.textContent=deg(w.now.t); else { const d=w.days.find(x=>x.d===ds); wt.textContent=d?deg(d.hi):''; }
     l.el.classList.toggle('sel',S.sel?.type==='town'&&S.sel.id===l.t); });
   { const il=SunCalc.getMoonIllumination(new Date()), sw=document.querySelector('.lyr[data-l="sky"] .sw');
     if(sw){ sw.innerHTML=moonSvg(il.phase,il.fraction,7); sw.title=PHASES.find(p=>il.phase<p[0])[1]+', '+Math.round(il.fraction*100)+'% lit'; } }
+  { const fav=favBeaches(); BEACHES.forEach(p=>{ const o=M.beach[p.id]; if(!o) return; o.el.classList.toggle('hide',!S.layers.beach); o.el.classList.toggle('fav',fav.has(p.id)); o.el.classList.toggle('sel',S.sel?.type==='beach'&&S.sel.id===p.id); }); }
   PLACES.forEach(p=>{ const o=M.place[p.id]; if(!o) return; o.el.classList.toggle('hide',!S.layers.aw); o.el.classList.toggle('sel',S.sel?.type==='place'&&S.sel.id===p.id); });
   if(M.sky){ const n=night(ds), pk=peakOn(ds); M.sky.el.querySelector('.mn').innerHTML=moonSvg(n.phase,n.frac,13);
     M.sky.el.querySelector('.tag').textContent = pk ? '☄️ '+pk.name+' tonight' : 'Stargazing';
@@ -1465,6 +1566,43 @@ function placeCard(id){
   return h;
 }
 
+/* ---------- beaches: favorites, the sidebar section and the card ---------- */
+const FAV_KEY='mdm-favbeach';
+function favBeaches(){ if(S.mode==='visitor' && S.trip) return new Set(Object.keys(S.trip.favBeaches||{})); const l=lsGet(FAV_KEY,[]); return new Set(Array.isArray(l)?l:[]); }
+function toggleFav(id){ const b=BEACHES.find(x=>x.id===id); if(!b) return; const on=!favBeaches().has(id);
+  if(S.mode==='visitor' && S.trip) tripWrite(['favBeaches',id], on?{by:myName(), at:Date.now()}:undefined, `${on?'added':'removed'} ${b.short} ${on?'to':'from'} favorite beaches`);
+  else { const l=favBeaches(); on?l.add(id):l.delete(id); lsSet(FAV_KEY,[...l]); }
+  toast(on?'⭐ '+b.short+' added to favorites':'Removed '+b.short+' from favorites'); renderAll(); }
+const keepOpen = k => S.keepOpen?.[k] ? ' open' : '';
+const hasShower = b => b.shower && !/^None/.test(b.shower);
+function beachFacts(b){
+  const row=(ic,k,v,no)=>`<li class="${no?'no':''}"><span aria-hidden="true">${ic}</span><span><b>${k}</b> ${esc(v)}</span></li>`;
+  let h=`<ul class="bfacts">${row('🚻','Restrooms:',b.rest||'Not listed in our sources',!b.rest)}${row('🚿','Showers:',b.shower||'Not listed in our sources',!hasShower(b))}${row('🛟','Lifeguard:',b.guard?'On duty':'None',!b.guard)}${row('🅿️','Parking:',b.park)}${b.hours?row('🕖','Hours:',b.hours):''}</ul>`;
+  if(b.extras?.length) h+=`<p class="bx">${b.extras.map(x=>`<span>${esc(x)}</span>`).join('')}</p>`;
+  if(b.note) h+=`<p class="note" style="margin:6px 0 0">${esc(b.note)}</p>`;
+  return h; }
+function feePill(b){ return b.fee==='free'?'<span class="pill p-good">Free parking</span>' : b.fee==='paid'?'<span class="pill p-fair">Paid for visitors</span>' : ''; }
+function beachRow(b, fav, key){
+  const icons=[b.rest&&'🚻', hasShower(b)&&'🚿', b.guard&&'🛟'].filter(Boolean).join('');
+  return `<details class="beach" data-keep="${key}:${b.id}"${keepOpen(key+':'+b.id)}><summary><span class="nm">${esc(b.name)}<small>${esc(b.area)}</small></span><span class="bam" aria-label="${esc([b.rest&&'restrooms',hasShower(b)&&'showers',b.guard&&'lifeguard'].filter(Boolean).join(', ')||'no facilities listed')}">${icons}</span><button type="button" class="bstar${fav?' on':''}" data-fav="${b.id}" aria-pressed="${fav}" aria-label="${fav?'Remove '+esc(b.short)+' from':'Add '+esc(b.short)+' to'} favorites">${fav?'★':'☆'}</button></summary>
+    <div class="bbody">${feePill(b)}${beachFacts(b)}<div class="bbtns"><button type="button" class="tbtn" data-go="beach:${b.id}">📍 Show on map</button>${safeUrl(b.src)?`<a class="tbtn" href="${esc(b.src)}" target="_blank" rel="noopener">Source ↗</a>`:''}</div></div></details>`; }
+function beachesSection(ds){
+  const fav=favBeaches(), shared=S.mode==='visitor' && S.trip;
+  let h=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--sand)"></span><h3>Beaches</h3><small>${fav.size?fav.size+' favorite'+(fav.size===1?'':'s'):'Amenities & tides'}</small></div>`;
+  for(const [z,Z] of Object.entries(BEACH_ZONES)){ const list=BEACHES.filter(b=>b.zone===z), favs=list.filter(b=>fav.has(b.id));
+    h+=`<details class="bzone" data-keep="zone:${z}"${keepOpen('zone:'+z)}><summary><span class="nm">${esc(Z.name)}<small>${list.length} beaches · ${esc(Z.areas)}${favs.length?` · ⭐ ${favs.length}`:''}</small></span></summary>`
+      +`<div class="bfav"><h5>⭐ Favorites${shared?' <small>shared with everyone on this trip</small>':''}</h5>${favs.length?favs.map(b=>beachRow(b,true,'fav')).join(''):`<p class="note" style="margin:0">Tap ☆ on a beach to save it here${shared?' so the whole group sees it':''}.</p>`}</div>`
+      +`<h5 class="ball">All ${esc(Z.name)} beaches <small>north to south</small></h5>${list.map(b=>beachRow(b,fav.has(b.id),'all')).join('')}</details>`; }
+  h+=`<p class="note" style="margin:6px 0 0">More zones (West Side, North Shore, East Maui) are on the way.</p>`;
+  return h; }
+function beachCard(id){
+  const b=BEACHES.find(x=>x.id===id); if(!b) return '';
+  setTitle(b.short,true); const fav=favBeaches().has(id);
+  let h=`<p class="note" style="margin:12px 0 0">${esc(b.area)} · ${miTxt(milesFrom(b.lat,b.lng))} from ${esc(HOME)}</p>`;
+  h+=`<div class="bbtns" style="margin-top:8px"><button type="button" class="tbtn${fav?' pri':''}" data-fav="${b.id}" aria-pressed="${fav}">${fav?'★ Favorite':'☆ Add to favorites'}</button>${feePill(b)}</div>`;
+  h+=`<section class="sec"><div class="sech"><h3>Amenities</h3></div>${beachFacts(b)}${safeUrl(b.src)?`<p class="note"><a href="${esc(b.src)}" target="_blank" rel="noopener">Source ↗</a></p>`:''}</section>`;
+  return h; }
+
 /* ---------- Ask: answers from this map's own data (no AI service, nothing leaves the page) ---------- */
 const ASK_TOPICS={
   surf:/surf|wave|board|cove|break/, snorkel:/snorkel|reef|fish|turtle|dive/, swim:/swim|beach|sand|ocean|water/,
@@ -1538,14 +1676,15 @@ function aiContext(q, ds){
     home: HOME, sunset: hm(sunsetOn(ds)),
     weather: d ? { sky: wxInfo(d.code,1)[1], high: Math.round(d.hi), low: Math.round(d.lo), rainChance: d.rain!=null?Math.round(d.rain)+'%':null, nowF: ds===todayStr()&&w?.now?Math.round(w.now.t):null } : null,
     trip: S.mode==='visitor'&&S.trip ? { name:S.trip.name, town:S.trip.town, from:S.trip.start, to:S.trip.end } : null,
-    options: c.map(x=>({ id:x.go, name:x.name, details:x.why, status:x.pill.t, milesFromHome:+x.mi.toFixed(1), tags:x.tags })) };
+    options: c.map(x=>({ id:x.go, name:x.name, details:x.why, status:x.pill.t, milesFromHome:+x.mi.toFixed(1), tags:x.tags })),
+    beaches: /beach|sand|shower|restroom|bathroom|lifeguard|parking|playground|swim|favorite/i.test(q) ? BEACHES.map(b=>({ id:'beach:'+b.id, name:b.name, area:b.area, restrooms:b.rest||'not listed', showers:b.shower||'not listed', lifeguard:!!b.guard, parking:b.park, extras:b.extras, milesFromHome:+milesFrom(b.lat,b.lng).toFixed(1), favorite:favBeaches().has(b.id) })) : undefined };
 }
 async function aiAnswer(q, ds){
   const ctx=aiContext(q, ds), model=await aiModel();
   const prompt=`You are the friendly assistant on "Maui Day Map", a map of today's Maui conditions and events for a family.
 Answer the question using the conditions and options in the JSON below (they come from today's live map data). Prefer options close to home when distance matters, respect the weather, surf ratings and time of day (sunset is ${ctx.sunset}; it is now ${ctx.localTime} on ${ctx.today}).
 If the question asks something the data doesn't cover, give a short, helpful general answer about Maui and say it isn't from today's map data. Never invent events, times or conditions.
-Reply ONLY with JSON: {"answer":"2-4 short sentences, plain text","picks":["id", ...]} with up to 3 ids copied exactly from options[].id, best first (empty if none fit).
+Reply ONLY with JSON: {"answer":"2-4 short sentences, plain text","picks":["id", ...]} with up to 3 ids copied exactly from options[].id (or beaches[].id), best first (empty if none fit).
 
 DATA: ${JSON.stringify(ctx)}
 
@@ -1554,6 +1693,7 @@ QUESTION: ${String(q).slice(0,300)}`;
   const txt=res.response.text();
   let j; try{ j=JSON.parse(txt.replace(/^```(?:json)?\s*|\s*```$/g,'')); }catch(e){ j={answer:txt, picks:[]}; }
   const byId=new Map(askCandidates(ds).map(x=>[x.go,x]));
+  BEACHES.forEach(b=>{ if(!byId.has('beach:'+b.id)) byId.set('beach:'+b.id,{go:'beach:'+b.id, icon:'🏖️', name:b.short, why:[b.rest&&'restrooms',hasShower(b)&&'showers',b.guard&&'lifeguard'].filter(Boolean).join(' · ')||'no facilities', pill:{k:'good',t:'Beach'}, score:0, tags:['beach'], lat:b.lat, lng:b.lng, mi:milesFrom(b.lat,b.lng)}); });
   return { text:String(j.answer||'').slice(0,800), picks:(Array.isArray(j.picks)?j.picks:[]).map(id=>byId.get(id)).filter(Boolean).slice(0,3) };
 }
 let ASK_SEQ=0;
@@ -1766,17 +1906,18 @@ function spotList(){
     ...TIDES.map(x=>({link:'tide:'+x.id, title:x.name, group:'Tide spots', icon:'🌊', slots:[]})),
     {link:'sky:', title:'Stargazing', group:'Dark skies', icon:'🌌', slots:['eve']},          // the night, not a place: you might go up the mountain or stay near home
     ...PLACES.map(x=>({link:'place:'+x.id, title:x.name, group:'South Maui', icon:x.icon, slots:x.id==='manakai'?['eve']:[]})),
-    {link:'beach:*', title:'Beach: ', group:'Beach', icon:'🏖️', label:'Type which beach', slots:[], custom:true},
+    {link:'beach:*', title:'Beach: ', group:'Beach', icon:'✏️', label:'Type which beach', slots:[], custom:true},
+    ...BEACHES.map(x=>({link:'beach:'+x.id, title:'Beach: '+x.short, group:'Beach', icon:'🏖️', slots:[]})),
   ];
 }
 const spotFor = link => spotList().find(x=>x.link===link);
-const KIND_LAYER={surf:'surf', zone:'snorkel', tide:'tide'};
+const KIND_LAYER={surf:'surf', zone:'snorkel', tide:'beach', beach:'beach'};
 function findSpot(link, title){
   const kind=link.split(':')[0], plain=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f\u02bb\u2018\u2019']/g,'').toLowerCase();
-  const t=plain(title), list = kind==='surf'?SURF.map(x=>[x.id,x.name]) : kind==='zone'?Object.entries(ZONES).map(([id,z])=>[id,z.name]) : kind==='tide'?TIDES.map(x=>[x.id,x.name]) : [];
+  const t=plain(title), list = kind==='surf'?SURF.map(x=>[x.id,x.name]) : kind==='zone'?Object.entries(ZONES).map(([id,z])=>[id,z.name]) : kind==='tide'?TIDES.map(x=>[x.id,x.name]) : kind==='beach'?BEACHES.map(x=>[x.id,x.short]) : [];
   const hit=list.find(([,n])=>{ const p=plain(n).replace(/^the /,''); return p.length>2 && t.includes(p); });
   if(hit){ select({type:kind, id:hit[0]},true); return; }
-  if(KIND_LAYER[kind]){ setLayer(KIND_LAYER[kind],true); toast({surf:'Showing surf spots on the map',zone:'Showing snorkel areas on the map',tide:'Showing tide spots on the map'}[kind]); }
+  if(KIND_LAYER[kind]){ setLayer(KIND_LAYER[kind],true); toast({surf:'Showing surf spots on the map',zone:'Showing snorkel areas on the map',tide:'Showing beaches and tide spots on the map',beach:'Showing beaches on the map'}[kind]); }
 }
 function addSpot(link, ds){
   const sp=spotFor(link); if(!sp||!S.trip||!inTrip(ds)) return null;
@@ -1784,7 +1925,7 @@ function addSpot(link, ds){
   tripWrite(['days',ds,'acts',id],{title:sp.title, slots:sp.slots, link, at:Date.now(), by:myName()},`added “${sp.title}” on ${dayShort(ds)}`);
   return id;
 }
-const LINKABLE=['surf','zone','tide','sky','place'];
+const LINKABLE=['surf','zone','tide','sky','place','beach'];
 function planLinkBlock(sel){
   if(S.mode!=='visitor' || !S.trip || !LINKABLE.includes(sel.type)) return '';
   const link=sel.type+':'+(sel.type==='sky'?'':sel.id), sp=spotFor(link); if(!sp) return '';
@@ -1872,7 +2013,7 @@ function planView(t){
       +`<div class="acts"><h5>Activities</h5>`
       +carriedActs(t,d).map(c=>`<div class="titem cont"><button type="button" class="actchip" data-jump="${c.from}" aria-label="Starts ${esc(dayShort(c.from))}; show that day">Day ${c.n} of ${c.of}</button><span class="nm2 conttitle">${esc(c.a.title)}<small>Multi-day · started ${esc(dayShort(c.from))}</small></span></div>`).join('')
       +actList(day).map(([id,a0])=>{ const a={...a0,_from:d}, lab=timeLabel(a), open=S.actEdit===id, sl=slotsOf(a), later=tripDays(t).filter(x=>x>d);
-        return `<div class="titem"><button type="button" class="actchip${lab?'':' empty'}" data-act-time-open="${esc(id)}" aria-expanded="${open}" aria-label="Time for ${esc(a.title)}: ${esc(lab||'none')}">${esc(lab||'🕘 Time')}</button><textarea class="actitle nm2" rows="1" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" aria-label="Activity name (tap to edit)">${esc(a.title)}</textarea>${a.link==='sky:'?`<button class="x pin" data-sky-night="${d}" aria-label="See the night sky for ${esc(L.long)}">🌌</button>`:a.link==='beach:*'?'':a.link?.endsWith(':*')?`<button class="x pin" data-spot-find="${esc(a.link)}" data-title="${esc(a.title)}" aria-label="Find ${esc(a.title)} on the map">📍</button>`:a.link?`<button class="x pin" data-go="${esc(a.link)}" aria-label="Show ${esc(a.title)} on the map">📍</button>`:''}<button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`
+        return `<div class="titem"><button type="button" class="actchip${lab?'':' empty'}" data-act-time-open="${esc(id)}" aria-expanded="${open}" aria-label="Time for ${esc(a.title)}: ${esc(lab||'none')}">${esc(lab||'🕘 Time')}</button><textarea class="actitle nm2" rows="1" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" aria-label="Activity name (tap to edit)">${esc(a.title)}</textarea>${a.link==='sky:'?`<button class="x pin" data-sky-night="${d}" aria-label="See the night sky for ${esc(L.long)}">🌌</button>`:a.link?.endsWith(':*')?`<button class="x pin" data-spot-find="${esc(a.link)}" data-title="${esc(a.title)}" aria-label="Find ${esc(a.title)} on the map">📍</button>`:a.link?`<button class="x pin" data-go="${esc(a.link)}" aria-label="Show ${esc(a.title)} on the map">📍</button>`:''}<button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`
           +(open?`<div class="tpick" data-tpick="${esc(id)}" data-d="${d}"><div class="tslots" role="group" aria-label="Time of day">${[['am','Morning'],['pm','Afternoon'],['eve','Evening'],['all','All day']].map(([k,n])=>`<button type="button" data-slot-tog="${k}" aria-pressed="${sl.includes(k)}">${n}</button>`).join('')}</div>
             <div class="ttimes"><label>Start <input type="time" data-act-time="time" value="${esc(a.time||'')}"></label><label>End <input type="time" data-act-time="end" value="${esc(a.end||'')}"${a.time?'':' disabled'}></label></div>${later.length?`<div class="ttimes"><label>Multi-day <select data-act-until aria-label="Activity lasts until">${['',...later].map(x=>`<option value="${x}"${(a.until||'')===x?' selected':''}>${x?'through '+esc(dayShort(x)):'Just this day'}</option>`).join('')}</select></label></div>`:''}<div class="ttimes"><button type="button" class="linkbtn" data-tpick-clear>Clear</button><button type="button" class="tbtn pri" data-tpick-done>Done</button></div></div>`:''); }).join('')
       +`<form class="actadd" data-act-add="${d}"><input data-tin-free maxlength="120" placeholder="Add an activity" aria-label="New activity for ${esc(L.long)}"><button type="submit">Add</button></form><label class="spotadd">📍 <select data-spot-add="${d}" aria-label="Add a map spot to ${esc(L.long)}"><option value="">Add a spot from the map…</option>${(()=>{ const g={}; spotList().forEach(x=>(g[x.group]=g[x.group]||[]).push(x)); return Object.entries(g).map(([k,v])=>`<optgroup label="${esc(k)}">${v.map(x=>`<option value="${esc(x.link)}">${x.icon} ${esc(x.label||x.title)}</option>`).join('')}</optgroup>`).join(''); })()}</select></label></div>`
@@ -1996,8 +2137,8 @@ function startModes(){
 
 /* ---------- panel ---------- */
 const OPEN={};
-const SEC_LAYER={'south maui activities':'aw','community events':'event','tides':'tide','surf':'surf','snorkel':'snorkel','night sky':'sky'};
-const SEL_LAYER={place:'aw',event:'event',eventlist:'event',tide:'tide',surf:'surf',zone:'snorkel',sky:'sky'};
+const SEC_LAYER={'south maui activities':'aw','community events':'event','beaches':'beach','surf':'surf','snorkel':'snorkel','night sky':'sky'};
+const SEL_LAYER={place:'aw',event:'event',eventlist:'event',tide:'beach',beach:'beach',surf:'surf',zone:'snorkel',sky:'sky'};
 function setLayer(l,on){                                   // map layers start off; opening a brief section (or a card) turns its layer on
   if(!l || S.layers[l]===on) return; S.layers[l]=on;
   document.querySelector('.lyr[data-l="'+l+'"]')?.setAttribute('aria-pressed',String(on));
@@ -2028,6 +2169,7 @@ function renderPanel(force){
   S.deferRender=false;
   const fkey=el=>{ const f=el.closest('form'); if(!f) return null; const sig=f.id||f.className+JSON.stringify({...f.dataset});
     return sig+'|'+[...f.querySelectorAll('input,select,textarea')].indexOf(el); };
+  $('pbody').querySelectorAll('details[data-keep]').forEach(el=>{ S.keepOpen=S.keepOpen||{}; S.keepOpen[el.dataset.keep]=el.open; });
   $('pbody').querySelectorAll('details[data-meals]').forEach(el=>{ S.mealsOpen=S.mealsOpen||{}; S.mealsOpen[el.dataset.meals]=el.open; });   // its toggle event comes a beat late
   const kept = force ? [] : [...$('pbody').querySelectorAll('form input, form select, form textarea')].filter(el=>el.id!=='askq' && el.type!=='checkbox' && el.type!=='radio').map(el=>[fkey(el), el.value, el===ae]);   // a background redraw (new weather, swell…) keeps what's typed in a form
   const sel=S.sel, b=$('pbody'), qi=$('askq'), hadFocus=qi && document.activeElement===qi;
@@ -2043,6 +2185,7 @@ function renderPanel(force){
   else if(sel.type==='sky') b.innerHTML=skyCard();
   else if(sel.type==='town') b.innerHTML=townCard(sel.id);
   else if(sel.type==='place') b.innerHTML=placeCard(sel.id);
+  else if(sel.type==='beach') b.innerHTML=beachCard(sel.id);
   if(sel && LINKABLE.includes(sel.type)) b.insertAdjacentHTML('beforeend', planLinkBlock(sel));
   if(kept.length){ const now=new Map([...b.querySelectorAll('form input, form select, form textarea')].map(el=>[fkey(el),el]));
     for(const [k,v,foc] of kept){ const el=now.get(k); if(!el) continue; if(el.value!==v) el.value=v; if(foc){ el.focus(); try{ el.setSelectionRange(v.length,v.length); }catch(e){} } } }
@@ -2051,6 +2194,8 @@ function renderPanel(force){
   b.querySelectorAll('[data-ask]').forEach(el=>el.onclick=()=>runAsk(el.dataset.ask));
   b.querySelectorAll('[data-ask-clear]').forEach(el=>el.onclick=()=>{ S.ask=null; S.askDraft=null; renderPanel(); });
   b.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{ const [type,id]=el.dataset.go.split(':'); select({type,id},true); });
+  b.querySelectorAll('[data-fav]').forEach(el=>el.onclick=e=>{ e.preventDefault(); e.stopPropagation(); toggleFav(el.dataset.fav); });
+  b.querySelectorAll('details[data-keep]').forEach(el=>el.ontoggle=()=>{ S.keepOpen=S.keepOpen||{}; S.keepOpen[el.dataset.keep]=el.open; });
   b.querySelectorAll('[data-sky-night]').forEach(el=>el.onclick=()=>{ S.skyDay=el.dataset.skyNight; select({type:'sky'},false); $('pbody').querySelector('.skyrow[aria-expanded="true"]')?.scrollIntoView({block:'start'}); });
   b.querySelectorAll('[data-summit-retry]').forEach(el=>el.onclick=()=>{ S.summitState='loading'; renderPanel(); loadSummit(); });
   b.querySelectorAll('[data-skytab]').forEach(el=>el.onclick=()=>{ S.skyTab=el.dataset.skytab; renderPanel(); });
@@ -2075,7 +2220,7 @@ function overview(){
   h+='</section>';
   // tides
   const P=preds('makena');
-  h+=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--tide)"></span><h3>Tides</h3><small>NOAA</small></div>`;
+  h+=beachesSection(ds)+`<h4 class="subh"><span class="dot" style="background:var(--tide)"></span>Tides <small>NOAA</small></h4>`;
   if(P.length){ const ws=lowWindows(ds,P);
     h+= ws.length ? ws.map(w=>`<div class="row" style="cursor:default"><span class="nm">South Maui low tide<small>Low ${clock(w.low.t)} · ${w.low.v.toFixed(1)} ft</small></span><span class="num">${clock(w.a).replace(' AM','a').replace(' PM','p')}–${clock(w.b).replace(' AM','a').replace(' PM','p')}</span></div>`).join('') : '<p class="note">No daytime low tide.</p>';
     h+=TIDES.map(t=>`<button class="row" data-go="tide:${t.id}"><span class="nm">${esc(t.name)}<small>${esc(t.area)}</small></span><span class="muted">›</span></button>`).join('');
@@ -2278,6 +2423,7 @@ function coordsOf(sel){
   if(sel.type==='zone'){ const z=ZONES[sel.id]; return [z.lng,z.lat]; }
   if(sel.type==='sky') return [STAR.lng,STAR.lat];
   if(sel.type==='place'){ const p=PLACES.find(x=>x.id===sel.id); return p?[p.lng,p.lat]:null; }
+  if(sel.type==='beach'){ const p=BEACHES.find(x=>x.id===sel.id); return p?[p.lng,p.lat]:null; }
   if(sel.type==='town'){ const t=TOWNS.find(x=>x.name===sel.id); return t?[t.lng,t.lat]:null; }
   if(sel.type==='event'){ const e=allEvents().find(x=>x.id===sel.id); return e?[+e.lng,+e.lat]:null; }
 }
@@ -2332,7 +2478,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, favBeaches, toggleFav, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 

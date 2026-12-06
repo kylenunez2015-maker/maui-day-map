@@ -214,6 +214,24 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
+  test('beach favorites on a trip are shared with the group and logged', async()=>{
+    const page=await openPage(browser, srv.url, {storage:{...VISITOR,'mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
+    await makeTrip(page);
+    await inPage(page, m=>m.toggleFav('maluaka'));
+    assert.deepEqual(await inPage(page, m=>Object.keys(m.trip.favBeaches||{})), ['maluaka']);
+    assert.equal(await page.evaluate(()=>localStorage.getItem('mdm-favbeach')), null, 'not a device favorite');
+    await page.click('[data-vtab="group"]'); await page.click('#logbox summary');
+    assert.match((await page.locator('.logline').allInnerTexts()).join(' | '), /added Maluaka to favorite beaches/);
+    // it can go on a day like any map spot
+    await page.click('[data-vtab="plan"]');
+    await page.locator('#tday-2026-12-02 [data-spot-add]').selectOption('beach:maluaka');
+    assert.ok((await page.locator('#tday-2026-12-02 .actitle').evaluateAll(e=>e.map(x=>x.value))).includes('Beach: Maluaka'));
+    await page.locator('#tday-2026-12-02 [data-go="beach:maluaka"]').click();
+    assert.match(await page.textContent('#ptitle'), /Maluaka/);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
   test('Explore tab: no South Maui section for visitors, and stars only on trip days', async()=>{
     const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
     await makeTrip(page);

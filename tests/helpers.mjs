@@ -108,7 +108,7 @@ export async function openPageIn(ctx, base, opts={}){
   await page.goto(base+'index.html?mdmtest'+hash);
   await page.waitForFunction(()=>window.__mdm && window.__mdm.S.events && !/Loading the map/.test(document.getElementById('pbody').textContent), null, { timeout:20000 });
   // Sections start closed; most tests read their contents, so open them all unless a test checks the closed state.
-  if(openAll) await page.evaluate(()=>{ ['south maui activities','community events','tides','surf','buoys','snorkel','weather','night sky'].forEach(k=>window.__mdm.OPEN[k]=1); window.__mdm.renderAll(); });
+  if(openAll) await page.evaluate(()=>{ ['south maui activities','community events','beaches','surf','buoys','snorkel','weather','night sky'].forEach(k=>window.__mdm.OPEN[k]=1); window.__mdm.renderAll(); });
   return page;
 }
 
