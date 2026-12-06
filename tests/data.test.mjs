@@ -54,6 +54,21 @@ test('surf.json is not stale: it covers the day the tides were refreshed (both w
   assert.ok(Object.keys(su.days).some(d=>d>=ti.updated), `surf forecast (issued ${su.issued}) has no day on or after ${ti.updated}; the NWS page was probably an old copy`);
 });
 
+// "3:53 AM HST Fri Dec 4" -> {ymd:'2026-12-04', pm:false}, taking the year from the run date
+function issuedDay(issued, runDay){
+  const m=/(\d{1,2}):?(\d\d)\s*(AM|PM)\b.*?\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\w*\.?\s+(\d{1,2})/i.exec(issued||'');
+  if(!m) return null;
+  const mon='janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[4].slice(0,3).toLowerCase())/3+1;
+  let y=+runDay.slice(0,4); if(mon===12 && runDay.slice(5,7)==='01') y--;     // a Dec 31 bulletin used on Jan 1
+  return {ymd:`${y}-${String(mon).padStart(2,'0')}-${String(+m[5]).padStart(2,'0')}`, pm:m[3].toUpperCase()==='PM'};
+}
+test('surf.json was issued today (or yesterday afternoon), not an old cached copy', ()=>{
+  const su=read('surf'), ti=read('tides'), d=issuedDay(su.issued, ti.updated);
+  assert.ok(d, `can't read the issue time "${su.issued}"; write it like "3:53 AM HST Fri Dec 4"`);
+  const yest=new Date(Date.parse(ti.updated+'T12:00:00Z')-864e5).toISOString().slice(0,10);
+  assert.ok(d.ymd===ti.updated || (d.ymd===yest && d.pm), `surf forecast was issued ${su.issued}, but this run is for ${ti.updated}. It must be from today or yesterday afternoon. Re-fetch the NWS page with a cache-busting &v=<unix time> parameter.`);
+});
+
 describe('tides.json', ()=>{
   const ti = read('tides');
   test('both stations have time-ordered high/low predictions', ()=>{
