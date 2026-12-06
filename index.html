@@ -112,6 +112,23 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   .lyr .sw{width:16px;height:16px}
   .hdr{right:max(12px,env(safe-area-inset-right,0px))}
 }
+/* Phones: a Map | Planner switch, so each gets the whole screen */
+.mview{display:none}
+@media (max-width:759px){
+  .mview{display:grid;grid-template-columns:1fr 1fr;gap:4px;position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:min(320px,calc(100vw - 32px));padding:4px;background:var(--panel);border-radius:999px;box-shadow:var(--shadow)}
+  .mview button{padding:9px 10px;border-radius:999px;font:700 14px var(--body);color:var(--ink-2)}
+  .mview button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
+  body[data-mv] .pbody{padding-bottom:84px}
+  /* Planner: the panel fills the screen under the header */
+  body[data-mv="plan"] .panel{top:calc(var(--hdrH,118px) + env(safe-area-inset-top,0px) + 20px);height:auto;bottom:0;transform:none;border-radius:18px 18px 0 0}
+  body[data-mv="plan"] .grip, body[data-mv="plan"] .rail{display:none}
+  /* Map: the panel is out of the way; picking a spot shows a short preview above the switch */
+  body[data-mv="map"] .panel{bottom:calc(env(safe-area-inset-bottom,0px) + 62px);border-radius:18px;left:8px;right:8px;transform:translateY(calc(100% + 80px))}
+  body[data-mv="map"] .panel.open{transform:translateY(calc(100% - 118px))}
+  body[data-mv="map"] .panel.open .ptop{cursor:pointer}
+  body[data-mv="map"] .rail{bottom:calc(env(safe-area-inset-bottom,0px) + 72px)}
+  body[data-mv="map"].peek .rail{bottom:calc(env(safe-area-inset-bottom,0px) + 190px)}
+}
 /* Phones: iPhone Safari zooms the page in (and leaves it wider than the screen) when a text box under 16px is tapped */
 @media (max-width:759px), (pointer:coarse){
   input, select, textarea, .ask input, .tform input, .tform select, .meal input, .actadd input, .actitle, .cmtform textarea, .slotsel, .cmtrow select, #cmtfilter{font-size:16px!important}
@@ -504,6 +521,7 @@ a.row.hl{text-decoration:none;color:inherit}
   <div class="ptop"><button class="back" id="back" hidden aria-label="Back to the day plan">‹</button><h2 id="ptitle">Today</h2></div>
   <div class="pbody" id="pbody"></div>
 </aside>
+<nav class="mview" id="mview" aria-label="Show the map or the planner"><button type="button" data-mv="map" aria-pressed="false">🗺️ Map</button><button type="button" data-mv="plan" aria-pressed="false">📋 Planner</button></nav>
 <div class="toast" id="toast"></div>
 <div class="welcome" id="welcome" hidden role="dialog" aria-modal="true" aria-labelledby="wTitle">
   <div class="wcard">
@@ -1534,7 +1552,7 @@ function renderMarkers(){
     l.el.classList.toggle('sel',S.sel?.type==='town'&&S.sel.id===l.t); });
   { const il=SunCalc.getMoonIllumination(new Date()), sw=document.querySelector('.lyr[data-l="sky"] .sw');
     if(sw){ sw.innerHTML=moonSvg(il.phase,il.fraction,7); sw.title=PHASES.find(p=>il.phase<p[0])[1]+', '+Math.round(il.fraction*100)+'% lit'; } }
-  { const fav=favBeaches(); BEACHES.forEach(p=>{ const o=M.beach[p.id]; if(!o) return; o.el.classList.toggle('hide',!S.layers.beach); o.el.classList.toggle('fav',fav.has(p.id)); o.el.classList.toggle('sel',S.sel?.type==='beach'&&S.sel.id===p.id); }); }
+  { const fav=favBeaches(); BEACHES.forEach(p=>{ const o=M.beach[p.id]; if(!o) return; const isSel=S.sel?.type==='beach'&&S.sel.id===p.id; o.el.classList.toggle('hide',!S.layers.beach || (S.beachZone && p.zone!==S.beachZone && !isSel)); o.el.classList.toggle('fav',fav.has(p.id)); o.el.classList.toggle('sel',S.sel?.type==='beach'&&S.sel.id===p.id); }); }
   PLACES.forEach(p=>{ const o=M.place[p.id]; if(!o) return; o.el.classList.toggle('hide',!S.layers.aw); o.el.classList.toggle('sel',S.sel?.type==='place'&&S.sel.id===p.id); });
   if(M.sky){ const n=night(ds), pk=peakOn(ds); M.sky.el.querySelector('.mn').innerHTML=moonSvg(n.phase,n.frac,13);
     M.sky.el.querySelector('.tag').textContent = pk ? '☄️ '+pk.name+' tonight' : 'Stargazing';
@@ -1657,7 +1675,7 @@ function feePill(b){ return b.fee==='free'?'<span class="pill p-good">Free parki
 function beachRow(b, fav, key){
   const icons=[hasRest(b)&&'🚻', hasShower(b)&&'🚿', b.guard&&'🛟'].filter(Boolean).join('');
   return `<details class="beach" data-keep="${key}:${b.id}"${keepOpen(key+':'+b.id)}><summary><span class="nm">${esc(b.name)}<small>${esc(b.area)}</small></span><span class="bam" aria-label="${esc([hasRest(b)&&'restrooms',hasShower(b)&&'showers',b.guard&&'lifeguard'].filter(Boolean).join(', ')||'no facilities listed')}">${icons}</span><button type="button" class="bstar${fav?' on':''}" data-fav="${b.id}" aria-pressed="${fav}" aria-label="${fav?'Remove '+esc(b.short)+' from':'Add '+esc(b.short)+' to'} favorites">${fav?'★':'☆'}</button></summary>
-    <div class="bbody">${feePill(b)}${beachFacts(b)}<div class="bbtns"><button type="button" class="tbtn" data-go="beach:${b.id}">📍 Show on map</button>${safeUrl(b.src)?`<a class="tbtn" href="${esc(b.src)}" target="_blank" rel="noopener">Source ↗</a>`:''}${safeUrl(b.src2)?`<a class="tbtn" href="${esc(b.src2)}" target="_blank" rel="noopener">Parking rules ↗</a>`:''}</div></div></details>`; }
+    <div class="bbody">${feePill(b)}${beachFacts(b)}<div class="bbtns"><button type="button" class="tbtn" data-go="beach:${b.id}" data-map>📍 Show on map</button>${safeUrl(b.src)?`<a class="tbtn" href="${esc(b.src)}" target="_blank" rel="noopener">Source ↗</a>`:''}${safeUrl(b.src2)?`<a class="tbtn" href="${esc(b.src2)}" target="_blank" rel="noopener">Parking rules ↗</a>`:''}</div></div></details>`; }
 function southTides(ds){
   const P=preds('makena'); if(!P.length) return '<p class="note">Tide predictions are loading.</p>';
   const ws=lowWindows(ds,P), sh=t=>clock(t).replace(' AM','a').replace(' PM','p');
@@ -1666,7 +1684,9 @@ function southTides(ds){
 function beachesSection(ds){
   const fav=favBeaches(), shared=S.mode==='visitor' && S.trip;
   let h=`<section class="sec"><div class="sech"><span class="dot" style="background:var(--sand)"></span><h3>Beaches</h3><small>${fav.size?fav.size+' favorite'+(fav.size===1?'':'s'):'Amenities & tides'}</small></div>`;
-  for(const [z,Z] of Object.entries(BEACH_ZONES)){ const list=BEACHES.filter(b=>b.zone===z), favs=list.filter(b=>fav.has(b.id));
+  const only=S.beachZone && BEACH_ZONES[S.beachZone] ? S.beachZone : null;
+  if(only) h+=`<p class="note" style="margin:0 0 4px">Showing ${esc(BEACH_ZONES[only].name)} only. <button type="button" class="linkbtn" data-bzone-all>Show all zones</button></p>`;
+  for(const [z,Z] of Object.entries(BEACH_ZONES)){ if(only && z!==only) continue; const list=BEACHES.filter(b=>b.zone===z), favs=list.filter(b=>fav.has(b.id));
     h+=`<details class="bzone" data-keep="zone:${z}"${keepOpen('zone:'+z)}><summary><span class="nm">${esc(Z.name)}<small>${list.length?list.length+' beaches':'Coming soon'} · ${esc(Z.areas)}${favs.length?` · ⭐ ${favs.length}`:''}</small></span></summary>`
       +(list.length ? '' : `<p class="note" style="margin:4px 0 8px">${esc(Z.name)} beaches are coming soon.</p>`)+(z==='south'?southTides(ds):'')
       +(!list.length ? '</details>' : '')+(list.length ? `<div class="bfav"><h5>⭐ Favorites${shared?' <small>shared with everyone on this trip</small>':''}</h5>${favs.length?favs.map(b=>beachRow(b,true,'fav')).join(''):`<p class="note" style="margin:0">Tap ☆ on a beach to save it here${shared?' so the whole group sees it':''}.</p>`}</div>`
@@ -1797,6 +1817,7 @@ function setMode(m){
   HOME = m==='visitor' && S.trip ? tripHome(S.trip) : LOCAL_HOME;
   if(m==='visitor' && !S.trip){ const cur=lsGet(CUR_KEY,null); if(cur) openTrip(cur); }
   showWelcome(false); S.sel=null; renderModeBtn(); renderAll();
+  if(typeof setMView==='function' && lsGet('mdm-mview',null)==null) setMView(m==='visitor'?'plan':'map', true);   /* visitors start in the planner on phones */
 }
 const tripHome = t => TOWNS.some(x=>x.name===t.town) ? t.town : LOCAL_HOME;
 const addDay = (d,n) => ymd(new Date(Date.parse(d+'T12:00:00Z')+n*864e5));
@@ -2090,7 +2111,7 @@ function planView(t){
       +`<div class="acts"><h5>Activities</h5>`
       +carriedActs(t,d).map(c=>`<div class="titem cont"><button type="button" class="actchip" data-jump="${c.from}" aria-label="Starts ${esc(dayShort(c.from))}; show that day">Day ${c.n} of ${c.of}</button><span class="nm2 conttitle">${esc(c.a.title)}<small>Multi-day · started ${esc(dayShort(c.from))}</small></span></div>`).join('')
       +actList(day).map(([id,a0])=>{ const a={...a0,_from:d}, lab=timeLabel(a), open=S.actEdit===id, sl=slotsOf(a), later=tripDays(t).filter(x=>x>d);
-        return `<div class="titem"><button type="button" class="actchip${lab?'':' empty'}" data-act-time-open="${esc(id)}" aria-expanded="${open}" aria-label="Time for ${esc(a.title)}: ${esc(lab||'none')}">${esc(lab||'🕘 Time')}</button><textarea class="actitle nm2" rows="1" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" aria-label="Activity name (tap to edit)">${esc(a.title)}</textarea>${a.link==='sky:'?`<button class="x pin" data-sky-night="${d}" aria-label="See the night sky for ${esc(L.long)}">🌌</button>`:a.link?.endsWith(':*')?`<button class="x pin" data-spot-find="${esc(a.link)}" data-title="${esc(a.title)}" aria-label="Find ${esc(a.title)} on the map">📍</button>`:a.link?`<button class="x pin" data-go="${esc(a.link)}" aria-label="Show ${esc(a.title)} on the map">📍</button>`:''}<button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`
+        return `<div class="titem"><button type="button" class="actchip${lab?'':' empty'}" data-act-time-open="${esc(id)}" aria-expanded="${open}" aria-label="Time for ${esc(a.title)}: ${esc(lab||'none')}">${esc(lab||'🕘 Time')}</button><textarea class="actitle nm2" rows="1" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" aria-label="Activity name (tap to edit)">${esc(a.title)}</textarea>${a.link==='sky:'?`<button class="x pin" data-sky-night="${d}" aria-label="See the night sky for ${esc(L.long)}">🌌</button>`:a.link?.endsWith(':*')?`<button class="x pin" data-spot-find="${esc(a.link)}" data-map data-title="${esc(a.title)}" aria-label="Find ${esc(a.title)} on the map">📍</button>`:a.link?`<button class="x pin" data-go="${esc(a.link)}" data-map aria-label="Show ${esc(a.title)} on the map">📍</button>`:''}<button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`
           +(open?`<div class="tpick" data-tpick="${esc(id)}" data-d="${d}"><div class="tslots" role="group" aria-label="Time of day">${[['am','Morning'],['pm','Afternoon'],['eve','Evening'],['all','All day']].map(([k,n])=>`<button type="button" data-slot-tog="${k}" aria-pressed="${sl.includes(k)}">${n}</button>`).join('')}</div>
             <div class="ttimes"><label>Start <input type="time" data-act-time="time" value="${esc(a.time||'')}"></label><label>End <input type="time" data-act-time="end" value="${esc(a.end||'')}"${a.time?'':' disabled'}></label></div>${later.length?`<div class="ttimes"><label>Multi-day <select data-act-until aria-label="Activity lasts until">${['',...later].map(x=>`<option value="${x}"${(a.until||'')===x?' selected':''}>${x?'through '+esc(dayShort(x)):'Just this day'}</option>`).join('')}</select></label></div>`:''}<div class="ttimes"><button type="button" class="linkbtn" data-tpick-clear>Clear</button><button type="button" class="tbtn pri" data-tpick-done>Done</button></div></div>`:''); }).join('')
       +`<form class="actadd" data-act-add="${d}"><input data-tin-free maxlength="120" placeholder="Add an activity" aria-label="New activity for ${esc(L.long)}"><button type="submit">Add</button></form><label class="spotadd">📍 <select data-spot-add="${d}" aria-label="Add a map spot to ${esc(L.long)}"><option value="">Add a spot from the map…</option>${(()=>{ const g={}; spotList().forEach(x=>(g[x.group]=g[x.group]||[]).push(x)); return Object.entries(g).map(([k,v])=>`<optgroup label="${esc(k)}">${v.map(x=>`<option value="${esc(x.link)}">${x.icon} ${esc(x.label||x.title)}</option>`).join('')}</optgroup>`).join(''); })()}</select></label></div>`
@@ -2170,7 +2191,7 @@ function bindVisitor(b){
   b.querySelectorAll('[data-spot-add]').forEach(el=>el.onchange=()=>{ if(!el.value) return; const custom=spotFor(el.value)?.custom, id=addSpot(el.value, el.dataset.spotAdd); if(!id) return;
     if(custom){ renderPanel(true); const ta=$('pbody').querySelector(`[data-act-title="${id}"]`); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); } toast('✏️ Type the spot’s name'); }
     else { S.actEdit=id; toast('📌 Added'); renderPanel(true); } });
-  b.querySelectorAll('[data-spot-find]').forEach(el=>el.onclick=()=>findSpot(el.dataset.spotFind, el.closest('.titem')?.querySelector('.actitle')?.value||el.dataset.title));
+  b.querySelectorAll('[data-spot-find]').forEach(el=>el.onclick=()=>{ findSpot(el.dataset.spotFind, el.closest('.titem')?.querySelector('.actitle')?.value||el.dataset.title); if(isPhone()) setMView('map'); });
   b.querySelectorAll('[data-act-time-open]').forEach(el=>el.onclick=()=>{ S.actEdit = S.actEdit===el.dataset.actTimeOpen ? null : el.dataset.actTimeOpen; renderPanel(true); });
   b.querySelectorAll('[data-tpick]').forEach(pk=>{ const id=pk.dataset.tpick, d=pk.dataset.d, a=()=>S.trip.days[d].acts[id], base=['days',d,'acts',id];
     const logIt = () => { const x=a(); return `set the time for “${x.title}” on ${dayShort(d)}: ${timeLabel(x)||'no time'}`; };
@@ -2271,7 +2292,8 @@ function renderPanel(force){
     $('askq').oninput=e=>{ S.askDraft=e.target.value; }; if(hadFocus){ const i=$('askq'); i.focus(); i.setSelectionRange(i.value.length,i.value.length); } }
   b.querySelectorAll('[data-ask]').forEach(el=>el.onclick=()=>runAsk(el.dataset.ask));
   b.querySelectorAll('[data-ask-clear]').forEach(el=>el.onclick=()=>{ S.ask=null; S.askDraft=null; renderPanel(); });
-  b.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{ const [type,id]=el.dataset.go.split(':'); select({type,id},true); });
+  b.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{ const [type,id]=el.dataset.go.split(':'); select({type,id},true); if(el.hasAttribute('data-map') && isPhone()) setMView('map'); });
+  b.querySelectorAll('[data-bzone-all]').forEach(el=>el.onclick=()=>{ S.beachZone=null; renderMarkers(); renderPanel(true); toast('Showing beaches in every zone'); });
   b.querySelectorAll('[data-fav]').forEach(el=>el.onclick=e=>{ e.preventDefault(); e.stopPropagation(); toggleFav(el.dataset.fav); });
   b.querySelectorAll('details[data-keep]').forEach(el=>el.ontoggle=()=>{ S.keepOpen=S.keepOpen||{}; S.keepOpen[el.dataset.keep]=el.open; });
   b.querySelectorAll('[data-sky-night]').forEach(el=>el.onclick=()=>{ S.skyDay=el.dataset.skyNight; select({type:'sky'},false); $('pbody').querySelector('.skyrow[aria-expanded="true"]')?.scrollIntoView({block:'start'}); });
@@ -2510,8 +2532,19 @@ $('back').onclick=()=>{ S.sel=null; renderMarkers(); renderPanel(); map.fitBound
 map.on('click',()=>{ if(S.sel){ S.sel=null; renderMarkers(); renderPanel(); } });
 
 /* sheet (phone) */
-function openSheet(on){ $('panel').classList.toggle('open',on); }
-$('grip').onclick=()=>openSheet(!$('panel').classList.contains('open'));
+const isPhone = () => innerWidth<760;
+function openSheet(on){ $('panel').classList.toggle('open',on); document.body.classList.toggle('peek', !!on); }
+const MV_KEY='mdm-mview';
+function setMView(v, quiet){                                   // phones only: Map or Planner, each on the whole screen
+  if(v!=='map' && v!=='plan') return; S.mview=v; document.body.dataset.mv=v; if(!quiet) lsSet(MV_KEY,v);
+  document.querySelectorAll('#mview [data-mv]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mv===v)));
+  if(v==='map'){ openSheet(!!S.sel); setTimeout(()=>{ try{ map.resize(); }catch(e){} },0); }
+}
+document.querySelectorAll('#mview [data-mv]').forEach(b=>b.onclick=()=>setMView(b.dataset.mv));
+$('grip').onclick=()=>{ if(isPhone() && S.mview==='map'){ setMView('plan'); return; } openSheet(!$('panel').classList.contains('open')); };
+document.querySelector('#panel .ptop').addEventListener('click',e=>{ if(isPhone() && S.mview==='map' && !e.target.closest('#back')) setMView('plan'); });   /* tap the preview to open it */
+{ const hdr=document.querySelector('.hdr'), setH=()=>document.documentElement.style.setProperty('--hdrH', hdr.offsetHeight+'px'); setH(); try{ new ResizeObserver(setH).observe(hdr); }catch(e){} }
+{ const saved=lsGet(MV_KEY,null); setMView(saved==='map'||saved==='plan' ? saved : (localStorage.getItem('mdm-mode')==='visitor' ? 'plan' : 'map'), true); }
 
 /* controls */
 function setView(v){ S.view=v; S.sel=null; renderAll(); }
@@ -2534,7 +2567,7 @@ function openBeachMenu(btn){
 function pickBeachZone(z){
   if(z==='off'){ setLayer('beach',false); S.beachZone=null; toast('Hiding beaches'); return; }
   const Z=BEACH_ZONES[z]; if(!Z) return;
-  S.beachZone=z; setLayer('beach',true); S.keepOpen=S.keepOpen||{}; S.keepOpen['zone:'+z]=true; OPEN['beaches']=1;   /* the sidebar opens to that zone too */
+  S.beachZone=z; setLayer('beach',true); if(S.loaded) renderMarkers(); S.keepOpen=S.keepOpen||{}; S.keepOpen['zone:'+z]=true; OPEN['beaches']=1;   /* the sidebar opens to that zone too */
   document.querySelector('#pbody details[data-keep="zone:'+z+'"]')?.setAttribute('open','');
   if(typeof map!=='undefined' && map.fitBounds) map.fitBounds(Z.bounds,{padding:fitPad(),duration:1300,pitch:map.getPitch()});
   const n=BEACHES.filter(b=>b.zone===z).length; toast(n ? 'Showing '+Z.name+' beaches' : Z.name+' beaches are coming soon');
@@ -2576,7 +2609,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 

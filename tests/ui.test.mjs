@@ -145,6 +145,12 @@ describe('beaches', ()=>{
     if(await page.evaluate(()=>!!window.__mdm.map)) assert.deepEqual(await page.evaluate(()=>window.__fit[0]), await page.evaluate(()=>window.__mdm.BEACH_ZONES.west.bounds), 'zooms to the West Side');
     await page.click('.lyr[data-l="beach"]'); await page.click('#beachMenu [data-bzone="south"]');
     assert.equal(await page.getAttribute('details.bzone[data-keep="zone:south"]','open'), '', 'the sidebar opens to that zone');
+    // only that zone: on the map and in the sidebar, with a way back to all zones
+    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('.mk[aria-label$="(beach)"]')].filter(e=>!e.classList.contains('hide')).length), await page.evaluate(()=>window.__mdm.S.loaded ? window.__mdm.BEACHES.filter(b=>b.zone==='south').length : 0));
+    assert.equal(await page.locator('details.bzone').count(), 1);
+    await page.click('[data-bzone-all]');
+    assert.equal(await page.locator('details.bzone').count(), 4);
+    await page.click('.lyr[data-l="beach"]'); await page.click('#beachMenu [data-bzone="south"]');
     await page.click('.lyr[data-l="beach"]');
     assert.equal(await page.getAttribute('#beachMenu [data-bzone="south"]','aria-current'), 'true');
     await page.click('#beachMenu [data-bzone="off"]');
@@ -359,6 +365,38 @@ describe('after work and Ask', ()=>{
 });
 
 describe('phone layout', ()=>{
+  test('phones get a Map | Planner switch: each fills the screen, a pin shows a preview, Show on map goes back to the map', async()=>{
+    const page=await openPage(browser, srv.url, {viewport:{width:390,height:844}, openAll:false});
+    assert.ok(await page.isVisible('#mview'));
+    assert.equal(await page.getAttribute('#mview [data-mv="map"]','aria-pressed'), 'true', 'locals start on the map');
+    const panelTop=()=>page.evaluate(()=>Math.round(document.getElementById('panel').getBoundingClientRect().top));
+    assert.ok(await panelTop() >= 844, 'map view: the planner is out of the way');
+    await page.click('#mview [data-mv="plan"]');
+    await page.waitForFunction(()=>document.getElementById('panel').getBoundingClientRect().top < 300);
+    assert.equal(await page.isVisible('.rail'), false, 'no layer buttons over the planner');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('mdm-mview')), '"plan"', 'remembered');
+    // a beach's Show on map switches to the map with a preview of the card
+    const sec=page.locator('#pbody > .sec',{has:page.locator('h3',{hasText:'Beaches'})});
+    await sec.locator('.sech').click(); await sec.locator('details.bzone[data-keep="zone:south"] > summary').click();
+    await sec.locator('details.beach[data-keep="all:kam3"] summary .nm').click();
+    await sec.locator('details.beach[data-keep="all:kam3"] [data-map]').click();
+    assert.equal(await page.getAttribute('#mview [data-mv="map"]','aria-pressed'), 'true');
+    await page.waitForFunction(()=>{ const t=document.getElementById('panel').getBoundingClientRect().top; return t>600 && t<844; });
+    assert.match(await page.textContent('#ptitle'), /Kamaʻole III/);
+    await page.click('#ptitle');   // tap the preview to open it
+    assert.equal(await page.getAttribute('#mview [data-mv="plan"]','aria-pressed'), 'true');
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+  test('visitors start in the planner on a phone; computers never show the switch', async()=>{
+    const page=await openPage(browser, srv.url, {viewport:{width:390,height:844}, storage:{'mdm-mode':'visitor'}, openAll:false});
+    assert.equal(await page.getAttribute('#mview [data-mv="plan"]','aria-pressed'), 'true');
+    assert.ok(await page.isVisible('#tname'));
+    await page.context().close();
+    const desk=await openPage(browser, srv.url, {openAll:false});
+    assert.equal(await desk.isVisible('#mview'), false);
+    await desk.context().close();
+  });
   test('long activity names wrap instead of being cut off', async()=>{
     const page=await openPage(browser, srv.url, {viewport:{width:375,height:812}, storage:{'mdm-mode':'visitor','mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
     await page.fill('#tname','T'); await page.fill('#tstart','2026-12-01'); await page.fill('#tend','2026-12-02'); await page.click('#tripf button[type=submit]'); await page.waitForSelector('.tripbar');
