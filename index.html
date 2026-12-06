@@ -308,6 +308,9 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .cmtrow button:disabled,.cmtform textarea:disabled{opacity:.5}
 .changes{margin-top:14px}
 .logline{margin:0 0 6px;font-size:12.5px;color:var(--ink-2);line-height:1.35}.logline b{color:var(--ink)}.logline small{color:var(--ink-3)}
+.subh{margin:14px 0 4px;font:800 13px var(--display);color:var(--ink)}
+.subh small{font:600 11px var(--body);color:var(--ink-3);margin-left:4px}
+a.row.hl{text-decoration:none;color:inherit}
 .acts{margin-top:8px}
 .actitle{flex:1;min-width:0;font:600 13.5px var(--body);color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 6px}
 .actitle:hover{border-color:var(--line)}
@@ -620,8 +623,8 @@ function mwNote(ds){
 /* ---------- weather (live from Open-Meteo, in the viewer's browser) ---------- */
 const TOWNS = LABELS.filter(l=>l[3]==='town').map(([name,lng,lat])=>({name,lng,lat}));
 const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude='+TOWNS.map(t=>t.lat).join(',')+'&longitude='+TOWNS.map(t=>t.lng).join(',')
-  +'&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,is_day'
-  +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max'
+  +'&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day'
+  +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant'
   +'&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=Pacific%2FHonolulu&forecast_days=6';
 const WX_KEY='mdm-weather-v1';
 try{ const c=JSON.parse(localStorage.getItem(WX_KEY)||'null'); if(c && c.towns && Date.now()-c.at<6*36e5){ S.wx=c; S.wxState='cached'; } }catch(e){}
@@ -669,8 +672,8 @@ async function loadWeather(){
     if(!Array.isArray(j)) j=[j];
     const towns={};
     TOWNS.forEach((t,i)=>{ const x=j[i]; if(!x||!x.current||!x.daily) return; const c=x.current, d=x.daily;
-      towns[t.name]={ now:{t:c.temperature_2m,feels:c.apparent_temperature,rh:c.relative_humidity_2m,code:c.weather_code,wind:c.wind_speed_10m,dir:c.wind_direction_10m,day:c.is_day},
-        days:(d.time||[]).map((ds,k)=>({d:ds,code:d.weather_code?.[k],hi:d.temperature_2m_max?.[k],lo:d.temperature_2m_min?.[k],rain:d.precipitation_probability_max?.[k],wind:d.wind_speed_10m_max?.[k]})) }; });
+      towns[t.name]={ now:{t:c.temperature_2m,feels:c.apparent_temperature,rh:c.relative_humidity_2m,code:c.weather_code,wind:c.wind_speed_10m,dir:c.wind_direction_10m,gust:c.wind_gusts_10m,day:c.is_day},
+        days:(d.time||[]).map((ds,k)=>({d:ds,code:d.weather_code?.[k],hi:d.temperature_2m_max?.[k],lo:d.temperature_2m_min?.[k],rain:d.precipitation_probability_max?.[k],wind:d.wind_speed_10m_max?.[k],gust:d.wind_gusts_10m_max?.[k],dir:d.wind_direction_10m_dominant?.[k]})) }; });
     if(!Object.keys(towns).length) throw new Error('wx empty');
     S.wx={at:Date.now(),towns}; S.wxState='ok';
     try{ localStorage.setItem(WX_KEY,JSON.stringify(S.wx)); }catch(e){}
@@ -725,7 +728,7 @@ function wxSection(ds){
 }
 function townCard(name){
   setTitle(name,true); const w=S.wx?.towns?.[name];
-  if(!w) return `<p class="note" style="margin-top:14px">${wxMissing()}</p>`;
+  if(!w) return `<p class="note" style="margin-top:14px">${wxMissing()}</p>`+townHighlights(name);
   const ds=activeDay(), today=todayStr(), td=w.days.find(x=>x.d===today)||w.days[0];
   const [ic,txt]=wxInfo(w.now.code,w.now.day);
   let h=`<div class="wxnow"><span class="ic" role="img" aria-label="${esc(txt)}">${ic}</span><div><div class="v">${deg(w.now.t)}</div><div class="u">${esc(txt)} right now</div></div></div>`;
@@ -739,8 +742,62 @@ function townCard(name){
     h+=`<section class="sec"><div class="sech"><h3>Next 5 days</h3><small>Low / high</small></div>`+next.map(x=>{ const [i2,t2]=wxInfo(x.code,1), L=dlab(x.d);
       return `<div class="wxd${x.d===ds&&ds!==today?' on':''}"><b>${L.dow}</b><span class="ic" role="img" aria-label="${esc(t2)}">${i2}</span><span class="wxbar" aria-hidden="true"><i style="left:${X(x.lo).toFixed(1)}%;width:${Math.max(4,X(x.hi)-X(x.lo)).toFixed(1)}%"></i></span><span class="num" style="font-size:12px">${deg(x.lo)} / ${deg(x.hi)}${x.rain?` <span class="rain" title="Chance of rain">💧${Math.round(x.rain)}%</span>`:''}</span></div>`; }).join('')+'</section>';
   }
+  h+=townHighlights(name);
   h+=`<p class="foot">Open-Meteo forecast for ${esc(name)}, updated ${clock(S.wx.at)}. It refreshes when you reload the page and every 15 minutes while the page is open.</p>`;
   return h;
+}
+
+/* ---------- wind report (Open-Meteo, same live weather as the towns) ---------- */
+// face = the direction each coast looks out to sea; wind blowing from that way is onshore, from behind it is offshore
+const WIND_SPOTS=[
+  {town:'Kīhei',   label:'South shore', sub:'Kīhei · Wailea',     face:255},
+  {town:'Lahaina', label:'West side',   sub:'Lahaina · Kāʻanapali', face:255},
+  {town:'Kapalua', label:'Northwest',   sub:'Kapalua · Honolua',  face:330},
+  {town:'Pāʻia',   label:'North shore', sub:'Pāʻia · Hoʻokipa',   face:15},
+  {town:'Hāna',    label:'East side',   sub:'Hāna',               face:80},
+];
+function windRel(from, face){ if(from==null) return null; const d=Math.abs(((from-face)%360+540)%360-180); return d<=50?'onshore':d>=130?'offshore':'cross-shore'; }
+function windRate(mph, rel){
+  if(mph==null) return {k:'mute',t:'—'};
+  if(mph<=7) return {k:'good',t:'Light'};
+  if(mph>=25) return {k:'poor',t:'Very windy'};
+  if(rel==='offshore') return mph<=20 ? {k:'good',t:'Offshore'} : {k:'fair',t:'Strong offshore'};
+  if(rel==='onshore') return mph<=11 ? {k:'fair',t:'Light onshore'} : {k:'poor',t:'Onshore'};
+  return mph<=14 ? {k:'fair',t:'Cross-shore'} : {k:'poor',t:'Choppy'};
+}
+function windFor(spot, ds){
+  const w=S.wx?.towns?.[spot.town]; if(!w) return null;
+  if(ds===todayStr() && w.now?.wind!=null) return {mph:w.now.wind, gust:w.now.gust, dir:w.now.dir, now:true};
+  const d=w.days?.find(x=>x.d===ds); return d && d.wind!=null ? {mph:d.wind, gust:d.gust, dir:d.dir, now:false} : null;
+}
+function windSection(ds){
+  let h=`<h4 class="subh">💨 Wind <small>${ds===todayStr()?'right now':'forecast peak'}</small></h4>`;
+  if(!S.wx) return h+`<p class="note">${S.wxState==='failed'?'Wind didn’t load.':'Loading wind…'}</p>`;
+  h+=WIND_SPOTS.map(sp=>{ const x=windFor(sp,ds); if(!x) return '';
+    const rel=windRel(x.dir, sp.face), r=windRate(x.mph, rel);
+    return `<div class="row" style="cursor:default"><span class="nm">${esc(sp.label)}<small>${esc(sp.sub)} · ${Math.round(x.mph)} mph${x.dir!=null?' from the '+compass(x.dir):''}${x.gust!=null?', gusts '+Math.round(x.gust):''}</small></span><span class="pill p-${r.k}" title="${esc(rel||'')}">${esc(r.t)}</span></div>`; }).join('');
+  return h+`<p class="foot" style="padding-top:4px">Offshore or light wind usually means cleaner waves; trade winds often build after late morning, so early sessions tend to be smoother.</p>`;
+}
+
+/* ---------- town highlights (shown on each town's card; Road to Hāna stops come later) ---------- */
+const TOWN_HL={
+  'Kīhei':[['🏖️','Kamaʻole Beach Parks I–III','Three sandy beach parks with lifeguards, showers and grassy picnic areas.'],['🛝','Kalama Park','Big beach park with a playground, skate park and ball fields.'],['🐦','Keālia Pond National Wildlife Refuge','Coastal boardwalk for spotting native waterbirds; great with kids.'],['🐋','Humpback Whale Sanctuary visitor center','Free exhibits and a lookout over the bay; best in whale season (Dec–Apr).'],['🌅','Keawakapu Beach','Long, quieter sandy beach; a favorite sunset spot.']],
+  'Wailea':[['🚶','Wailea Beach Path','Paved oceanfront walk past the resorts between Ulua and Polo beaches.'],['🤿','Ulua & Mokapu beaches','Calm mornings and good reef snorkeling off the rocky point.'],['🏖️','Wailea Beach','Wide golden beach in front of the resorts, with public access and parking.'],['🛍️','The Shops at Wailea','Shops and restaurants, plus free weekly cultural activities.']],
+  'Mākena':[['🏝️','Big Beach (Oneloa), Mākena State Park','Huge, wild sandy beach; strong shorebreak, so watch the kids.'],['🐢','Maluaka Beach','Calm mornings and turtles along the reef (often called Turtle Town).'],['⛪','Keawalaʻi Congregational Church','Historic 1855 lava-rock church right on the water.'],['🌋','ʻĀhihi-Kīnaʻu & La Perouse Bay','Rugged lava coast and protected reserve at the end of the road.']],
+  'Kula':[['💜','Aliʻi Kula Lavender','Lavender farm with garden walks and big views of the island.'],['🎃','Kula Country Farms','Family farm stand with seasonal U-pick and a pumpkin patch in fall.'],['🌺','Kula Botanical Garden','Easy garden walk with native and tropical plants.'],['🐐','Surfing Goat Dairy','Goat farm with tours and cheese tasting; kids love the goats.'],['☕','Grandma’s Coffee House (Keokea)','Upcountry coffee stop on the way to Keokea Park.'],['🌄','Haleakalā National Park','The summit road starts above Kula; see the Night sky card for summit weather.']],
+  'Makawao':[['🎨','Hui Noʻeau Visual Arts Center','Art center in a historic estate with galleries, classes and holiday markets.'],['🍩','Komoda Store & Bakery','Old-time bakery known for cream puffs and stick doughnuts; go early.'],['🛍️','Makawao Town','Paniolo (cowboy) town with galleries and shops along Baldwin Ave.'],['🌲','Makawao Forest Reserve','Shady trails through eucalyptus and pine.']],
+  'Pāʻia':[['🐢','Hoʻokipa Beach Park','Turtles rest on the sand in the afternoon; watch pro surfers and windsurfers.'],['👶','Baby Beach (Spreckelsville)','Reef-protected shallow water, good for little ones.'],['🛍️','Pāʻia Town','Surf shops, boutiques and food on the North Shore.'],['🐟','Mama’s Fish House','Famous oceanfront fish restaurant in Kuʻau; book ahead.']],
+  'Kahului':[['🎭','Maui Arts & Cultural Center','Concerts, shows and films; check the calendar.'],['🪁','Kanahā Beach Park','Shady beach park; watch kitesurfers on windy afternoons.'],['🐦','Kanahā Pond Wildlife Sanctuary','Short stop to see native stilts and ducks.'],['🛒','Queen Kaʻahumanu Center','Shopping center with a farmers market and family events.']],
+  'Wailuku':[['⛰️','ʻĪao Valley State Monument','Lush valley and the ʻĪao Needle; check state park hours and fees before you go.'],['🏯','Kepaniwai Heritage Gardens','Free gardens on the way to ʻĪao celebrating Maui’s cultures.'],['🏛️','Bailey House Museum','Maui history museum in an 1830s missionary home.'],['🍍','Maui Tropical Plantation (Waikapū)','Plantation grounds with shops, food and tram tours.']],
+  'Kapalua':[['🤿','Honolua Bay','Marine reserve: snorkeling on calm summer days, big surf in winter.'],['🏖️','Kapalua Bay','Sheltered crescent beach; calm and family-friendly.'],['🚶','Kapalua Coastal Trail','Easy coastal walk from Kapalua Bay toward D.T. Fleming Beach.'],['🌊','Nāpili Bay','Calm sandy bay; turtles and good snorkeling in the mornings.']],
+  'Lahaina':[['🤿','Kāʻanapali Beach & Black Rock','Long beach with snorkeling around Puʻu Kekaʻa (Black Rock).'],['🛍️','Whalers Village','Kāʻanapali shopping center with free weekly activities.'],['👶','Launiupoko Beach Park','Rock-ringed keiki pool and an easy beginner surf break.'],['🐠','Olowalu','Shallow reef off the highway for snorkeling on calm days.']],
+};
+const TOWN_HL_NOTE={'Lahaina':'Much of historic Lahaina town is still rebuilding after the 2023 wildfire. Please respect closed areas and support local businesses that have reopened.'};
+function townHighlights(name){
+  const list=TOWN_HL[name]; if(!list) return '';
+  const q=n=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(n+', '+name+', Maui');
+  return `<section class="sec"><div class="sech"><h3>Town highlights</h3><small>${list.length}</small></div>${TOWN_HL_NOTE[name]?`<p class="note" style="margin:0 0 6px">${esc(TOWN_HL_NOTE[name])}</p>`:''}`
+    +list.map(([ic,n,d])=>`<a class="row hl" href="${q(n)}" target="_blank" rel="noopener"><span class="awic" aria-hidden="true">${ic}</span><span class="nm">${esc(n)}<small>${esc(d)}</small></span><span class="muted" aria-label="Open in Google Maps">↗</span></a>`).join('')+'</section>';
 }
 
 /* ---------- Haleakalā summit weather (Open-Meteo at the summit's real elevation, read live) ---------- */
@@ -843,10 +900,10 @@ function shoreFromBuoys(key){
 const buoyTxt = b => `${compass(b.d)} ${b.h.toFixed(1)} ft @ ${Math.round(b.p)}s`;
 const agoTxt = ms => { const m=Math.round((Date.now()-ms)/6e4); return m<60 ? m+' min ago' : m<36*60 ? Math.round(m/60)+' hr ago' : dlab(ymd(new Date(ms-HST))).md; };
 const lagTxt = h => h>1.5 ? `reaching Maui in about ${Math.round(h)} hours` : h<-1.5 ? 'already on Maui' : 'reaching Maui about now';
-function buoySection(){
-  let h=`<section class="sec"><div class="sech"><span class="dot" style="background:#7A5CE0"></span><h3>Buoys</h3><small>${S.buoys?.at?'CDIP · PacIOOS':''}</small></div>`;
-  if(!S.buoys) return h+`<p class="note">Loading buoy readings…</p></section>`;
-  if(S.buoys.failed) return h+`<p class="note">Buoy readings didn’t load. They’ll try again in 15 minutes.</p></section>`;
+function buoySection(){                                       // shown inside the Surf section
+  let h=`<h4 class="subh">🛟 Buoys <small>${S.buoys?.at?'CDIP · PacIOOS':''}</small></h4>`;
+  if(!S.buoys) return h+`<p class="note">Loading buoy readings…</p>`;
+  if(S.buoys.failed) return h+`<p class="note">Buoy readings didn’t load. They’ll try again in 15 minutes.</p>`;
   h+=Object.keys(SHORES).map(k=>{ const r=shoreFromBuoys(k);
     if(r.none) return `<div class="row" style="cursor:default"><span class="nm">${r.label}<small>${esc(r.none)}</small></span></div>`;
     if(r.quiet) return `<div class="row" style="cursor:default"><span class="nm">${r.label}<small>No swell aimed this way on the buoys</small></span><span class="pill p-mute">Small</span></div>`;
@@ -1728,8 +1785,9 @@ function overview(){
   if(warn) h+=`<div class="warn">${esc(warn)}</div>`;
   h+=SURF.map(s=>{ const r=surfFor(s,ds);
     return `<button class="row" data-go="surf:${s.id}"><span class="nm">${esc(s.name)}<small>${esc(SHORE_NAME[s.shore])}${tideShort(s.station,ds)?' · '+esc(tideShort(s.station,ds)):''}</small></span>${r?`<span class="num">${r.est?'≈':''}${esc(r.range)}′</span><span class="pill p-${r.status.k}">${esc(r.status.t)}</span>`:`<span class="pill p-mute">${swellPill(s.shore,ds) || (isToday?'No data':'Check that morning')}</span>`}</button>`; }).join('');
-  h+='</section>';
+  h+=windSection(ds);
   if(isToday) h+=buoySection();
+  h+='</section>';
   // snorkel
   const live=S.snorkel && S.snorkel.date===ds;
   h+=`<section class="sec"><div class="sech"><span class="dot" style="background:conic-gradient(var(--poor) 0 33%,var(--fair) 0 66%,var(--good) 0)"></span><h3>Snorkel</h3><small>${live?'The Snorkel Store':''}</small></div>`;
@@ -1955,7 +2013,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 

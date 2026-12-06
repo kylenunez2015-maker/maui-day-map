@@ -12,7 +12,7 @@ const section = (page,name) => page.locator('#pbody > .sec',{has:page.locator('h
 describe('the brief', ()=>{
   test('sections are in the agreed order', async()=>{
     const page=await openPage(browser, srv.url);
-    assert.deepEqual(await headings(page), ['South Maui Activities','Community events','Tides','Surf','Buoys','Snorkel','Weather','Night sky']);
+    assert.deepEqual(await headings(page), ['South Maui Activities','Community events','Tides','Surf','Snorkel','Weather','Night sky']);
     await page.context().close();
   });
   test('Kīhei leads the weather, with a 5-day strip and other towns below', async()=>{
@@ -90,6 +90,33 @@ describe('the brief', ()=>{
   });
 });
 
+describe('wind and town highlights', ()=>{
+  test('wind report under Surf: per shore, with offshore / onshore and gusts', async()=>{
+    const page=await openPage(browser, srv.url);
+    const t=(await section(page,'Surf').innerText()).split('💨 Wind')[1].split('🛟 Buoys')[0];
+    // fixture: 12 mph from the NE (45°), gusts 18, at every town
+    assert.match(t, /South shore\s*Kīhei · Wailea · 12 mph from the NE, gusts 18\s*Offshore/);
+    assert.match(t, /North shore\s*Pāʻia · Hoʻokipa · 12 mph from the NE, gusts 18\s*Onshore/);
+    assert.match(t, /East side\s*Hāna · 12 mph from the NE, gusts 18\s*Onshore/);
+    assert.deepEqual(await inPage(page, m=>[m.windRel(60,255), m.windRel(250,255), m.windRel(160,255), m.windRate(5,'onshore').t, m.windRate(30,'offshore').t, m.windRate(12,'cross-shore').t]),
+      ['offshore','onshore','cross-shore','Light','Very windy','Cross-shore']);
+    await page.click('#vAhead'); await page.locator('.day').nth(1).click();
+    assert.match(await section(page,'Surf').innerText(), /💨 Wind\s*forecast peak[\s\S]*South shore/);
+    await page.context().close();
+  });
+  test('town cards list highlights (no Road to Hāna stops yet)', async()=>{
+    const page=await openPage(browser, srv.url);
+    await inPage(page, m=>window.__mdm.S && true);
+    await page.evaluate(()=>{ document.querySelector('[data-go="town:Kula"]')?.click(); });
+    await page.waitForFunction(()=>/Kula/.test(document.getElementById('ptitle').textContent));
+    const body=await page.textContent('#pbody');
+    assert.match(body, /Town highlights[\s\S]*Aliʻi Kula Lavender[\s\S]*Kula Country Farms/);
+    const href=await page.getAttribute('a.row.hl','href'); assert.match(href, /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Ali/);
+    assert.deepEqual(await inPage(page, m=>['Hāna','Keʻanae','Kaupō'].filter(t=>m.TOWN_HL[t])), []);
+    await page.context().close();
+  });
+});
+
 describe('robustness', ()=>{
   test('the brief appears even when the map can’t finish loading (e.g. a background tab)', async()=>{
     const ctx=await browser.newContext(); await ctx.route('**/geo.json', ()=>{});   // never answers, so the map never loads
@@ -103,7 +130,7 @@ describe('robustness', ()=>{
 describe('buoys', ()=>{
   test('Today shows each shore’s translation and every buoy, with Maui’s offline buoys greyed out', async()=>{
     const page=await openPage(browser, srv.url); await page.waitForFunction(()=>window.__mdm.S.buoys?.byId);
-    const t=await section(page,'Buoys').innerText();
+    const t=(await section(page,'Surf').innerText()).split('🛟 Buoys')[1]||'';   // buoys sit at the bottom of the Surf section
     assert.match(t, /North shore[\s\S]*NNE 8\.4 ft @ 11s at Waimea Bay[\s\S]*≈8-14′/);
     assert.match(t, /South shore[\s\S]*SSE 2\.4 ft @ 14s at Pearl Harbor[\s\S]*≈3-6′/);
     assert.match(t, /West shore\s*No swell aimed this way/);
@@ -111,12 +138,12 @@ describe('buoys', ()=>{
     assert.match(t, /Waimea Bay, Oʻahu\s*45 min ago/);
     assert.match(t, /Buoy readings\s*Pauwela[\s\S]*Lānaʻi Southwest[\s\S]*Waimea Bay[\s\S]*Mokapu Point[\s\S]*Pearl Harbor[\s\S]*Hilo/i, 'Maui buoys listed first');
     await page.click('#vAhead');
-    assert.deepEqual((await headings(page)).includes('Buoys'), false, 'buoys are live readings, so only on Today');
+    assert.doesNotMatch(await section(page,'Surf').innerText(), /🛟 Buoys/, 'buoys are live readings, so only on Today');
     await page.context().close();
   });
   test('if the buoy server is down the brief says so instead of breaking', async()=>{
     const page=await openPage(browser, srv.url, {buoys:'fail'}); await page.waitForFunction(()=>window.__mdm.S.buoys?.failed);
-    assert.match(await section(page,'Buoys').innerText(), /didn’t load/);
+    assert.match(await section(page,'Surf').innerText(), /Buoy readings didn’t load/);
     await page.context().close();
   });
 });

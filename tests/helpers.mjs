@@ -29,8 +29,8 @@ export function weatherFor(url){
   const u=new URL(url), n=u.searchParams.get('latitude').split(',').length;
   const days=[...Array(6)].map((_,i)=>new Date(Date.parse('2026-11-29T12:00:00Z')+i*864e5).toISOString().slice(0,10));
   return [...Array(n)].map((_,i)=>({
-    current:{ temperature_2m:75+i, apparent_temperature:77+i, relative_humidity_2m:60, weather_code:2, wind_speed_10m:12, wind_direction_10m:45, is_day:1 },
-    daily:{ time:days, weather_code:[2,3,61,80,0,1], temperature_2m_max:days.map((_,k)=>82+k), temperature_2m_min:days.map((_,k)=>68+k), precipitation_probability_max:[10,20,60,40,0,5], wind_speed_10m_max:[12,14,9,4,30,15] } }));
+    current:{ temperature_2m:75+i, apparent_temperature:77+i, relative_humidity_2m:60, weather_code:2, wind_speed_10m:12, wind_direction_10m:45, wind_gusts_10m:18, is_day:1 },
+    daily:{ time:days, weather_code:[2,3,61,80,0,1], temperature_2m_max:days.map((_,k)=>82+k), temperature_2m_min:days.map((_,k)=>68+k), precipitation_probability_max:[10,20,60,40,0,5], wind_speed_10m_max:[12,14,9,4,30,15], wind_gusts_10m_max:[18,20,14,8,40,22], wind_direction_10m_dominant:[45,60,70,200,45,90] } }));
 }
 /** Fake Haleakalā summit forecast: clear tonight (Nov 29), cloudy the next night, coldest 38°F before dawn. */
 export function summitFixture(){
