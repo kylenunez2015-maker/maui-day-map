@@ -222,6 +222,17 @@ describe('after work and Ask', ()=>{
 });
 
 describe('phone layout', ()=>{
+  test('trip form fits a phone: date boxes stay inside the panel and don’t overlap', async()=>{
+    const page=await openPage(browser, srv.url, {viewport:{width:375,height:812}, storage:{'mdm-mode':'visitor'}, openAll:false});
+    const fits=async()=>page.evaluate(()=>{ const pb=document.getElementById('pbody').getBoundingClientRect(), a=document.getElementById('tstart').getBoundingClientRect(), b=document.getElementById('tend').getBoundingClientRect();
+      const inside=r=>r.left>=pb.left-0.5 && r.right<=pb.right+0.5; const overlap=!(a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top);
+      return {inside:inside(a)&&inside(b), overlap, sideways: document.getElementById('pbody').scrollWidth>document.getElementById('pbody').clientWidth}; });
+    assert.deepEqual(await fits(), {inside:true, overlap:false, sideways:false}, 'new trip form');
+    await page.fill('#tname','T'); await page.fill('#tstart','2026-12-13'); await page.fill('#tend','2026-12-27'); await page.click('#tripf button[type=submit]'); await page.waitForSelector('.tripbar');
+    await page.click('[data-trip-edit]');
+    assert.deepEqual(await fits(), {inside:true, overlap:false, sideways:false}, 'edit trip form');
+    await page.context().close();
+  });
   test('text boxes are at least 16px on phones (so iPhone Safari doesn’t zoom the page wider than the screen)', async()=>{
     const page=await openPage(browser, srv.url, {viewport:{width:390,height:844}, storage:{'mdm-mode':'visitor','mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
     await page.fill('#tname','Trip'); await page.fill('#tstart','2026-12-01'); await page.fill('#tend','2026-12-03'); await page.click('#tripf button[type=submit]'); await page.waitForSelector('.tripbar');
