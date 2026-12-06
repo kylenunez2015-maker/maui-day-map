@@ -139,16 +139,57 @@ describe('trip planner (saved on this device)', ()=>{
   });
 });
 
+describe('trip members, comments and the change log', ()=>{
+  test('name, comment on a day, see who changed what', async()=>{
+    const page=await openPage(browser, srv.url, {storage:{...VISITOR, 'mdm-me':''}, openAll:false});
+    await page.fill('#tme','Kyle'); await makeTrip(page);
+    assert.equal(await page.locator('#namef').count(), 0, 'no name prompt once the creator gave a name');
+    const day=page.locator('#tday-2026-12-02');
+    await day.locator('.actadd input').fill('Snorkel Turtle Town'); await day.locator('.actadd select').selectOption('am'); await day.locator('.actadd button').click();
+    await day.locator('summary').click(); await day.locator('[data-meal="d"]').fill('Tacos at home'); await day.locator('[data-meal="d"]').press('Enter');
+    await page.click('[data-cmt-open="2026-12-02"]');
+    assert.equal(await page.getAttribute('[data-vtab="group"]','aria-selected'), 'true');
+    assert.equal(await page.inputValue('#cmtfilter'), '2026-12-02');
+    assert.match(await page.textContent('.members'), /Kyle \(you\)/);
+    await page.fill('#cmttext','Can we go early before the wind?'); await page.click('#cmtf button[type=submit]');
+    assert.match(await page.textContent('.cmt'), /Kyle\s+just now[\s\S]*Can we go early before the wind\?/);
+    await page.selectOption('#cmtfilter',''); assert.match(await page.textContent('.cmt'), /about Wed Dec 2/);
+    assert.match(await page.textContent('[data-vtab="group"]'), /1/);
+    await page.click('#logbox summary');
+    const log=await page.locator('.logline').allInnerTexts();
+    assert.match(log[0], /^Kyle set dinner for Wed Dec 2: “Tacos at home”/);
+    assert.match(log[1], /^Kyle added “Snorkel Turtle Town” \(morning\) on Wed Dec 2/);
+    await page.click('[data-cmt-del]'); assert.equal(await page.locator('.cmt').count(), 0);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+  test('someone without a name is asked for one before commenting', async()=>{
+    const page=await openPage(browser, srv.url, {storage:{...VISITOR, 'mdm-me':''}, openAll:false});
+    await makeTrip(page);
+    assert.ok(await page.isVisible('#namef'));
+    await page.click('[data-vtab="group"]');
+    assert.equal(await page.isDisabled('#cmttext'), true);
+    await page.fill('#myname','Grandma Sue'); await page.click('#namef button');
+    assert.equal(await page.locator('#namef').count(), 0);
+    assert.equal(await page.isDisabled('#cmttext'), false);
+    assert.match(await page.textContent('.members'), /Grandma Sue \(you\)/);
+    await page.context().close();
+  });
+});
+
 describe('shared trips (Firebase)', ()=>{
   test('two family members on the same link see each other’s changes', async()=>{
     const ctx=await browser.newContext({viewport:{width:1280,height:900}});
     const a=await openPageIn(ctx, srv.url, {storage:VISITOR, firebase:true, openAll:false});
+    await a.evaluate(()=>localStorage.setItem('mdm-me', JSON.stringify({id:'ukyle', name:'Kyle'})));
     await makeTrip(a, {name:'Family Christmas'});
     await a.waitForSelector('.sync.live');
     const link=a.url(), hash=link.slice(link.indexOf('#'));
     assert.equal(await inPage(a, m=>m.tripLink(m.trip.id)), link.replace('?mdmtest',''));
 
     const b=await openPageIn(ctx, srv.url, {storage:{'mdm-mode':'local','mdm-trip-cur':''}, firebase:true, openAll:false, hash});
+    // both pages share one browser profile here, so give B its own identity
+    await b.evaluate(()=>localStorage.setItem('mdm-me', JSON.stringify({id:'uallison', name:''})));
     await b.waitForSelector('.sync.live');
     assert.equal(await b.textContent('#modeBtn'), 'Visitor', 'a trip link opens the visitor planner');
     assert.equal(await b.textContent('#ptitle'), 'Family Christmas');
@@ -162,6 +203,14 @@ describe('shared trips (Firebase)', ()=>{
     await b.locator('#tday-2026-12-04 .actadd input').fill('Haleakalā sunrise'); await b.locator('#tday-2026-12-04 .actadd select').selectOption('am'); await b.locator('#tday-2026-12-04 .actadd button').click();
     await a.waitForFunction(()=>[...document.querySelectorAll('#tday-2026-12-04 .actitle')].some(i=>i.value==='Haleakalā sunrise'), null, {timeout:5000});
 
+    await b.fill('#myname','Allison'); await b.click('#namef button');
+    await b.click('[data-vtab="group"]'); await b.fill('#cmttext','Love this plan!'); await b.click('#cmtf button[type=submit]');
+    await a.click('[data-vtab="group"]');
+    await a.waitForFunction(()=>/Allison[\s\S]*Love this plan!/.test(document.querySelector('.cmts')?.textContent||''), null, {timeout:5000});
+    assert.match(await a.textContent('.members'), /Kyle[\s\S]*Allison/);   // (both pages share one device here, so “you” isn't checked)
+    await a.click('#logbox summary');
+    assert.match((await a.locator('.logline').allInnerTexts()).join(' | '), /added “Haleakalā sunrise” \(morning\) on Fri Dec 4/);
+    await a.click('[data-vtab="plan"]');
     await a.click('[data-trip-share]');
     assert.doesNotMatch(await a.textContent('.tripbar'), /Firebase project is connected/);
     assert.deepEqual([...a.errors, ...b.errors], []);

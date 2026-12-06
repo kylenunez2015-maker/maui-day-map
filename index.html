@@ -276,6 +276,27 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .titem .x{flex:none;width:30px;height:30px;border-radius:8px;color:var(--ink-3)}
 .meal{display:flex;align-items:center;gap:8px;margin-top:6px}
 .meal span{width:62px;flex:none;font:700 11.5px var(--body);color:var(--ink-2)}
+.namecard{margin-top:10px;padding:10px 12px;border:1px solid var(--surf);border-radius:12px;background:var(--panel-2)}
+.namecard label{display:block;font:700 13.5px var(--body);color:var(--ink)}
+.namecard label small{display:block;font-weight:500;color:var(--ink-2);font-size:12px;margin-top:2px}
+.members{padding:12px 0 6px}
+.members h5,.cmts h5{margin:0 0 6px;font:700 11.5px var(--body);color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}
+.who{display:inline-flex;align-items:center;gap:6px;margin:0 10px 6px 0;font:600 13px var(--body);color:var(--ink)}
+.who i,.cmt>i{width:24px;height:24px;border-radius:50%;color:#fff;font:700 11px var(--body);font-style:normal;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.cmts{border-top:1px solid var(--line);padding-top:10px}
+.cmth{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cmt{display:flex;gap:10px;padding:8px 0}
+.cmt>i{width:30px;height:30px;font-size:13px}
+.cm1{margin:0;font-size:13px;color:var(--ink)}.cm1 small{color:var(--ink-3);font-size:11.5px}
+.cm2{margin:2px 0 0;font-size:14px;line-height:1.4;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.cmtform{margin-top:8px}
+.cmtform textarea{box-sizing:border-box;width:100%;font:500 14px var(--body);color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;resize:vertical}
+.cmtrow{display:flex;gap:8px;margin-top:6px;align-items:center}
+.cmtrow select,#cmtfilter{font:600 12px var(--body);color:var(--ink);background:var(--chip);border:0;border-radius:8px;padding:6px 6px}
+.cmtrow button{margin-left:auto;font:700 13px var(--body);background:var(--surf);color:#fff;border-radius:10px;padding:8px 16px}
+.cmtrow button:disabled,.cmtform textarea:disabled{opacity:.5}
+.changes{margin-top:14px}
+.logline{margin:0 0 6px;font-size:12.5px;color:var(--ink-2);line-height:1.35}.logline b{color:var(--ink)}.logline small{color:var(--ink-3)}
 .acts{margin-top:8px}
 .actitle{flex:1;min-width:0;font:600 13.5px var(--body);color:var(--ink);background:transparent;border:1px solid transparent;border-radius:8px;padding:5px 6px}
 .actitle:hover{border-color:var(--line)}
@@ -1378,27 +1399,42 @@ async function openTrip(id){
   }, ()=>{ S.syncState='error'; renderAll(); });
 }
 async function createTrip(f){
-  const t={id:newTripId(), name:f.name, town:f.town, start:f.start, end:f.end, created:Date.now(), updated:Date.now(), days:{}};
+  if(f.me) { const m=me(); m.name=f.me; lsSet(ME_KEY,m); }
+  const m=me(), t={id:newTripId(), name:f.name, town:f.town, start:f.start, end:f.end, created:Date.now(), updated:Date.now(), days:{},
+    members: m.name ? {[m.id]:{name:m.name, at:Date.now()}} : {}, comments:{}, log:{}};
   saveLocal(t); applyTrip(t); S.tripId=t.id; lsSet(CUR_KEY,t.id); S.vTab='plan';
   try{ history.replaceState(null,'','#trip='+t.id); }catch(e){}
   const fb=await fbInit();
   if(fb){ try{ const {id,...data}=t; await fb.fs.setDoc(fb.fs.doc(fb.db,'trips',t.id),data); openTrip(t.id); }catch(e){ S.syncState='error'; } } else S.syncState=window.MDM_FIREBASE?'error':'local';
   renderAll();
 }
-function tripWrite(path, value){                              // one field at a time, so two people editing different days don't overwrite each other
+// Who's using this device: a name they pick (no accounts). Kept on the device and listed in the trip's members.
+const ME_KEY='mdm-me';
+function me(){ let m=lsGet(ME_KEY,null); if(!m||!m.id){ m={id:'u'+newTripId().slice(0,12), name:''}; lsSet(ME_KEY,m); } return m; }
+const myName = () => me().name || '';
+function setMyName(n){ const m=me(); m.name=String(n||'').trim().slice(0,40); lsSet(ME_KEY,m); if(S.trip && m.name) tripWrite(['members',m.id],{name:m.name, at:Date.now()}); }
+const LOG_MAX=150; let LOG_AT=0;                            // log times always go forward on this device
+function tripWrite(path, value, logText){                     // one field at a time, so two people editing different days don't overwrite each other
   if(!S.trip) return; let o=S.trip;
   for(let i=0;i<path.length-1;i++){ if(!o[path[i]]||typeof o[path[i]]!=='object') o[path[i]]={}; o=o[path[i]]; }
   if(value===undefined) delete o[path[path.length-1]]; else o[path[path.length-1]]=value;
-  S.trip.updated=Date.now(); saveLocal(S.trip);
-  if(FB && S.syncState==='live'){ const f=FB.fs;
-    f.updateDoc(f.doc(FB.db,'trips',S.trip.id), new f.FieldPath(...path), value===undefined?f.deleteField():value, 'updated', S.trip.updated)
+  S.trip.updated=Date.now();
+  const extra=[];                                             // a change-log entry: who changed what (newest 150 kept)
+  if(logText){ const m=me(), at=LOG_AT=Math.max(Date.now(),LOG_AT+1), id='l'+at.toString(36)+Math.random().toString(36).slice(2,5), e={who:m.name||'Someone', by:m.id, text:String(logText).slice(0,200), at};
+    S.trip.log=S.trip.log||{}; S.trip.log[id]=e; extra.push([['log',id],e]);
+    const old=Object.entries(S.trip.log).sort((a,b)=>a[1].at-b[1].at); for(const [k] of old.slice(0,Math.max(0,old.length-LOG_MAX))){ delete S.trip.log[k]; extra.push([['log',k],undefined]); } }
+  saveLocal(S.trip);
+  if(FB && S.syncState==='live'){ const f=FB.fs, args=[new f.FieldPath(...path), value===undefined?f.deleteField():value];
+    for(const [p,v] of extra) args.push(new f.FieldPath(...p), v===undefined?f.deleteField():v);
+    f.updateDoc(f.doc(FB.db,'trips',S.trip.id), ...args, 'updated', S.trip.updated)
      .catch(()=>{ S.syncState='error'; renderAll(); }); }
 }
+const dayShort = d => { const L=dlab(d); return L.dow+' '+L.md; };
 function toggleStar(id, ds){
   if(!S.trip) return; if(!inTrip(ds)){ toast('That day isn’t during your trip'); return; }
-  if(isStarred(id,ds)){ tripWrite(['days',ds,'ev',id],undefined); toast('Removed from your plan'); }
+  if(isStarred(id,ds)){ const t=S.trip.days[ds].ev[id].title; tripWrite(['days',ds,'ev',id],undefined,`unstarred “${t}” on ${dayShort(ds)}`); toast('Removed from your plan'); }
   else { const e=allEvents().find(x=>x.id===id); if(!e) return;
-    tripWrite(['days',ds,'ev',id],{title:e.title||'', time:e.time||'', sort:+e.sort||0, place:e.place||'', town:e.town||'', url:safeUrl(e.url)||''}); toast('★ Added to '+dlab(ds).dow+' '+dlab(ds).md); }
+    tripWrite(['days',ds,'ev',id],{title:e.title||'', time:e.time||'', sort:+e.sort||0, place:e.place||'', town:e.town||'', url:safeUrl(e.url)||'', by:myName()},`starred “${e.title}” on ${dayShort(ds)}`); toast('★ Added to '+dlab(ds).dow+' '+dlab(ds).md); }
   renderAll();
 }
 async function shareTrip(){
@@ -1432,6 +1468,7 @@ function tripForm(t){
   return `<form class="tform" id="tripf"><label for="tname">Trip name</label><input id="tname" required maxlength="80" placeholder="Christmas on Maui" value="${esc(t?.name||'')}">
     <label for="ttown">Where are you staying?</label><select id="ttown">${TOWNS.map(x=>`<option${x.name===town?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
     <div class="two"><div><label for="tstart">Arrive</label><input id="tstart" type="date" required min="${t?'':min}" value="${esc(t?.start||'')}"></div><div><label for="tend">Leave</label><input id="tend" type="date" required value="${esc(t?.end||'')}"></div></div>
+    ${t?'':`<label for="tme">Your name</label><input id="tme" maxlength="40" placeholder="So your family knows who added what" value="${esc(myName())}">`}
     <button type="submit">${t?'Save trip':'Start planning'}</button>${t?'<p class="foot" style="padding-top:8px"><button type="button" class="linkbtn" data-trip-cancel>Cancel</button> · <button type="button" class="linkbtn" data-trip-new>Start a different trip</button></p>':''}</form>`;
 }
 function visitorView(){
@@ -1445,9 +1482,29 @@ function visitorView(){
   let h=`<div class="tripbar"><p>${a.dow} ${a.md} – ${z.dow} ${z.md} · ${n} day${n===1?'':'s'} · staying in ${esc(t.town)}</p>${sync}
     <div class="tbtns"><button class="tbtn pri" data-trip-share>Share trip</button><button class="tbtn" data-trip-edit>Edit</button><button class="tbtn" data-trip-ics>Add to calendar</button></div>
     ${S.shareMsg?`<p class="note" style="margin:8px 0 0">${S.shareMsg.startsWith('http')?'Copy this link: <input readonly style="width:100%" value="'+esc(S.shareMsg)+'">':esc(S.shareMsg)}</p>`:''}</div>`;
-  h+=`<div class="evtabs" role="tablist" aria-label="Trip view" style="margin-top:10px"><button role="tab" data-vtab="plan" aria-selected="${S.vTab==='plan'}">🗓️ Trip plan</button><button role="tab" data-vtab="explore" aria-selected="${S.vTab==='explore'}">🧭 Explore Maui</button></div>`;
+  h+=`<div class="evtabs" role="tablist" aria-label="Trip view" style="margin-top:10px"><button role="tab" data-vtab="plan" aria-selected="${S.vTab==='plan'}">🗓️ Trip plan</button><button role="tab" data-vtab="explore" aria-selected="${S.vTab==='explore'}">🧭 Explore</button><button role="tab" data-vtab="group" aria-selected="${S.vTab==='group'}">💬 Group${Object.keys(t.comments||{}).length?` <span>${Object.keys(t.comments).length}</span>`:''}</button></div>`;
+  if(!myName()) h+=`<form class="namecard" id="namef"><label for="myname">👋 What’s your name? <small>So everyone can see who added what and who commented.</small></label><div class="actadd"><input id="myname" maxlength="40" placeholder="Your name" autocomplete="given-name"><button type="submit">Save</button></div></form>`;
   if(S.vTab==='explore'){ const o=overview(); setTitle(t.name,false); return h+o; }
+  if(S.vTab==='group') return h+groupView(t);
   return h+planView(t);
+}
+const ago = at => { const s=(Date.now()-at)/1000; if(s<60) return 'just now'; if(s<3600) return Math.floor(s/60)+'m ago'; if(s<86400) return Math.floor(s/3600)+'h ago';
+  const d=new Date(at-HST); return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getUTCDay()]+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getUTCMonth()]+' '+d.getUTCDate(); };
+const initials = n => (String(n||'?').trim()[0]||'?').toUpperCase();
+const COLORS=['#2E7DD7','#E0663A','#2BA36B','#8E5BD6','#D19A1C','#D64F8E','#1C9AA8'];
+const colorFor = id => COLORS[Math.abs([...String(id)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619),2166136261))%COLORS.length];
+function groupView(t){
+  const members=Object.entries(t.members||{}).sort((a,b)=>a[1].at-b[1].at), meId=me().id, days=tripDays(t), f=S.cmtDay||'';
+  let h=`<div class="members"><h5>Who’s planning</h5>${members.length?members.map(([id,m])=>`<span class="who"><i style="background:${colorFor(id)}">${esc(initials(m.name))}</i>${esc(m.name)}${id===meId?' (you)':''}</span>`).join(''):'<span class="note muted">Nobody has added their name yet.</span>'}
+    ${myName()?`<button type="button" class="linkbtn" data-rename>Change my name</button>`:''}</div>`;
+  const cm=Object.entries(t.comments||{}).filter(([,c])=>!f||c.day===f).sort((a,b)=>a[1].at-b[1].at);
+  h+=`<div class="cmts"><div class="cmth"><h5>Comments</h5><select id="cmtfilter" aria-label="Show comments for">${['',...days].map(d=>`<option value="${d}"${d===f?' selected':''}>${d?dayShort(d):'Whole trip'}</option>`).join('')}</select></div>`;
+  h+= cm.length ? cm.map(([id,c])=>`<div class="cmt"><i style="background:${colorFor(c.by)}" aria-hidden="true">${esc(initials(c.who))}</i><div><p class="cm1"><b>${esc(c.who)}</b> <small>${ago(c.at)}${c.day&&!f?` · about ${dayShort(c.day)}`:''}</small>${c.by===meId?` <button type="button" class="linkbtn" data-cmt-del="${esc(id)}">Delete</button>`:''}</p><p class="cm2">${esc(c.text)}</p></div></div>`).join('')
+    : `<p class="note muted">${f?'No comments about '+dayShort(f)+' yet.':'No comments yet. Ask the group what they think!'}</p>`;
+  h+=`<form class="cmtform" id="cmtf"><textarea id="cmttext" data-tin-free maxlength="600" rows="2" placeholder="${myName()?'Write a comment'+(f?' about '+dayShort(f):'')+'…':'Add your name above to comment'}"${myName()?'':' disabled'}>${esc(S.cmtDraft||'')}</textarea><div class="cmtrow"><select id="cmtday" aria-label="Comment is about">${['',...days].map(d=>`<option value="${d}"${d===f?' selected':''}>${d?'About '+dayShort(d):'Whole trip'}</option>`).join('')}</select><button type="submit"${myName()?'':' disabled'}>Post</button></div></form></div>`;
+  const log=Object.values(t.log||{}).sort((a,b)=>b.at-a.at);
+  h+=`<details class="meals changes"${S.logOpen?' open':''} id="logbox"><summary><span>🕘 Recent changes</span><small>${log.length?esc(log[0].who+' '+log[0].text):'Nothing yet'}</small></summary>${log.slice(0,60).map(e=>`<p class="logline"><b>${esc(e.who)}</b> ${esc(e.text)} <small>${ago(e.at)}</small></p>`).join('')}</details>`;
+  return h;
 }
 function planView(t){
   const days=tripDays(t); if(!days.length) return '<p class="note">Set your dates to start planning.</p>';
@@ -1458,7 +1515,7 @@ function planView(t){
   return cal+days.map(d=>{ const day=t.days?.[d]||{}, L=dlab(d), w=wx?.days?.find(x=>x.d===d), wi=w?wxInfo(w.code,1):null;
     const ev=Object.entries(day.ev||{}).sort((a,b)=>(a[1].sort||0)-(b[1].sort||0));
     const known=new Set(allEvents().map(e=>e.id));
-    return `<div class="tday" id="tday-${d}"><div class="tdh"><h4>${L.long}, ${L.md}${d===todayStr()?' · Today':''}</h4>${w?`<small>${wi[0]} ${deg(w.hi)}/${deg(w.lo)}</small>`:''}<button class="tbtn" data-tripday="${d}">Find events</button></div>`
+    return `<div class="tday" id="tday-${d}"><div class="tdh"><h4>${L.long}, ${L.md}${d===todayStr()?' · Today':''}</h4>${w?`<small>${wi[0]} ${deg(w.hi)}/${deg(w.lo)}</small>`:''}${(()=>{ const n=Object.values(t.comments||{}).filter(c=>c.day===d).length; return `<button class="tbtn" data-cmt-open="${d}" aria-label="${n} comment${n===1?'':'s'} about ${esc(L.long)}">💬${n?' '+n:''}</button>`; })()}<button class="tbtn" data-tripday="${d}">Find events</button></div>`
       +(ev.length?ev.map(([id,e])=>`<div class="titem"><span class="tt">${esc(e.time||'')}</span><button class="nm2" ${known.has(id)?`data-go="event:${esc(id)}"`:'disabled'}>★ ${esc(e.title)}<small>${esc([e.place,e.town].filter(Boolean).join(' · '))}</small></button><button class="x" data-star="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(e.title)}">✕</button></div>`).join('')
         :`<p class="note muted" style="margin:6px 0">Nothing starred yet.</p>`)
       +`<div class="acts"><h5>Activities</h5>`+actList(day).map(([id,a])=>`<div class="titem"><select class="slotsel" data-act-slot="${esc(id)}" data-d="${d}" aria-label="Time of day for ${esc(a.title)}">${SLOTS.map(([k,n])=>`<option value="${k}"${(a.slot||'')===k?' selected':''}>${n}</option>`).join('')}</select><input class="actitle nm2" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" value="${esc(a.title)}" aria-label="Activity name (tap to edit)"><button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`).join('')
@@ -1482,16 +1539,26 @@ function tripDayCard(ds){
 function bindVisitor(b){
   const f=b.querySelector('#tripf');
   if(f) f.onsubmit=e=>{ e.preventDefault();
-    const v={name:$('tname').value.trim()||'Maui trip', town:$('ttown').value, start:$('tstart').value, end:$('tend').value};
+    const v={name:$('tname').value.trim()||'Maui trip', town:$('ttown').value, start:$('tstart').value, end:$('tend').value, me:($('tme')?.value||'').trim().slice(0,40)};
     if(!DAY_RE.test(v.start)||!DAY_RE.test(v.end)||v.end<v.start){ toast('Pick arrive and leave dates'); return; }
     if(tripDays(v).length>=45){ toast('Trips can be up to 45 days'); return; }
-    if(S.trip && S.editTrip){ ['name','town','start','end'].forEach(k=>{ if(S.trip[k]!==v[k]) tripWrite([k],v[k]); }); HOME=tripHome(S.trip); S.editTrip=false; renderAll(); }
+    if(S.trip && S.editTrip){ ['name','town','start','end'].forEach(k=>{ if(S.trip[k]!==v[k]) tripWrite([k],v[k], k==='name'?`renamed the trip “${v[k]}”`:k==='town'?`changed where we’re staying to ${v[k]}`:`changed the ${k==='start'?'arrival':'departure'} date to ${dayShort(v[k])}`); }); HOME=tripHome(S.trip); S.editTrip=false; renderAll(); }
     else createTrip(v); };
   b.querySelectorAll('[data-trip-cancel]').forEach(el=>el.onclick=()=>{ S.editTrip=false; renderPanel(); });
   b.querySelectorAll('[data-trip-new]').forEach(el=>el.onclick=()=>{ TRIP_UNSUB?.(); TRIP_UNSUB=null; S.trip=null; S.editTrip=false; S.tripMissing=false; lsSet(CUR_KEY,null); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} HOME=LOCAL_HOME; renderAll(); });
   b.querySelectorAll('[data-trip-edit]').forEach(el=>el.onclick=()=>{ S.editTrip=true; renderPanel(); });
   b.querySelectorAll('[data-trip-share]').forEach(el=>el.onclick=shareTrip);
   b.querySelectorAll('[data-trip-ics]').forEach(el=>el.onclick=downloadIcs);
+  const nf=b.querySelector('#namef'); if(nf) nf.onsubmit=e=>{ e.preventDefault(); const v=$('myname').value.trim(); if(!v) return; setMyName(v); toast('Thanks, '+v+'!'); renderPanel(true); };
+  b.querySelectorAll('[data-rename]').forEach(el=>el.onclick=()=>{ const m=me(); m.name=''; lsSet(ME_KEY,m); renderPanel(true); $('myname')?.focus(); });
+  const cf=b.querySelector('#cmtf'); if(cf) cf.onsubmit=e=>{ e.preventDefault(); const ta=$('cmttext'), text=ta.value.trim().slice(0,600); if(!text||!myName()) return;
+    const m=me(), id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), day=$('cmtday').value||'';
+    S.cmtDraft=''; tripWrite(['comments',id],{who:m.name, by:m.id, text, day, at:Date.now()}); if(!S.trip.members?.[m.id]) tripWrite(['members',m.id],{name:m.name, at:Date.now()}); renderPanel(true); };
+  const ct=b.querySelector('#cmttext'); if(ct){ ct.oninput=()=>{ S.cmtDraft=ct.value; }; ct.onkeydown=e=>{ if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)) cf.requestSubmit(); }; }
+  const cfil=b.querySelector('#cmtfilter'); if(cfil) cfil.onchange=()=>{ S.cmtDay=cfil.value; renderPanel(true); };
+  b.querySelectorAll('[data-cmt-del]').forEach(el=>el.onclick=()=>{ tripWrite(['comments',el.dataset.cmtDel],undefined); renderPanel(true); });
+  b.querySelectorAll('[data-cmt-open]').forEach(el=>el.onclick=()=>{ S.vTab='group'; S.cmtDay=el.dataset.cmtOpen; renderPanel(true); $('pbody').scrollTop=0; });
+  const lb=b.querySelector('#logbox'); if(lb) lb.ontoggle=()=>{ S.logOpen=lb.open; };
   b.querySelectorAll('[data-vtab]').forEach(el=>el.onclick=()=>{ S.vTab=el.dataset.vtab; renderAll(); });
   b.querySelectorAll('[data-tripday]').forEach(el=>el.onclick=()=>{ S.sel={type:'tripday',id:el.dataset.tripday}; renderPanel(); openSheet(true); $('pbody').scrollTop=0; });
   b.querySelectorAll('[data-jump]').forEach(el=>el.onclick=()=>{ document.getElementById('tday-'+el.dataset.jump)?.scrollIntoView({behavior:'smooth',block:'start'}); });
@@ -1499,18 +1566,20 @@ function bindVisitor(b){
   b.querySelectorAll('[data-act-add]').forEach(f=>f.onsubmit=e=>{ e.preventDefault();
     const inp=f.querySelector('input'), title=inp.value.trim().slice(0,120); if(!title){ inp.focus(); return; }
     const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    tripWrite(['days',f.dataset.actAdd,'acts',id],{title, slot:f.querySelector('select').value, at:Date.now()});
+    const slot=f.querySelector('select').value;
+    tripWrite(['days',f.dataset.actAdd,'acts',id],{title, slot, at:Date.now(), by:myName()},`added “${title}”${slot?' ('+slotName(slot).toLowerCase()+')':''} on ${dayShort(f.dataset.actAdd)}`);
     renderPanel(true); const again=$('pbody').querySelector(`[data-act-add="${f.dataset.actAdd}"] input`); again?.focus(); });
   b.querySelectorAll('[data-meals]').forEach(el=>el.ontoggle=()=>{ S.mealsOpen=S.mealsOpen||{}; S.mealsOpen[el.dataset.meals]=el.open; });
   b.querySelectorAll('[data-tin-free]').forEach(el=>el.onblur=()=>setTimeout(()=>{ if(S.deferRender && !document.activeElement?.matches?.('#pbody [data-tin], #pbody [data-tin-free]')) renderPanel(); },0));
-  b.querySelectorAll('[data-act-slot]').forEach(el=>el.onchange=()=>{ tripWrite(['days',el.dataset.d,'acts',el.dataset.actSlot,'slot'],el.value); renderPanel(true); });
-  b.querySelectorAll('[data-act-del]').forEach(el=>el.onclick=()=>{ tripWrite(['days',el.dataset.d,'acts',el.dataset.actDel],undefined); renderPanel(true); });
+  b.querySelectorAll('[data-act-slot]').forEach(el=>el.onchange=()=>{ const a=S.trip.days[el.dataset.d].acts[el.dataset.actSlot]; tripWrite(['days',el.dataset.d,'acts',el.dataset.actSlot,'slot'],el.value,`moved “${a.title}” to ${slotName(el.value).toLowerCase()} on ${dayShort(el.dataset.d)}`); renderPanel(true); });
+  b.querySelectorAll('[data-act-del]').forEach(el=>el.onclick=()=>{ const a=S.trip.days[el.dataset.d].acts[el.dataset.actDel]; tripWrite(['days',el.dataset.d,'acts',el.dataset.actDel],undefined,`removed “${a?.title||'an activity'}” from ${dayShort(el.dataset.d)}`); renderPanel(true); });
   b.querySelectorAll('[data-tin]').forEach(el=>{
     const save=()=>{ const d=el.dataset.d, v=el.value.trim().slice(0, el.hasAttribute('data-note')?240:120);
       const path=el.hasAttribute('data-note')?['days',d,'note'] : el.dataset.actTitle?['days',d,'acts',el.dataset.actTitle,'title'] : ['days',d,'meals',el.dataset.meal];
       const cur=path.reduce((o,k)=>o?.[k],S.trip);
       if(el.dataset.actTitle && !v){ el.value=cur||''; return; }                 // an activity keeps its name; use ✕ to remove it
-      if((cur||'')!==v) tripWrite(path, v||undefined);
+      if((cur||'')!==v){ const what = el.hasAttribute('data-note') ? 'notes' : el.dataset.actTitle ? null : MEALS.find(([k])=>k===el.dataset.meal)[1].toLowerCase();
+        tripWrite(path, v||undefined, el.dataset.actTitle ? `renamed “${cur}” to “${v}” on ${dayShort(d)}` : v ? `set ${what} for ${dayShort(d)}: “${v}”` : `cleared ${what} for ${dayShort(d)}`); }
       if(el.dataset.meal){ const sm=el.closest('.meals')?.querySelector('summary small'), m=S.trip.days?.[d]?.meals||{}, f=MEALS.filter(([k])=>m[k]);   // keep the folded summary current
         if(sm) sm.textContent = f.length ? f.map(([k,n])=>n+': '+m[k]).join(' · ') : 'Add breakfast, lunch or dinner'; } };
     el.onchange=save; el.onkeydown=e=>{ if(e.key==='Enter') el.blur(); };
@@ -1834,7 +1903,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, me, setMyName, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 
