@@ -1982,8 +1982,8 @@ function printHTML(t){
       +cols.map(d=>d?`<div class="phd${holidayName(d)?' hol':''}${isXmas(d)?' xmas':''}">${esc(short(d))}${holidayName(d)?`<small>${esc(holidayName(d))}</small>`:''}</div>`:'<div></div>').join('')
       +row('Activity',4,'act')+row('Breakfast',2,'b')+row('Lunch',2,'l')+row('Dinner',2,'d')+row('Notes',5,'n')+'</div></section>'; };
   let h=pages.map(pageHTML).join('');
-  const box=n=>Array.from({length:n},()=>'<div class="gl"><i></i><span></span></div>').join('');
-  h+=`<section class="ppage"><h1>Grocery &amp; Store List</h1><div class="ggrid"><div><div class="gcat">Produce</div>${box(10)}<div class="gcat">Dairy</div>${box(11)}</div><div><div class="gcat">Meat</div>${box(10)}<div class="gcat">Recreation</div>${box(11)}</div><div><div class="gcat">Misc</div>${box(22)}</div></div></section>`;
+  const lines=n=>Array.from({length:n},()=>'<div class="gl"><span></span></div>').join('');   // plain ruled lines, three columns
+  h+=`<section class="ppage"><h1>Grocery &amp; Store List</h1><div class="ggrid">${[0,1,2].map(()=>`<div>${lines(23)}</div>`).join('')}</div></section>`;
   return h;
 }
 function printTrip(){

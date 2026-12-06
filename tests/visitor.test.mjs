@@ -152,7 +152,8 @@ describe('trip planner (saved on this device)', ()=>{
     assert.deepEqual(r.titles, ['Christmas 2026 · Dec 20–24','Christmas 2026 · Dec 25–27','Grocery & Store List']);
     assert.deepEqual(r.heads, ['Sun Dec 20','Mon Dec 21','Tue Dec 22','Wed Dec 23','Thu Dec 24Christmas Eve*']);
     assert.match(r.text, /Morning · 9 AM\s*Santa by outrigger/); assert.match(r.text, /Kalua pig at home/); assert.match(r.text, /Pick up leis/);
-    assert.match(r.text, /Produce[\s\S]*Meat[\s\S]*Misc/);
+    assert.doesNotMatch(r.text, /Produce|Meat|Misc/, 'no section titles on the grocery page');
+    assert.deepEqual(await page.evaluate(()=>{ const g=[...document.querySelectorAll('#printout .ppage')].pop(); return {cols:g.querySelectorAll('.ggrid > div').length, lines:g.querySelectorAll('.gl').length, boxes:g.querySelectorAll('.gl i').length}; }), {cols:3, lines:69, boxes:0});
     assert.equal(r.shown, 'none', 'hidden on screen, only shows when printing');
     // Christmas Eve and Day stand out in the plan too: name under the date, candy-cane outline
     for(const [d,name] of [['2026-12-24','Christmas Eve'],['2026-12-25','Christmas Day']]){
