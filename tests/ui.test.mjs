@@ -222,6 +222,17 @@ describe('after work and Ask', ()=>{
 });
 
 describe('phone layout', ()=>{
+  test('text boxes are at least 16px on phones (so iPhone Safari doesn’t zoom the page wider than the screen)', async()=>{
+    const page=await openPage(browser, srv.url, {viewport:{width:390,height:844}, storage:{'mdm-mode':'visitor','mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
+    await page.fill('#tname','Trip'); await page.fill('#tstart','2026-12-01'); await page.fill('#tend','2026-12-03'); await page.click('#tripf button[type=submit]'); await page.waitForSelector('.tripbar');
+    const d=page.locator('#tday-2026-12-01'); await d.locator('.actadd input').fill('Beach'); await d.locator('.actadd button').click(); await d.locator('summary').click();   // the new activity's time picker is open too
+    const small=async()=>page.$$eval('#pbody input, #pbody select, #pbody textarea', els=>els.filter(e=>e.offsetParent && parseFloat(getComputedStyle(e).fontSize)<16).map(e=>e.id||e.className||e.tagName));
+    assert.deepEqual(await small(), []);
+    await page.click('[data-vtab="group"]'); assert.deepEqual(await small(), []);
+    await page.click('[data-vtab="explore"]'); assert.deepEqual(await small(), []);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.getElementById('pbody').scrollWidth<=document.getElementById('pbody').clientWidth), true);
+    await page.context().close();
+  });
   test('no horizontal overflow and day buttons fit at 390px wide', async()=>{
     const page=await openPage(browser, srv.url, {viewport:{width:390,height:844}});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth), true);

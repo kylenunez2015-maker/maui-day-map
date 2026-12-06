@@ -72,34 +72,44 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
-  test('activities: add your own with an optional time of day, change it, remove it', async()=>{
+  test('activities: times of day (several at once), custom times, rename, remove', async()=>{
     const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
     await makeTrip(page);
     const day=page.locator('#tday-2026-12-02');
-    const add=async(text,slot)=>{ await day.locator('.actadd input').fill(text); if(slot!=null) await day.locator('.actadd select').selectOption(slot); await day.locator('.actadd button').click(); };
-    await add('Snorkel at Turtle Town','am');
-    await add('Beach day','all');
-    await add('Pick up leis', null);
-    await add('Old Lāhaina Lūʻau','eve');
+    const add=async(text)=>{ await day.locator('.actadd input').fill(text); await day.locator('.actadd button').click(); };
+    const pick=day.locator('.tpick');
+    await add('Snorkel at Turtle Town');
+    assert.equal(await pick.count(), 1, 'the time picker opens for a new activity');
     assert.equal(await page.evaluate(()=>document.activeElement?.closest('.actadd')?.dataset.actAdd), '2026-12-02', 'focus stays in the add box for the next one');
-    const rows=async()=>(await day.locator('.acts .titem').evaluateAll(els=>els.map(e=>e.querySelector('select').selectedOptions[0].text+' | '+e.querySelector('.actitle').value)));
-    assert.deepEqual(await rows(), ['All day | Beach day','Morning | Snorkel at Turtle Town','Evening | Old Lāhaina Lūʻau','No time | Pick up leis']);
-    await day.locator('.acts .titem').filter({has:page.locator('input[value="Pick up leis"]')}).locator('select').selectOption('pm');
-    assert.deepEqual((await rows())[2], 'Afternoon | Pick up leis');
-    assert.deepEqual((await rows())[3], 'Evening | Old Lāhaina Lūʻau');
-    const lu=day.locator('.actitle').nth(3);
+    await pick.locator('[data-slot-tog="am"]').click(); await pick.locator('[data-slot-tog="pm"]').click();
+    assert.equal(await pick.locator('[data-slot-tog="pm"]').getAttribute('aria-pressed'), 'true');
+    await pick.locator('[data-tpick-done]').click();
+    await add('Beach day'); await pick.locator('[data-slot-tog="am"]').click(); await pick.locator('[data-slot-tog="all"]').click(); await pick.locator('[data-tpick-done]').click();
+    await add('Old Lāhaina Lūʻau'); await pick.locator('[data-act-time="time"]').fill('17:15'); await pick.locator('[data-act-time="end"]').fill('20:30');
+    await pick.locator('[data-slot-tog="eve"]').click(); await pick.locator('[data-tpick-done]').click();
+    await add('Pick up leis'); await pick.locator('[data-tpick-done]').click();
+    await add('Coffee at Kīhei Caffe'); await pick.locator('[data-act-time="time"]').fill('07:30'); await pick.locator('[data-tpick-done]').click();
+    const rows=async()=>(await day.locator('.acts .titem').evaluateAll(els=>els.map(e=>e.querySelector('.tchip').textContent+' | '+e.querySelector('.actitle').value)));
+    assert.deepEqual(await rows(), ['All day | Beach day','7:30 AM | Coffee at Kīhei Caffe','Morning + Afternoon | Snorkel at Turtle Town','Evening · 5:15–8:30 PM | Old Lāhaina Lūʻau','🕘 Time | Pick up leis']);
+    // an end before the start is dropped; Clear removes the time
+    await day.locator('.tchip').nth(1).click(); await pick.locator('[data-act-time="end"]').fill('06:00');
+    assert.equal(await inPage(page, m=>Object.values(m.trip.days['2026-12-02'].acts).find(a=>a.title.startsWith('Coffee')).end), undefined);
+    await pick.locator('[data-tpick-clear]').click(); await pick.locator('[data-tpick-done]').click();
+    assert.equal((await rows())[4], '🕘 Time | Coffee at Kīhei Caffe');
+    const lu=day.locator('.actitle').nth(2);
     await lu.fill('Feast at Lele lūʻau'); await lu.press('Enter');
-    assert.equal(await inPage(page, m=>Object.values(m.trip.days['2026-12-02'].acts).find(a=>a.slot==='eve').title), 'Feast at Lele lūʻau', 'renamed after saving');
-    await day.locator('.actitle').nth(3).fill(''); await day.locator('.actitle').nth(3).press('Enter');
-    assert.equal(await day.locator('.actitle').nth(3).inputValue(), 'Feast at Lele lūʻau', 'emptying a name keeps the old one');
+    assert.equal(await inPage(page, m=>Object.values(m.trip.days['2026-12-02'].acts).find(a=>a.time==='17:15').title), 'Feast at Lele lūʻau', 'renamed after saving');
+    await day.locator('.actitle').nth(2).fill(''); await day.locator('.actitle').nth(2).press('Enter');
+    assert.equal(await day.locator('.actitle').nth(2).inputValue(), 'Feast at Lele lūʻau', 'emptying a name keeps the old one');
     await day.locator('.acts .titem').first().locator('.x').click();
-    assert.equal((await rows()).length, 3);
+    assert.equal((await rows()).length, 4);
     await day.locator('.actadd input').fill('   '); await day.locator('.actadd button').click();
-    assert.equal((await rows()).length, 3, 'a blank activity is not added');
+    assert.equal((await rows()).length, 4, 'a blank activity is not added');
     const ics=await inPage(page, m=>m.icsText(m.trip));
-    assert.match(ics, /SUMMARY:Morning: Snorkel at Turtle Town/); assert.match(ics, /SUMMARY:Afternoon: Pick up leis/);
+    assert.match(ics, /SUMMARY:Morning \+ Afternoon: Snorkel at Turtle Town/); assert.match(ics, /SUMMARY:Evening · 5:15–8:30 PM: Feast at Lele lūʻau/);
+    assert.equal(await inPage(page, m=>m.timeLabel({slot:'pm'})), 'Afternoon', 'activities saved before this change still show their time');
     await page.reload(); await page.waitForSelector('.tripbar');
-    assert.equal(await page.locator('#tday-2026-12-02 .acts .titem').count(), 3);
+    assert.equal(await page.locator('#tday-2026-12-02 .acts .titem').count(), 4);
     assert.deepEqual(page.errors, []);
     await page.context().close();
   });
@@ -145,7 +155,7 @@ describe('trip members, comments and the change log', ()=>{
     await page.fill('#tme','Kyle'); await makeTrip(page);
     assert.equal(await page.locator('#namef').count(), 0, 'no name prompt once the creator gave a name');
     const day=page.locator('#tday-2026-12-02');
-    await day.locator('.actadd input').fill('Snorkel Turtle Town'); await day.locator('.actadd select').selectOption('am'); await day.locator('.actadd button').click();
+    await day.locator('.actadd input').fill('Snorkel Turtle Town'); await day.locator('.actadd button').click(); await day.locator('[data-slot-tog="am"]').click(); await day.locator('[data-tpick-done]').click();
     await day.locator('summary').click(); await day.locator('[data-meal="d"]').fill('Tacos at home'); await day.locator('[data-meal="d"]').press('Enter');
     await page.click('[data-cmt-open="2026-12-02"]');
     assert.equal(await page.getAttribute('[data-vtab="group"]','aria-selected'), 'true');
@@ -158,7 +168,8 @@ describe('trip members, comments and the change log', ()=>{
     await page.click('#logbox summary');
     const log=await page.locator('.logline').allInnerTexts();
     assert.match(log[0], /^Kyle set dinner for Wed Dec 2: “Tacos at home”/);
-    assert.match(log[1], /^Kyle added “Snorkel Turtle Town” \(morning\) on Wed Dec 2/);
+    assert.match(log[1], /^Kyle set the time for “Snorkel Turtle Town” on Wed Dec 2: Morning/);
+    assert.match(log[2], /^Kyle added “Snorkel Turtle Town” on Wed Dec 2/);
     await page.click('[data-cmt-del]'); assert.equal(await page.locator('.cmt').count(), 0);
     assert.deepEqual(page.errors, []);
     await page.context().close();
@@ -200,7 +211,7 @@ describe('shared trips (Firebase)', ()=>{
     const id=await firstEventOn(a,'2026-12-03');
     await inPage(a, (m,id)=>m.toggleStar(id,'2026-12-03'), id);
     await b.waitForFunction(()=>document.querySelectorAll('#tday-2026-12-03 .titem:not(.acts .titem)').length===1, null, {timeout:5000});
-    await b.locator('#tday-2026-12-04 .actadd input').fill('Haleakalā sunrise'); await b.locator('#tday-2026-12-04 .actadd select').selectOption('am'); await b.locator('#tday-2026-12-04 .actadd button').click();
+    await b.locator('#tday-2026-12-04 .actadd input').fill('Haleakalā sunrise'); await b.locator('#tday-2026-12-04 .actadd button').click(); await b.locator('#tday-2026-12-04 [data-act-time="time"]').fill('05:30');
     await a.waitForFunction(()=>[...document.querySelectorAll('#tday-2026-12-04 .actitle')].some(i=>i.value==='Haleakalā sunrise'), null, {timeout:5000});
 
     await b.fill('#myname','Allison'); await b.click('#namef button');
@@ -209,7 +220,7 @@ describe('shared trips (Firebase)', ()=>{
     await a.waitForFunction(()=>/Allison[\s\S]*Love this plan!/.test(document.querySelector('.cmts')?.textContent||''), null, {timeout:5000});
     assert.match(await a.textContent('.members'), /Kyle[\s\S]*Allison/);   // (both pages share one device here, so “you” isn't checked)
     await a.click('#logbox summary');
-    assert.match((await a.locator('.logline').allInnerTexts()).join(' | '), /added “Haleakalā sunrise” \(morning\) on Fri Dec 4/);
+    assert.match((await a.locator('.logline').allInnerTexts()).join(' | '), /set the time for “Haleakalā sunrise” on Fri Dec 4: 5:30 AM/);
     await a.click('[data-vtab="plan"]');
     await a.click('[data-trip-share]');
     assert.doesNotMatch(await a.textContent('.tripbar'), /Firebase project is connected/);

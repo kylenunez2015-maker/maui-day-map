@@ -64,6 +64,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .seg[data-v="ahead"] .thumb{transform:translateX(100%)}
 .days{display:flex;gap:6px;overflow:hidden;max-height:0;opacity:0;transition:max-height .35s ease,opacity .25s}
 .days.on{max-height:60px;opacity:1}
+.days:not(.on){margin-top:-10px}                             /* no empty strip under Today / Look Ahead */
 .day{flex:1;min-width:0;padding:6px 4px;border-radius:10px;background:var(--chip);display:flex;flex-direction:column;align-items:center;line-height:1.15;transition:background .2s,color .2s}
 .day b{font-size:13px}.day small{font-size:10.5px;color:var(--ink-3);font-weight:600;white-space:nowrap}
 .day[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
@@ -101,13 +102,20 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   .grip{display:none}
 }
 @media (max-width:759px){
-  .panel{left:0;right:0;bottom:0;border-radius:18px 18px 0 0;height:min(78vh,640px);transform:translateY(calc(100% - 132px - env(safe-area-inset-bottom,0px)));transition:transform .4s cubic-bezier(.2,.8,.2,1)}
+  .panel{left:0;right:0;bottom:0;border-radius:18px 18px 0 0;height:min(78vh,640px);height:min(78dvh,640px);transform:translateY(calc(100% - 132px - env(safe-area-inset-bottom,0px)));transition:transform .4s cubic-bezier(.2,.8,.2,1)}
   .panel.open{transform:translateY(0)}
   .rail{flex-direction:row;flex-wrap:wrap;top:auto;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 142px);justify-content:flex-start}
   .lyr{padding:6px 10px 6px 6px;font-size:12px}
   .lyr .sw{width:16px;height:16px}
   .hdr{right:max(12px,env(safe-area-inset-right,0px))}
 }
+/* Phones: iPhone Safari zooms the page in (and leaves it wider than the screen) when a text box under 16px is tapped */
+@media (max-width:759px), (pointer:coarse){
+  input, select, textarea, .ask input, .tform input, .tform select, .meal input, .actadd input, .actitle, .cmtform textarea, .slotsel, .cmtrow select, #cmtfilter{font-size:16px!important}
+  .slotsel{max-width:none;padding:6px 2px}
+}
+.pbody{overflow-x:hidden}
+.pbody .nm, .cm2, .logline, .pbody .note, .titem .nm2, .who{overflow-wrap:anywhere}
 .grip{padding:8px 0 2px;display:flex;justify-content:center}
 .grip i{width:40px;height:5px;border-radius:3px;background:var(--line)}
 .ptop{padding:6px 18px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
@@ -312,6 +320,18 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .meals .meal:first-of-type{margin-top:0}
 .acts h5{margin:0 0 2px;font:700 11.5px var(--body);color:var(--ink-2)}
 .slotsel{flex:none;font:600 12px var(--body);color:var(--ink);background:var(--chip);border:0;border-radius:8px;padding:6px 4px;max-width:96px}
+.tchip{flex:none;max-width:46%;font:700 12px var(--body);color:var(--ink);background:var(--chip);border-radius:8px;padding:7px 9px;text-align:left;line-height:1.2}
+.tchip.empty{color:var(--ink-3)}
+.tchip[aria-expanded="true"]{outline:2px solid var(--surf)}
+.tpick{margin:2px 0 8px;padding:10px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line)}
+.tslots{display:flex;flex-wrap:wrap;gap:6px}
+.tslots button{font:700 13px var(--body);color:var(--ink-2);background:var(--chip);border-radius:999px;padding:7px 12px}
+.tslots button[aria-pressed="true"]{background:var(--surf);color:#fff}
+.ttimes{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
+.ttimes label{font:700 12px var(--body);color:var(--ink-2);display:flex;align-items:center;gap:6px}
+.ttimes input{font:600 14px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 6px}
+.ttimes input:disabled{opacity:.45}
+.ttimes .tbtn{margin-left:auto}
 .titem .tt.slot{font:700 11px var(--body);color:var(--ink-2)}
 .actadd{display:flex;gap:6px;align-items:center;margin-top:4px}
 .actadd input{flex:1;min-width:0;font:500 14px var(--body);color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
@@ -1447,8 +1467,18 @@ async function shareTrip(){
 const MEALS=[['b','Breakfast'],['l','Lunch'],['d','Dinner']];
 const SLOTS=[['','No time'],['all','All day'],['am','Morning'],['pm','Afternoon'],['eve','Evening']];   // order shown in a day
 const slotName = k => (SLOTS.find(x=>x[0]===k)||SLOTS[0])[1];
-const slotRank = k => Math.max(0,SLOTS.findIndex(x=>x[0]===k)) || 9;            // no time goes last
-const actList = day => Object.entries(day?.acts||{}).sort((a,b)=>slotRank(a[1].slot)-slotRank(b[1].slot)||(a[1].at||0)-(b[1].at||0));
+const SLOT_MIN={all:-1, am:540, pm:780, eve:1080};                             // where a time of day sorts (all day first)
+const slotsOf = a => Array.isArray(a?.slots) ? a.slots.filter(k=>SLOT_MIN[k]!=null) : (a?.slot ? [a.slot] : []);   // older plans saved one slot
+const toMin = t => { const m=/^(\d\d):(\d\d)$/.exec(t||''); return m ? +m[1]*60 + +m[2] : null; };
+const clock12 = t => { const n=toMin(t); if(n==null) return ''; const h=Math.floor(n/60), m=n%60; return ((h%12)||12)+(m?':'+String(m).padStart(2,'0'):'')+(h>=12?' PM':' AM'); };
+function timeLabel(a){                                       // e.g. "Morning + Afternoon", "2:30–4 PM", "Evening · 6:30 PM"
+  const sl=slotsOf(a), parts=[];
+  if(sl.includes('all')) parts.push('All day'); else if(sl.length) parts.push(['am','pm','eve'].filter(k=>sl.includes(k)).map(slotName).join(' + '));
+  if(a?.time){ const s=clock12(a.time), e=clock12(a.end); parts.push(e ? (s.slice(-2)===e.slice(-2) ? s.slice(0,-3) : s)+'–'+e : s); }
+  return parts.join(' · ');
+}
+const actSort = a => toMin(a.time) ?? (slotsOf(a).length ? Math.min(...slotsOf(a).map(k=>SLOT_MIN[k])) : 99999);
+const actList = day => Object.entries(day?.acts||{}).sort((a,b)=>actSort(a[1])-actSort(b[1])||(a[1].at||0)-(b[1].at||0));
 function icsText(t){                                          // all-day entries per day: starred events plus meals, for Apple/Google Calendar
   const esc2=x=>String(x||'').replace(/[\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n'), stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Maui Day Map//Trip//EN','CALSCALE:GREGORIAN','X-WR-CALNAME:'+esc2(t.name)];
@@ -1457,7 +1487,7 @@ function icsText(t){                                          // all-day entries
     Object.entries(day.ev||{}).sort((a,b)=>(a[1].sort||0)-(b[1].sort||0)).forEach(([id,e])=>push(t.id+'-'+d+'-'+id, (e.time?e.time+' ':'')+e.title, [e.place,e.town].filter(Boolean).join(', ')+(e.url?'\n'+e.url:'')));
     const meals=MEALS.filter(([k])=>day.meals?.[k]).map(([k,n])=>n+': '+day.meals[k]);
     if(meals.length) push(t.id+'-'+d+'-meals','Meals: '+MEALS.filter(([k])=>day.meals?.[k]).map(([k])=>day.meals[k]).join(' / '), meals.join('\n'));
-    actList(day).forEach(([id,a])=>push(t.id+'-'+d+'-act-'+id, (a.slot?slotName(a.slot)+': ':'')+a.title, ''));
+    actList(day).forEach(([id,a])=>push(t.id+'-'+d+'-act-'+id, (timeLabel(a)?timeLabel(a)+': ':'')+a.title, ''));
     if(day.note) push(t.id+'-'+d+'-note','Note: '+day.note,''); }
   L.push('END:VCALENDAR'); return L.join('\r\n');
 }
@@ -1518,12 +1548,15 @@ function planView(t){
     return `<div class="tday" id="tday-${d}"><div class="tdh"><h4>${L.long}, ${L.md}${d===todayStr()?' · Today':''}</h4>${w?`<small>${wi[0]} ${deg(w.hi)}/${deg(w.lo)}</small>`:''}${(()=>{ const n=Object.values(t.comments||{}).filter(c=>c.day===d).length; return `<button class="tbtn" data-cmt-open="${d}" aria-label="${n} comment${n===1?'':'s'} about ${esc(L.long)}">💬${n?' '+n:''}</button>`; })()}<button class="tbtn" data-tripday="${d}">Find events</button></div>`
       +(ev.length?ev.map(([id,e])=>`<div class="titem"><span class="tt">${esc(e.time||'')}</span><button class="nm2" ${known.has(id)?`data-go="event:${esc(id)}"`:'disabled'}>★ ${esc(e.title)}<small>${esc([e.place,e.town].filter(Boolean).join(' · '))}</small></button><button class="x" data-star="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(e.title)}">✕</button></div>`).join('')
         :`<p class="note muted" style="margin:6px 0">Nothing starred yet.</p>`)
-      +`<div class="acts"><h5>Activities</h5>`+actList(day).map(([id,a])=>`<div class="titem"><select class="slotsel" data-act-slot="${esc(id)}" data-d="${d}" aria-label="Time of day for ${esc(a.title)}">${SLOTS.map(([k,n])=>`<option value="${k}"${(a.slot||'')===k?' selected':''}>${n}</option>`).join('')}</select><input class="actitle nm2" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" value="${esc(a.title)}" aria-label="Activity name (tap to edit)"><button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`).join('')
-      +`<form class="actadd" data-act-add="${d}"><input data-tin-free maxlength="120" placeholder="Add an activity" aria-label="New activity for ${esc(L.long)}"><select class="slotsel" aria-label="Time of day">${SLOTS.map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><button type="submit">Add</button></form></div>`
+      +`<div class="acts"><h5>Activities</h5>`+actList(day).map(([id,a])=>{ const lab=timeLabel(a), open=S.actEdit===id, sl=slotsOf(a);
+        return `<div class="titem"><button type="button" class="tchip${lab?'':' empty'}" data-act-time-open="${esc(id)}" aria-expanded="${open}" aria-label="Time for ${esc(a.title)}: ${esc(lab||'none')}">${esc(lab||'🕘 Time')}</button><input class="actitle nm2" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" value="${esc(a.title)}" aria-label="Activity name (tap to edit)"><button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`
+          +(open?`<div class="tpick" data-tpick="${esc(id)}" data-d="${d}"><div class="tslots" role="group" aria-label="Time of day">${[['am','Morning'],['pm','Afternoon'],['eve','Evening'],['all','All day']].map(([k,n])=>`<button type="button" data-slot-tog="${k}" aria-pressed="${sl.includes(k)}">${n}</button>`).join('')}</div>
+            <div class="ttimes"><label>Start <input type="time" data-act-time="time" value="${esc(a.time||'')}"></label><label>End <input type="time" data-act-time="end" value="${esc(a.end||'')}"${a.time?'':' disabled'}></label><button type="button" class="linkbtn" data-tpick-clear>Clear</button><button type="button" class="tbtn pri" data-tpick-done>Done</button></div></div>`:''); }).join('')
+      +`<form class="actadd" data-act-add="${d}"><input data-tin-free maxlength="120" placeholder="Add an activity" aria-label="New activity for ${esc(L.long)}"><button type="submit">Add</button></form></div>`
       +(()=>{ const filled=MEALS.filter(([k])=>day.meals?.[k]); const open=S.mealsOpen?.[d];
         return `<details class="meals" data-meals="${d}"${open?' open':''}><summary><span>🍽️ Meals</span><small>${filled.length?esc(filled.map(([k,n])=>n+': '+day.meals[k]).join(' · ')):'Add breakfast, lunch or dinner'}</small></summary>`; })()
       +MEALS.map(([k,n])=>`<label class="meal"><span>${n}</span><input data-tin data-meal="${k}" data-d="${d}" maxlength="120" placeholder="${k==='d'?'Restaurant, or what we’ll cook':'Restaurant or meal'}" value="${esc(day.meals?.[k]||'')}"></label>`).join('')+'</details>'
-      +`<label class="meal"><span>Notes</span><input data-tin data-note data-d="${d}" maxlength="240" placeholder="Who’s driving, reservations, packing…" value="${esc(day.note||'')}"></label></div>`; }).join('');
+      +`<label class="meal"><span>Notes</span><input data-tin data-note data-d="${d}" maxlength="240" placeholder="Who’s driving, reservations…" value="${esc(day.note||'')}"></label></div>`; }).join('');
 }
 function tripDayCard(ds){
   const L=dlab(ds); setTitle('Events · '+L.dow+' '+L.md,true);
@@ -1566,12 +1599,24 @@ function bindVisitor(b){
   b.querySelectorAll('[data-act-add]').forEach(f=>f.onsubmit=e=>{ e.preventDefault();
     const inp=f.querySelector('input'), title=inp.value.trim().slice(0,120); if(!title){ inp.focus(); return; }
     const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    const slot=f.querySelector('select').value;
-    tripWrite(['days',f.dataset.actAdd,'acts',id],{title, slot, at:Date.now(), by:myName()},`added “${title}”${slot?' ('+slotName(slot).toLowerCase()+')':''} on ${dayShort(f.dataset.actAdd)}`);
-    renderPanel(true); const again=$('pbody').querySelector(`[data-act-add="${f.dataset.actAdd}"] input`); again?.focus(); });
+    tripWrite(['days',f.dataset.actAdd,'acts',id],{title, slots:[], at:Date.now(), by:myName()},`added “${title}” on ${dayShort(f.dataset.actAdd)}`);
+    S.actEdit=id; renderPanel(true);   /* opens the time picker for the new activity */ const again=$('pbody').querySelector(`[data-act-add="${f.dataset.actAdd}"] input`); again?.focus(); });
   b.querySelectorAll('[data-meals]').forEach(el=>el.ontoggle=()=>{ S.mealsOpen=S.mealsOpen||{}; S.mealsOpen[el.dataset.meals]=el.open; });
   b.querySelectorAll('[data-tin-free]').forEach(el=>el.onblur=()=>setTimeout(()=>{ if(S.deferRender && !document.activeElement?.matches?.('#pbody [data-tin], #pbody [data-tin-free]')) renderPanel(); },0));
-  b.querySelectorAll('[data-act-slot]').forEach(el=>el.onchange=()=>{ const a=S.trip.days[el.dataset.d].acts[el.dataset.actSlot]; tripWrite(['days',el.dataset.d,'acts',el.dataset.actSlot,'slot'],el.value,`moved “${a.title}” to ${slotName(el.value).toLowerCase()} on ${dayShort(el.dataset.d)}`); renderPanel(true); });
+  b.querySelectorAll('[data-act-time-open]').forEach(el=>el.onclick=()=>{ S.actEdit = S.actEdit===el.dataset.actTimeOpen ? null : el.dataset.actTimeOpen; renderPanel(true); });
+  b.querySelectorAll('[data-tpick]').forEach(pk=>{ const id=pk.dataset.tpick, d=pk.dataset.d, a=()=>S.trip.days[d].acts[id], base=['days',d,'acts',id];
+    const logIt = () => { const x=a(); return `set the time for “${x.title}” on ${dayShort(d)}: ${timeLabel(x)||'no time'}`; };
+    pk.querySelectorAll('[data-slot-tog]').forEach(btn=>btn.onclick=()=>{ const k=btn.dataset.slotTog; let sl=slotsOf(a());
+      sl = sl.includes(k) ? sl.filter(x=>x!==k) : k==='all' ? ['all'] : [...sl.filter(x=>x!=='all'), k];   // All day stands alone
+      if(a().slot!=null) tripWrite([...base,'slot'],undefined);
+      tripWrite([...base,'slots'], sl, null); tripWrite(['updated'],Date.now(),logIt()); renderPanel(true); });
+    pk.querySelectorAll('[data-act-time]').forEach(inp=>inp.onchange=()=>{ const k=inp.dataset.actTime, v=/^\d\d:\d\d$/.test(inp.value)?inp.value:undefined;
+      tripWrite([...base,k], v); if(k==='time' && !v && a().end) tripWrite([...base,'end'],undefined);
+      if(k==='end' && v && toMin(v)<=toMin(a().time)) tripWrite([...base,'end'],undefined);   // an end before the start is dropped
+      tripWrite(['updated'],Date.now(),logIt()); renderPanel(true); });
+    pk.querySelector('[data-tpick-clear]').onclick=()=>{ ['slots','slot','time','end'].forEach(k=>{ if(a()[k]!=null) tripWrite([...base,k],undefined); }); tripWrite(['updated'],Date.now(),`cleared the time for “${a().title}” on ${dayShort(d)}`); renderPanel(true); };
+    pk.querySelector('[data-tpick-done]').onclick=()=>{ S.actEdit=null; renderPanel(true); };
+  });
   b.querySelectorAll('[data-act-del]').forEach(el=>el.onclick=()=>{ const a=S.trip.days[el.dataset.d].acts[el.dataset.actDel]; tripWrite(['days',el.dataset.d,'acts',el.dataset.actDel],undefined,`removed “${a?.title||'an activity'}” from ${dayShort(el.dataset.d)}`); renderPanel(true); });
   b.querySelectorAll('[data-tin]').forEach(el=>{
     const save=()=>{ const d=el.dataset.d, v=el.value.trim().slice(0, el.hasAttribute('data-note')?240:120);
@@ -1903,7 +1948,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, me, setMyName, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, timeLabel, slotsOf, actList, me, setMyName, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 
