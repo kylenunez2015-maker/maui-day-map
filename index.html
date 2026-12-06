@@ -119,9 +119,9 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   .mview button{padding:9px 10px;border-radius:999px;font:700 14px var(--body);color:var(--ink-2)}
   .mview button[aria-pressed="true"]{background:var(--ink);color:var(--panel)}
   body[data-mv] .pbody{padding-bottom:84px}
-  /* Planner: the panel fills the screen under the header */
-  body[data-mv="plan"] .panel{top:calc(var(--hdrH,118px) + env(safe-area-inset-top,0px) + 20px);height:auto;bottom:0;transform:none;border-radius:18px 18px 0 0}
-  body[data-mv="plan"] .grip, body[data-mv="plan"] .rail{display:none}
+  /* Planner: the panel fills the whole screen */
+  body[data-mv="plan"] .panel{top:calc(env(safe-area-inset-top,0px) + 8px);height:auto;bottom:0;transform:none;border-radius:18px 18px 0 0}
+  body[data-mv="plan"] .grip, body[data-mv="plan"] .rail, body[data-mv="plan"] .hdr{display:none}   /* the Maui Day Map header and layer buttons belong to the map */
   /* Map: the panel is out of the way; picking a spot shows a short preview above the switch */
   body[data-mv="map"] .panel{bottom:calc(env(safe-area-inset-bottom,0px) + 62px);border-radius:18px;left:8px;right:8px;transform:translateY(calc(100% + 80px))}
   body[data-mv="map"] .panel.open{transform:translateY(calc(100% - 118px))}

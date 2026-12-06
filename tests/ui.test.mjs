@@ -371,9 +371,12 @@ describe('phone layout', ()=>{
     assert.equal(await page.getAttribute('#mview [data-mv="map"]','aria-pressed'), 'true', 'locals start on the map');
     const panelTop=()=>page.evaluate(()=>Math.round(document.getElementById('panel').getBoundingClientRect().top));
     assert.ok(await panelTop() >= 844, 'map view: the planner is out of the way');
+    assert.ok(await page.isVisible('.hdr'), 'the header shows on the map');
     await page.click('#mview [data-mv="plan"]');
     await page.waitForFunction(()=>document.getElementById('panel').getBoundingClientRect().top < 300);
     assert.equal(await page.isVisible('.rail'), false, 'no layer buttons over the planner');
+    assert.equal(await page.isVisible('.hdr'), false, 'the Maui Day Map header stays with the map');
+    await page.waitForFunction(()=>document.getElementById('panel').getBoundingClientRect().top < 60, null, {timeout:3000});   // the planner uses the whole screen
     assert.equal(await page.evaluate(()=>localStorage.getItem('mdm-mview')), '"plan"', 'remembered');
     // a beach's Show on map switches to the map with a preview of the card
     const sec=page.locator('#pbody > .sec',{has:page.locator('h3',{hasText:'Beaches'})});
