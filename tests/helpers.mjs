@@ -49,6 +49,20 @@ export function marineFor(){
   return [mk(1.7,12,180), mk(2.2,13,200), mk(6.4,8,22.5), mk(5,9,90)];
 }
 
+/** Fake per-spot model (open-ocean points: south, northwest, north, east), with swell trains like a real day. */
+export function spotsFor(){
+  const mk=trains=>{ const time=[]; const hr={};
+    const keys=['swell_wave','secondary_swell_wave','tertiary_swell_wave','wind_wave'];
+    keys.forEach(k=>{ hr[k+'_height']=[]; hr[k+'_period']=[]; hr[k+'_direction']=[]; });
+    for(let i=0;i<8*24;i++){ time.push(new Date(Date.parse('2026-11-29T00:00:00Z')+i*36e5).toISOString().slice(0,13)+':00');
+      keys.forEach((k,n)=>{ const t=trains[n]; hr[k+'_height'].push(t?t[0]:null); hr[k+'_period'].push(t?t[1]:null); hr[k+'_direction'].push(t?t[2]:null); }); }
+    return { hourly:{time, ...hr} }; };
+  return [ mk([[2.6,12,315],[1.2,12,180],null,[9.5,6,67]]),      // south: small S swell (+ NW and trades that can't reach)
+           mk([[5.9,12,315],[3.3,8,45],null,[7.9,6,90]]),       // northwest
+           mk([[6.8,12,315],[3.0,8,45],null,[9.6,6,90]]),       // north
+           mk([[6.4,9,22],[5.0,11,0],null,[7.2,6,90]]) ];        // east
+}
+
 /**
  * Opens the page. Options: now (ISO time), weather/swell/snorkel: 'ok' | 'fail' (default 'ok'),
  * viewport, storage (localStorage entries to seed before the page runs).
@@ -58,7 +72,7 @@ export async function openPage(browser, base, opts={}){
 }
 /** Same as openPage, but in a context you made (e.g. with extra routes). */
 export async function openPageIn(ctx, base, opts={}){
-  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', summit='ok', storage, openAll=true, hash='', firebase=false, ai=null } = opts;
+  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', summit='ok', storage, openAll=true, hash='', firebase=false, ai=null, spots='off' } = opts;
   const page = await ctx.newPage();
   page.errors=[]; page.on('pageerror',e=>page.errors.push(e.message));
   page.requests={weather:0, swell:0, snorkel:0, buoys:0};
@@ -72,7 +86,10 @@ export async function openPageIn(ctx, base, opts={}){
   await ctx.route('**/server.arcgisonline.com/**', r=>r.fulfill({ status:404, body:'' }));
   await ctx.route('**/api.open-meteo.com/**', r=>{ if(r.request().url().includes('elevation=3055')) return summit==='ok' ? r.fulfill({contentType:'application/json', body:JSON.stringify(summitFixture())}) : r.fulfill({status:500,body:'down'});
     page.requests.weather++; return weather==='ok' ? r.fulfill({contentType:'application/json', body:JSON.stringify(weatherFor(r.request().url()))}) : r.fulfill({status:500,body:'down'}); });
-  await ctx.route('**/marine-api.open-meteo.com/**', r=>{ page.requests.swell++; return swell==='ok' ? r.fulfill({contentType:'application/json', body:JSON.stringify(marineFor())}) : r.fulfill({status:500,body:'down'}); });
+  await ctx.route('**/marine-api.open-meteo.com/**', r=>{
+    if(r.request().url().includes('secondary_swell')){ page.requests.spots=(page.requests.spots||0)+1;     // per-spot model: off unless a test asks for it
+      return spots==='ok' ? r.fulfill({contentType:'application/json', body:JSON.stringify(spotsFor())}) : r.fulfill({status:500,body:'down'}); }
+    page.requests.swell++; return swell==='ok' ? r.fulfill({contentType:'application/json', body:JSON.stringify(marineFor())}) : r.fulfill({status:500,body:'down'}); });
   page.requests.buoys=0;
   await ctx.route('**/pae-paha.pacioos.hawaii.edu/**', r=>{ page.requests.buoys++; if(buoys!=='ok') return r.fulfill({status:500,body:'down'});
     const u=decodeURIComponent(r.request().url()), recent=u.includes('now-3days'), t=new Date(Date.parse(now)-45*6e4).toISOString().replace(/\.\d+Z$/,'Z');

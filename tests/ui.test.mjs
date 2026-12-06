@@ -117,6 +117,35 @@ describe('wind and town highlights', ()=>{
   });
 });
 
+describe('spot surf forecast', ()=>{
+  test('spot forecast is the headline number, with NWS as a cross-check, a 7-day outlook and “How was it?”', async()=>{
+    const page=await openPage(browser, srv.url, {spots:'ok'});
+    await page.waitForFunction(()=>window.__mdm.S.spots);
+    await inPage(page, m=>{ m.S.surf={...(m.S.surf||{}), days:{...(m.S.surf?.days||{}), '2026-11-29':{south:{am:'1-3',pm:'1-3'}}}}; m.renderAll(); });
+    const surf=section(page,'Surf');
+    assert.match(await surf.locator('.row',{hasText:'The Cove'}).innerText(), /1-2′/);
+    await surf.locator('.row',{hasText:'The Cove'}).click();
+    const body=()=>page.textContent('#pbody');
+    assert.match(await body(), /1-2′\s*this afternoon · spot forecast, face height/);
+    assert.match(await body(), /S 1\.2 ft @ 12s \(main swell reaching this break\)/);
+    assert.match(await body(), /NWS shore-wide\s*1-3 \/ 1-3 ft/);
+    assert.match(await body(), /7-day spot forecast/);
+    await page.click('[data-cal="cove"][data-f="1.15"]'); await page.click('[data-cal="cove"][data-f="1.15"]');
+    assert.equal(await inPage(page, m=>JSON.parse(localStorage.getItem('mdm-surfcal-v1')).cove.n), 2);
+    assert.match(await body(), /Adjusted 2 times on this device \(×1\.32\)/);
+    await page.click('[data-cal-reset="cove"]');
+    assert.match(await body(), /Your reports stay on this device/);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+  test('without the spot model, the NWS numbers show as before', async()=>{
+    const page=await openPage(browser, srv.url);
+    await section(page,'Surf').locator('.row',{hasText:'The Cove'}).click();
+    assert.doesNotMatch(await page.textContent('#pbody'), /spot forecast/);
+    await page.context().close();
+  });
+});
+
 describe('robustness', ()=>{
   test('the brief appears even when the map can’t finish loading (e.g. a background tab)', async()=>{
     const ctx=await browser.newContext(); await ctx.route('**/geo.json', ()=>{});   // never answers, so the map never loads

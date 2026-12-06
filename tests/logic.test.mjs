@@ -271,9 +271,26 @@ describe('special events (hand-checked resort events)', ()=>{
   test('merged into the event list, and skipped when the daily list already has them', async()=>{
     const r=await inPage(page, m=>{ const all=m.allEvents(); return { tree: all.filter(e=>/Tree Lighting/.test(e.title)).map(e=>e.days[0]+' '+e.time), santa: all.some(e=>/Santa arrives by outrigger/.test(e.title)) }; });
     assert.deepEqual(r.tree, ['2026-12-16 6 PM']); assert.equal(r.santa, true);
-    const d=await inPage(page, m=>{ const keep=m.S.events; m.S.events={...keep, items:[...(keep.items||[]), {id:'dup',title:'Grand Wailea tree lighting ceremony',days:['2026-12-16'],sort:1800,place:'Grand Wailea',town:'Wailea',lat:20.687,lng:-156.443}]};
-      const n=m.allEvents().filter(e=>/tree lighting/i.test(e.title)).length; m.S.events=keep; m.allEvents(); return n; });
-    assert.equal(d, 1, 'no duplicate when the daily list has the same event');
+    const d=await inPage(page, m=>{ const keep=m.S.events, one=x=>{ m.S.events={...keep, items:[x]}; return m.allEvents().filter(e=>/tree lighting/i.test(e.title)).length; };
+      const n=[ one({id:'other-id',title:'Grand Wailea tree lighting ceremony',days:['2026-12-16'],sort:1800,place:'Grand Wailea',town:'Wailea',lat:20.687,lng:-156.443}),
+                one({id:'grand-wailea-tree-lighting-2026',title:'Holiday tree lighting',days:['2026-12-16'],sort:1800,place:'Grand Wailea',town:'Wailea',lat:20.687,lng:-156.443}) ];
+      m.S.events=keep; return n; });
+    assert.deepEqual(d, [1,1], 'no duplicate when the daily list has the same event (same title and day, or same id)');
+  });
+});
+
+describe('per-spot surf model', ()=>{
+  test('exposure windows, breaking height and face ranges', async()=>{
+    const r=await inPage(page, m=>({
+      exp:[m.exposure(m.SPOT_MODEL.cove.win,180), m.exposure(m.SPOT_MODEL.cove.win,315), m.exposure(m.SPOT_MODEL.honolua.win,350), m.exposure(m.SPOT_MODEL.honolua.win,10), m.exposure(m.SPOT_MODEL.hamoa.win,200)],
+      hb:+m.breakingFt(1.2,12).toFixed(2), big:+m.breakingFt(6.8,12).toFixed(1),
+      ranges:[m.faceRange([0.4,0.6]), m.faceRange([2,2]), m.faceRange([10,12])],
+      cove:+m.spotFaceFt('cove',[{h:2.6,p:12,d:315},{h:1.2,p:12,d:180},{h:9.5,p:6,d:67}]).ft.toFixed(2),
+    }));
+    assert.deepEqual(r.exp, [1,0,1,0.8,0], 'Kīhei gets south swell but not north-west; Hāna is blind to south swell');
+    assert.equal(r.hb, 2.44); assert.equal(r.big, 9.8);
+    assert.deepEqual(r.ranges, ['0-1','1-2','9-13']);
+    assert.equal(r.cove, 1.95, 'only the south swell reaches The Cove: 2.44 ft × gain 0.8');
   });
 });
 
