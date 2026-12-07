@@ -442,6 +442,10 @@ a.row.hl{text-decoration:none;color:inherit}
 .planlink b{font:800 13.5px var(--body);color:var(--ink)}
 .planlink small{display:block;margin-top:6px;color:var(--ink-3);font-size:12px}
 .planlink select{flex:1;min-width:0;font:600 14px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.spotform{display:flex;align-items:center;gap:6px;margin-top:6px;flex-wrap:wrap}
+.spotform .sk{font:700 13px var(--body);color:var(--ink);white-space:nowrap}
+.spotform input{flex:1;min-width:140px;font:500 14px var(--body);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--ink)}
+.spotform button[type=submit]{background:var(--surf);color:#fff;border-radius:10px;padding:8px 12px;font:700 13px var(--body)}
 .spotadd{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:14px}
 .spotadd select{flex:1;min-width:0;font:600 13px var(--body);color:var(--ink-2);background:var(--chip);border:0;border-radius:10px;padding:8px 10px}
 .x.pin{order:1;margin-left:auto}
@@ -2009,14 +2013,34 @@ function spotList(){
   ];
 }
 const spotFor = link => spotList().find(x=>x.link===link);
-const KIND_LAYER={surf:'surf', zone:'snorkel', tide:'beach', beach:'beach'};
+/* "Add a spot from the map": pick a kind, then optionally say where (suggestions come from the map's own spots) */
+const SPOT_KINDS={
+  surf:{label:'Surf', icon:'🏄', slots:[], ph:'Which break? (optional)', list:()=>SURF.map(x=>[x.id,x.name])},
+  zone:{label:'Snorkel', icon:'🤿', slots:['am'], ph:'Where? (optional)', list:()=>Object.entries(ZONES).map(([id,z])=>[id,z.name])},
+  beach:{label:'Beach', icon:'🏖️', slots:[], ph:'Which beach? (optional)', list:()=>BEACHES.map(x=>[x.id,x.short])},
+  tide:{label:'Tide pools', icon:'🌊', slots:[], ph:'Where? (optional)', list:()=>TIDES.map(x=>[x.id,x.name])},
+  sky:{label:'Stargazing', icon:'🌌', slots:['eve'], ph:'Where? (optional, e.g. the summit)', list:()=>[]},
+  place:{label:'South Maui', icon:'🌺', slots:[], ph:'Which spot? (optional)', list:()=>PLACES.map(x=>[x.id,x.name])},
+};
+const plainTxt = v => String(v||'').normalize('NFD').replace(/[\u0300-\u036f\u02bb\u2018\u2019']/g,'').toLowerCase().trim();
+function matchSpot(kind, text){
+  const t=plainTxt(text).replace(/^the /,''); if(t.length<3) return null; const L=SPOT_KINDS[kind]?.list()||[], strip=n=>plainTxt(n).replace(/^the /,'');
+  return (L.find(([,n])=>strip(n)===t) || L.find(([,n])=>{ const p=strip(n); return p.length>2 && (t.includes(p) || p.includes(t)); }))?.[0] || null; }
+function addSpotPick(kind, where, ds){
+  const K=SPOT_KINDS[kind]; if(!K || !S.trip || !inTrip(ds)) return null;
+  const w=String(where||'').trim().slice(0,80), hit = kind==='sky' ? null : matchSpot(kind, w);
+  const name = hit ? K.list().find(x=>x[0]===hit)[1] : w, title = K.label+(name?': '+name:'');
+  const link = kind==='sky' ? 'sky:' : hit ? kind+':'+hit : kind+':*';
+  const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  tripWrite(['days',ds,'acts',id],{title, slots:K.slots, link, at:Date.now(), by:myName()},`added “${title}” on ${dayShort(ds)}`);
+  return id; }
+const KIND_LAYER={surf:'surf', zone:'snorkel', tide:'beach', beach:'beach', place:'aw'};
 function findSpot(link, title){
-  const kind=link.split(':')[0], plain=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f\u02bb\u2018\u2019']/g,'').toLowerCase();
-  const t=plain(title), list = kind==='surf'?SURF.map(x=>[x.id,x.name]) : kind==='zone'?Object.entries(ZONES).map(([id,z])=>[id,z.name]) : kind==='tide'?TIDES.map(x=>[x.id,x.name]) : kind==='beach'?BEACHES.map(x=>[x.id,x.short]) : [];
-  const hit=list.find(([,n])=>{ const p=plain(n).replace(/^the /,''); return p.length>2 && t.includes(p); });
-  if(hit){ select({type:kind, id:hit[0]},true); return; }
-  if(KIND_LAYER[kind]){ setLayer(KIND_LAYER[kind],true); toast({surf:'Showing surf spots on the map',zone:'Showing snorkel areas on the map',tide:'Showing beaches and tide spots on the map',beach:'Showing beaches on the map'}[kind]); }
+  const kind=link.split(':')[0], hit=matchSpot(kind, String(title||'').replace(/^[^:]*:\s*/,''));
+  if(hit){ select({type:kind, id:hit},true); return; }
+  if(KIND_LAYER[kind]){ setLayer(KIND_LAYER[kind],true); if(kind==='beach') S.beachZone=null; if(S.loaded) renderMarkers(); toast({surf:'Showing surf spots on the map',zone:'Showing snorkel areas on the map',tide:'Showing beaches and tide spots on the map',beach:'Showing beaches on the map',place:'Showing South Maui spots on the map'}[kind]); }
 }
+
 function addSpot(link, ds){
   const sp=spotFor(link); if(!sp||!S.trip||!inTrip(ds)) return null;
   const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -2114,7 +2138,9 @@ function planView(t){
         return `<div class="titem"><button type="button" class="actchip${lab?'':' empty'}" data-act-time-open="${esc(id)}" aria-expanded="${open}" aria-label="Time for ${esc(a.title)}: ${esc(lab||'none')}">${esc(lab||'🕘 Time')}</button><textarea class="actitle nm2" rows="1" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" aria-label="Activity name (tap to edit)">${esc(a.title)}</textarea>${a.link==='sky:'?`<button class="x pin" data-sky-night="${d}" aria-label="See the night sky for ${esc(L.long)}">🌌</button>`:a.link?.endsWith(':*')?`<button class="x pin" data-spot-find="${esc(a.link)}" data-map data-title="${esc(a.title)}" aria-label="Find ${esc(a.title)} on the map">📍</button>`:a.link?`<button class="x pin" data-go="${esc(a.link)}" data-map aria-label="Show ${esc(a.title)} on the map">📍</button>`:''}<button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`
           +(open?`<div class="tpick" data-tpick="${esc(id)}" data-d="${d}"><div class="tslots" role="group" aria-label="Time of day">${[['am','Morning'],['pm','Afternoon'],['eve','Evening'],['all','All day']].map(([k,n])=>`<button type="button" data-slot-tog="${k}" aria-pressed="${sl.includes(k)}">${n}</button>`).join('')}</div>
             <div class="ttimes"><label>Start <input type="time" data-act-time="time" value="${esc(a.time||'')}"></label><label>End <input type="time" data-act-time="end" value="${esc(a.end||'')}"${a.time?'':' disabled'}></label></div>${later.length?`<div class="ttimes"><label>Multi-day <select data-act-until aria-label="Activity lasts until">${['',...later].map(x=>`<option value="${x}"${(a.until||'')===x?' selected':''}>${x?'through '+esc(dayShort(x)):'Just this day'}</option>`).join('')}</select></label></div>`:''}<div class="ttimes"><button type="button" class="linkbtn" data-tpick-clear>Clear</button><button type="button" class="tbtn pri" data-tpick-done>Done</button></div></div>`:''); }).join('')
-      +`<form class="actadd" data-act-add="${d}"><input data-tin-free maxlength="120" placeholder="Add an activity" aria-label="New activity for ${esc(L.long)}"><button type="submit">Add</button></form><label class="spotadd">📍 <select data-spot-add="${d}" aria-label="Add a map spot to ${esc(L.long)}"><option value="">Add a spot from the map…</option>${(()=>{ const g={}; spotList().forEach(x=>(g[x.group]=g[x.group]||[]).push(x)); return Object.entries(g).map(([k,v])=>`<optgroup label="${esc(k)}">${v.map(x=>`<option value="${esc(x.link)}">${x.icon} ${esc(x.label||x.title)}</option>`).join('')}</optgroup>`).join(''); })()}</select></label></div>`
+      +`<form class="actadd" data-act-add="${d}"><input data-tin-free maxlength="120" placeholder="Add an activity" aria-label="New activity for ${esc(L.long)}"><button type="submit">Add</button></form>${S.spotPick?.d===d && SPOT_KINDS[S.spotPick.kind] ? (()=>{ const k=S.spotPick.kind, K=SPOT_KINDS[k];
+        return `<form class="spotform" data-spot-form="${d}" data-kind="${k}"><span class="sk">${K.icon} ${esc(K.label)}</span><input data-tin-free maxlength="80"${K.list().length?` list="dl-${k}"`:''} placeholder="${esc(K.ph)}" aria-label="Where for ${esc(K.label)} (optional)"><button type="submit">Add</button><button type="button" class="x" data-spot-cancel aria-label="Cancel">✕</button></form>`; })()
+      : `<label class="spotadd">📍 <select data-spot-add="${d}" aria-label="Add a map spot to ${esc(L.long)}"><option value="">Add a spot from the map…</option>${Object.entries(SPOT_KINDS).map(([k,K])=>`<option value="${k}">${K.icon} ${esc(K.label)}</option>`).join('')}</select></label>`}</div>`
       +(()=>{ const filled=MEALS.filter(([k])=>day.meals?.[k]); const open=S.mealsOpen?.[d];
         return `<details class="meals" data-meals="${d}"${open?' open':''}><summary><span>🍽️ Meals</span><small>${filled.length?esc(filled.map(([k,n])=>n+': '+day.meals[k]).join(' · ')):'Add breakfast, lunch or dinner'}</small></summary>`; })()
       +MEALS.map(([k,n])=>`<label class="meal"><span>${n}</span><input data-tin data-meal="${k}" data-d="${d}" maxlength="120" placeholder="${k==='d'?'Restaurant, or what we’ll cook':'Restaurant or meal'}" value="${esc(day.meals?.[k]||'')}"></label>`).join('')+'</details>'
@@ -2188,9 +2214,10 @@ function bindVisitor(b){
     S.actEdit=id; renderPanel(true);   /* opens the time picker for the new activity */ const again=$('pbody').querySelector(`[data-act-add="${f.dataset.actAdd}"] input`); again?.focus(); });
   b.querySelectorAll('[data-meals]').forEach(el=>el.ontoggle=()=>{ S.mealsOpen=S.mealsOpen||{}; S.mealsOpen[el.dataset.meals]=el.open; });
   b.querySelectorAll('[data-tin-free]').forEach(el=>el.onblur=()=>setTimeout(()=>{ if(S.deferRender && !document.activeElement?.matches?.('#pbody [data-tin], #pbody [data-tin-free]')) renderPanel(); },0));
-  b.querySelectorAll('[data-spot-add]').forEach(el=>el.onchange=()=>{ if(!el.value) return; const custom=spotFor(el.value)?.custom, id=addSpot(el.value, el.dataset.spotAdd); if(!id) return;
-    if(custom){ renderPanel(true); const ta=$('pbody').querySelector(`[data-act-title="${id}"]`); if(ta){ ta.focus(); ta.setSelectionRange(ta.value.length,ta.value.length); } toast('✏️ Type the spot’s name'); }
-    else { S.actEdit=id; toast('📌 Added'); renderPanel(true); } });
+  b.querySelectorAll('[data-spot-add]').forEach(el=>el.onchange=()=>{ if(!SPOT_KINDS[el.value]) return; S.spotPick={d:el.dataset.spotAdd, kind:el.value}; renderPanel(true); $('pbody').querySelector(`[data-spot-form="${el.dataset.spotAdd}"] input`)?.focus(); });
+  b.querySelectorAll('[data-spot-form]').forEach(f=>f.onsubmit=e=>{ e.preventDefault(); const d=f.dataset.spotForm, where=f.querySelector('input').value; S.spotPick=null;
+    const id=addSpotPick(f.dataset.kind, where, d); if(id){ S.actEdit=id; toast('📌 Added'); } renderPanel(true); });
+  b.querySelectorAll('[data-spot-cancel]').forEach(el=>el.onclick=()=>{ S.spotPick=null; renderPanel(true); });
   b.querySelectorAll('[data-spot-find]').forEach(el=>el.onclick=()=>{ findSpot(el.dataset.spotFind, el.closest('.titem')?.querySelector('.actitle')?.value||el.dataset.title); if(isPhone()) setMView('map'); });
   b.querySelectorAll('[data-act-time-open]').forEach(el=>el.onclick=()=>{ S.actEdit = S.actEdit===el.dataset.actTimeOpen ? null : el.dataset.actTimeOpen; renderPanel(true); });
   b.querySelectorAll('[data-tpick]').forEach(pk=>{ const id=pk.dataset.tpick, d=pk.dataset.d, a=()=>S.trip.days[d].acts[id], base=['days',d,'acts',id];
@@ -2544,6 +2571,8 @@ document.querySelectorAll('#mview [data-mv]').forEach(b=>b.onclick=()=>setMView(
 $('grip').onclick=()=>{ if(isPhone() && S.mview==='map'){ setMView('plan'); return; } openSheet(!$('panel').classList.contains('open')); };
 document.querySelector('#panel .ptop').addEventListener('click',e=>{ if(isPhone() && S.mview==='map' && !e.target.closest('#back')) setMView('plan'); });   /* tap the preview to open it */
 { const hdr=document.querySelector('.hdr'), setH=()=>document.documentElement.style.setProperty('--hdrH', hdr.offsetHeight+'px'); setH(); try{ new ResizeObserver(setH).observe(hdr); }catch(e){} }
+{ const dl=document.createElement('div'); dl.hidden=true;   /* suggestions for "Where?" */
+  dl.innerHTML=Object.entries(SPOT_KINDS).filter(([,K])=>K.list().length).map(([k,K])=>`<datalist id="dl-${k}">${K.list().map(([,n])=>`<option value="${esc(n)}">`).join('')}</datalist>`).join(''); document.body.appendChild(dl); }
 { const saved=lsGet(MV_KEY,null); setMView(saved==='map'||saved==='plan' ? saved : (localStorage.getItem('mdm-mode')==='visitor' ? 'plan' : 'map'), true); }
 
 /* controls */
@@ -2609,7 +2638,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 

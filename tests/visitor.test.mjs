@@ -185,26 +185,28 @@ describe('trip planner (saved on this device)', ()=>{
     await d3.locator('.x.pin').click();
     assert.match(await page.textContent('#ptitle'), /The Cove/);
     await page.click('#back');
-    // from the day's "Add a spot" list: stargazing comes in as an evening activity (the night, not a set place)
-    await page.locator('#tday-2026-12-02 [data-spot-add]').selectOption('sky:');
+    // "Add a spot": a short list of kinds, then an optional "Where?"
     const d2=page.locator('#tday-2026-12-02');
-    assert.equal(await d2.locator('.actitle').first().inputValue(), 'Stargazing');
+    assert.deepEqual(await d2.locator('[data-spot-add] option').evaluateAll(o=>o.slice(1).map(x=>x.textContent.replace(/^\S+\s/,''))), ['Surf','Snorkel','Beach','Tide pools','Stargazing','South Maui']);
+    const pick=async(kind, where)=>{ await d2.locator('[data-spot-add]').selectOption(kind); const f=d2.locator('[data-spot-form]'); assert.ok(await f.locator('input').evaluate(e=>e===document.activeElement), 'the Where? box is ready to type in');
+      if(where) await f.locator('input').fill(where); await f.locator('button[type=submit]').click(); };
+    const titles=()=>d2.locator('.actitle').evaluateAll(e=>e.map(x=>x.value));
+    await pick('sky');                                   // left blank: just the night
+    assert.deepEqual(await titles(), ['Stargazing']);
     assert.match(await d2.locator('.actchip').first().innerText(), /Evening/);
     await d2.locator('[data-tpick-done]').click();
-    await d2.locator('[data-spot-add]').selectOption('zone:south');
-    assert.ok((await d2.locator('.actitle').evaluateAll(e=>e.map(x=>x.value))).some(v=>/^Snorkel /.test(v)), 'snorkel area added');
-    const groups=await d2.locator('[data-spot-add] optgroup').evaluateAll(g=>g.map(x=>x.label));
-    assert.deepEqual(groups, ['Surf','Snorkel','Tide spots','Dark skies','South Maui','Beach']);
-    // type your own: a surf spot (📍 finds it when the map knows it) and a beach
-    await d2.locator('[data-spot-add]').selectOption('surf:*');
-    const typed=d2.locator('.actitle:focus'); assert.equal(await typed.inputValue(), 'Surf: ');
-    await typed.pressSequentially('the Cove'); await typed.press('Tab');
-    assert.ok((await d2.locator('.actitle').evaluateAll(e=>e.map(x=>x.value))).includes('Surf: the Cove'));
-    await d2.locator('[data-spot-find]').click();
-    assert.match(await page.textContent('#ptitle'), /The Cove/); await page.click('#back');
-    await d2.locator('[data-spot-add]').selectOption('beach:*');
-    await d2.locator('.actitle:focus').pressSequentially('Big Beach'); await d2.locator('.actitle:focus').press('Tab');
-    assert.ok((await d2.locator('.actitle').evaluateAll(e=>e.map(x=>x.value))).includes('Beach: Big Beach'));
+    await pick('surf','cove');                           // a break the map knows: linked to it
+    assert.ok((await titles()).includes('Surf: The Cove'));
+    await d2.locator('[data-tpick-done]').click();
+    await d2.locator('[data-go="surf:cove"]').click(); assert.match(await page.textContent('#ptitle'), /The Cove/); await page.click('#back');
+    await pick('surf','Big Beach shorebreak');           // somewhere the map doesn't list: kept as typed
+    assert.ok((await titles()).includes('Surf: Big Beach shorebreak'));
+    await d2.locator('[data-tpick-done]').click();
+    await pick('beach','');                              // blank is fine
+    assert.ok((await titles()).includes('Beach'));
+    await d2.locator('[data-tpick-done]').click();
+    await d2.locator('[data-spot-add]').selectOption('zone'); await d2.locator('[data-spot-cancel]').click();
+    assert.equal(await d2.locator('[data-spot-form]').count(), 0, 'Cancel puts the list back');
     // its 🌌 opens that night's sky timeline instead of flying to the summit
     await page.evaluate(()=>{ window.__fly=0; const m=window.__mdm.map; if(m){ const f=m.flyTo.bind(m); m.flyTo=(o)=>{ window.__fly++; return f(o); }; } });
     await d2.locator('[data-sky-night]').click();
@@ -225,7 +227,7 @@ describe('trip planner (saved on this device)', ()=>{
     assert.match((await page.locator('.logline').allInnerTexts()).join(' | '), /added Maluaka to favorite beaches/);
     // it can go on a day like any map spot
     await page.click('[data-vtab="plan"]');
-    await page.locator('#tday-2026-12-02 [data-spot-add]').selectOption('beach:maluaka');
+    await page.locator('#tday-2026-12-02 [data-spot-add]').selectOption('beach'); await page.fill('#tday-2026-12-02 [data-spot-form] input','Maluaka'); await page.click('#tday-2026-12-02 [data-spot-form] button[type=submit]');
     assert.ok((await page.locator('#tday-2026-12-02 .actitle').evaluateAll(e=>e.map(x=>x.value))).includes('Beach: Maluaka'));
     await page.locator('#tday-2026-12-02 [data-go="beach:maluaka"]').click();
     assert.match(await page.textContent('#ptitle'), /Maluaka/);
