@@ -1,30 +1,30 @@
 {
- "date": "2026-11-27",
- "source": "The Snorkel Store Maui Snorkel Report",
- "regions": {
-  "northwest": {
-   "rating": 0.0,
-   "notes": [
-    "Extremely dangerous, High Surf Warning",
-    "Large waves, extreme currents, undertow",
-    "Strong winds today, stay back from shore"
-   ]
-  },
-  "kaanapali": {
-   "rating": 3.5,
-   "notes": [
-    "Very strong currents, rough ocean conditions",
-    "Dangerous waves in areas, strong winds later",
-    "Mostly sunshine today, wait for calmer water"
-   ]
-  },
-  "south": {
-   "rating": 3.0,
-   "notes": [
-    "Waves, rough/choppy water, strong PM wind",
-    "Too dangerous for snorkeling, poor visibility",
-    "Sunny, stronger winds later in the afternoon"
-   ]
+  "date": "2026-12-07",
+  "source": "The Snorkel Store Maui Snorkel Report",
+  "regions": {
+    "northwest": {
+      "rating": 1,
+      "notes": [
+        "A High Surf Warning is in effect as a powerful, long-period northwest swell begins to fill in.",
+        "Currents are already becoming extremely strong near the points, and much larger waves can be expected throughout the day.",
+        "It is best to stay out of the water in this zone today."
+      ]
+    },
+    "kaanapali": {
+      "rating": 7.0,
+      "notes": [
+        "The ocean is looking beautiful this morning, with mostly small waves.",
+        "Strong offshore winds could create hazardous currents.",
+        "Avoid swimming near or beyond the point."
+      ]
+    },
+    "south": {
+      "rating": 7.5,
+      "notes": [
+        "Conditions are looking really nice this morning along the Kamaole beaches, Ulua Beach, Wailea Beach and Makena Landing, with mostly small waves.",
+        "Strong winds are forecast toward both the northern and southern ends of this zone, with the potential for rough ocean conditions throughout the zone later in the day.",
+        "Keep an eye on changing conditions, particularly the wind."
+      ]
+    }
   }
- }
 }
