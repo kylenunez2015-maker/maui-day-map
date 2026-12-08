@@ -163,7 +163,14 @@ describe('trip planner (saved on this device)', ()=>{
     assert.equal(await page.locator('.cal button.xmas').count(), 2);
     // sunrise, sunset and daylight under each date
     const sun=await page.textContent('#tday-2026-12-21 .sunline');
-    assert.match(sun, /🌅 6:5\d AM · 🌇 5:[45]\d PM · 10h \d+m of daylight/);
+    assert.match(sun.replace(/\s+/g,' '), /6:5\d AM ?Sunrise ?10h \d+m ?daylight ?5:[45]\d PM ?Sunset/);
+    assert.match(await page.getAttribute('#tday-2026-12-21 .sunline','aria-label'), /^Sunrise 6:5\d AM, sunset 5:[45]\d PM, 10h \d+m of daylight$/);
+    // the arch: a sun on the curve, at midday for days ahead; today's sun is where it really is, with the part of the day so far drawn solid
+    assert.equal(await page.locator('#tday-2026-12-21 .sunarc svg .sun circle').count(), 1);
+    const arcs=await inPage(page, m=>({ ahead:m.sunArc('2026-12-21','Kīhei'), today:m.sunArc('2026-11-29','Kīhei') }));   // test clock: Sun Nov 29, 4 PM
+    assert.match(arcs.ahead, /<circle cx="100" cy="10"/); assert.doesNotMatch(arcs.ahead, /arcdone/);
+    assert.match(arcs.today, /arcdone/); assert.doesNotMatch(arcs.today, /sun down/);
+    const sx=+arcs.today.match(/<circle cx="([\d.]+)"/)[1]; assert.ok(sx>150 && sx<180, '4 PM: low in the west, '+sx);
     assert.equal(await page.locator('.tripday .sunline').count(), await page.locator('.tripday').count());
     assert.deepEqual(await inPage(page, m=>['2026-11-26','2027-11-25','2026-11-19','2026-12-31'].map(m.holidayName)), ['Thanksgiving','Thanksgiving','','New Year’s Eve']);
     await page.emulateMedia({media:'print'});

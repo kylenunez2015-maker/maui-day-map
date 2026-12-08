@@ -342,7 +342,18 @@ a.tbtn{text-decoration:none;display:inline-flex;align-items:center}
 .tripday.c2{--dc:#2BA36B;background:linear-gradient(135deg,rgba(43,163,107,.14),rgba(43,163,107,.03) 70%)}
 .tripday.c3{--dc:#E0663A;background:linear-gradient(135deg,rgba(224,102,58,.14),rgba(224,102,58,.03) 70%)}
 .tripday .tdh h4{color:var(--ink)}
-.tripday .sunline{margin:-2px 0 6px;font:600 12.5px var(--body);color:var(--ink-2)}
+.sunarc{max-width:300px;margin:2px auto 8px}
+.sunarc svg{display:block;width:100%;height:auto;overflow:visible}
+.sunarc .arcpath{fill:none;stroke:#E8A93A;stroke-width:2;stroke-dasharray:3 4;opacity:.9}
+.sunarc .arcdone{fill:none;stroke:#F29F05;stroke-width:3;stroke-linecap:round}
+.sunarc .horizon{stroke:var(--ink-3);stroke-width:1;opacity:.6}
+.sunarc .sun circle{fill:#FFC83D;stroke:#F29F05;stroke-width:1.5}
+.sunarc .sun .rays line{stroke:#F29F05;stroke-width:1.8;stroke-linecap:round}
+.sunarc .sun.down{opacity:.4}
+.sunlbl{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;margin-top:-2px;font:700 13px var(--body);color:var(--ink)}
+.sunlbl span:last-child{text-align:right}
+.sunlbl b{text-align:center;font-weight:700;color:var(--ink-2)}
+.sunlbl small{display:block;font:600 11px var(--body);color:var(--ink-3);text-transform:uppercase;letter-spacing:.04em}
 .tdh .holsub{display:block;margin-top:1px;font:700 12px var(--body);color:var(--hol)}
 .tripday.hol .tdh h4{color:var(--hol)}
 /* Christmas Eve and Christmas Day: a candy-cane outline with a garland across the top */
@@ -1605,6 +1616,20 @@ function daylight(ds, town){                                   // sunrise, sunse
   const T=TOWNS.find(x=>x.name===town)||TOWNS.find(x=>x.name===LOCAL_HOME)||{lat:20.75,lng:-156.45};
   const t=SunCalc.getTimes(new Date(dayStart(ds)+12*36e5),T.lat,T.lng), mins=Math.round((t.sunset-t.sunrise)/6e4);
   return {rise:+t.sunrise, set:+t.sunset, text:`${Math.floor(mins/60)}h ${mins%60}m of daylight`}; }
+/* A weather-app style arch: sunrise at the left end, sunset at the right, the sun on the curve
+   (where it is right now for today, at midday for other days). */
+function sunArc(ds, town){
+  const D=daylight(ds, town), now=Date.now(), today=ds===todayStr();
+  const f = today ? (now-D.rise)/(D.set-D.rise) : .5, up = f>=0 && f<=1, ff=Math.min(1,Math.max(0,f));
+  const cx=100, cy=50, rx=80, ry=40, th=Math.PI*(1-ff), sx=+(cx+rx*Math.cos(th)).toFixed(1), sy=+(cy-ry*Math.sin(th)).toFixed(1);
+  const g='sg'+ds.replace(/-/g,''), arc=`M${cx-rx} ${cy} A${rx} ${ry} 0 0 1 ${cx+rx} ${cy}`;
+  const done = today && f>0 ? `<path d="M${cx-rx} ${cy} A${rx} ${ry} 0 0 1 ${sx} ${sy}" class="arcdone"/>` : '';
+  const rays=[0,45,90,135,180,225,270,315].map(a=>{ const r=a*Math.PI/180; return `<line x1="${(sx+9*Math.cos(r)).toFixed(1)}" y1="${(sy+9*Math.sin(r)).toFixed(1)}" x2="${(sx+12.5*Math.cos(r)).toFixed(1)}" y2="${(sy+12.5*Math.sin(r)).toFixed(1)}"/>`; }).join('');
+  return `<div class="sunline sunarc" role="img" aria-label="Sunrise ${clock(D.rise)}, sunset ${clock(D.set)}, ${D.text}">
+    <svg viewBox="0 0 200 56" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#FFC83D" stop-opacity=".35"/><stop offset="1" stop-color="#FFC83D" stop-opacity="0"/></linearGradient></defs>
+      <path d="${arc} Z" fill="url(#${g})"/><path d="${arc}" class="arcpath"/>${done}<line x1="8" y1="${cy}" x2="192" y2="${cy}" class="horizon"/>
+      <g class="sun${up?'':' down'}"><g class="rays">${rays}</g><circle cx="${sx}" cy="${sy}" r="6.5"/></g></svg>
+    <div class="sunlbl"><span>${clock(D.rise)}<small>Sunrise</small></span><b>${D.text.replace(' of daylight','')}<small>daylight</small></b><span>${clock(D.set)}<small>Sunset</small></span></div></div>`; }
 function sunsetOn(ds){ return +SunCalc.getTimes(new Date(dayStart(ds)+12*36e5),20.70,-156.445).sunset; }
 function rainOn(ds){ const d=S.wx?.towns?.[HOME]?.days?.find(x=>x.d===ds); return d && d.rain!=null ? +d.rain : null; }
 function afterWork(ds){
@@ -2134,7 +2159,7 @@ function planView(t){
     const ev=Object.entries(day.ev||{}).sort((a,b)=>(a[1].sort||0)-(b[1].sort||0));
     const known=new Set(allEvents().map(e=>e.id));
     const hol=holidayName(d);
-    return `<div class="tripday c${days.indexOf(d)%4}${hol?' hol':''}${isXmas(d)?' xmas':''}" id="tday-${d}"><div class="tdh"><h4>${L.long}, ${L.md}${d===todayStr()?' · Today':''}${hol?`<small class="holsub">${isXmas(d)?'🎄 ':''}${esc(hol)}</small>`:''}</h4>${w?`<small>${wi[0]} ${deg(w.hi)}/${deg(w.lo)}</small>`:''}${(()=>{ const n=Object.values(t.comments||{}).filter(c=>c.day===d).length; return `<button class="tbtn" data-cmt-open="${d}" aria-label="${n} comment${n===1?'':'s'} about ${esc(L.long)}">💬${n?' '+n:''}</button>`; })()}<button class="tbtn" data-tripday="${d}">Find events</button></div>${(()=>{ const D=daylight(d, tripHome(t)); return `<p class="sunline" aria-label="Sunrise ${clock(D.rise)}, sunset ${clock(D.set)}, ${D.text}">🌅 ${clock(D.rise)} · 🌇 ${clock(D.set)} · ${D.text}</p>`; })()}`
+    return `<div class="tripday c${days.indexOf(d)%4}${hol?' hol':''}${isXmas(d)?' xmas':''}" id="tday-${d}"><div class="tdh"><h4>${L.long}, ${L.md}${d===todayStr()?' · Today':''}${hol?`<small class="holsub">${isXmas(d)?'🎄 ':''}${esc(hol)}</small>`:''}</h4>${w?`<small>${wi[0]} ${deg(w.hi)}/${deg(w.lo)}</small>`:''}${(()=>{ const n=Object.values(t.comments||{}).filter(c=>c.day===d).length; return `<button class="tbtn" data-cmt-open="${d}" aria-label="${n} comment${n===1?'':'s'} about ${esc(L.long)}">💬${n?' '+n:''}</button>`; })()}<button class="tbtn" data-tripday="${d}">Find events</button></div>${sunArc(d, tripHome(t))}`
       +(ev.length?ev.map(([id,e])=>`<div class="titem"><span class="tt">${esc(e.time||'')}</span><button class="nm2" ${known.has(id)?`data-go="event:${esc(id)}"`:'disabled'}>★ ${esc(e.title)}<small>${esc([e.place,e.town].filter(Boolean).join(' · '))}</small></button><button class="x" data-star="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(e.title)}">✕</button></div>`).join('')
         :`<p class="note muted" style="margin:6px 0">Nothing starred yet.</p>`)
       +`<div class="acts"><h5>Activities</h5>`
@@ -2643,7 +2668,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 
