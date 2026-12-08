@@ -242,8 +242,19 @@ describe('trip planner (saved on this device)', ()=>{
     await makeTrip(page);
     const open=page.locator('[data-grocery-open]');
     assert.match(await open.innerText(), /Open Grocery List/); assert.ok(await page.locator('.printbar [data-trip-print] ~ [data-grocery-open]').count(), 'next to Print itinerary');
+    await inPage(page, m=>{ m.tripWrite(['days','2026-12-02','meals','d'],'Tacos at home'); m.tripWrite(['days','2026-12-03','meals','b'],'Banana pancakes'); m.tripWrite(['days','2026-12-03','meals','l'],'Poke bowls'); m.renderAll(); });
     await open.click();
     assert.match(await page.textContent('#ptitle'), /Grocery List/);
+    // Planned meals at the top, from the trip plan, and who it's for
+    const pm=page.locator('details.pmeals');
+    assert.equal(await pm.getAttribute('open'), '', 'open to start');
+    assert.match((await pm.innerText()).replace(/\s+/g,' '), /How many are eating\?.*Wed Dec 2 Dinner Tacos at home Thu Dec 3 Breakfast Banana pancakes Lunch Poke bowls/);
+    for(let i=0;i<4;i++) await page.click('[data-party="adults"][data-delta="1"]');
+    for(let i=0;i<2;i++) await page.click('[data-party="kids"][data-delta="1"]');
+    await page.click('[data-party="adults"][data-delta="-1"]');
+    assert.match(await pm.locator('.party').innerText(), /Cooking for 3 adults and 2 kids/);
+    assert.deepEqual(await inPage(page, m=>m.trip.party), {adults:3, kids:2});
+    assert.equal(await pm.locator('.pmday').count(), 2);
     await page.fill('#gitem','Poke for 6'); await page.fill('#gnote','Foodland, ahi shoyu'); await page.click('#gform button');
     await page.fill('#gitem','Sunscreen'); await page.press('#gitem','Enter');
     assert.equal(await page.inputValue('#gitem'), '', 'ready for the next item');
@@ -265,7 +276,8 @@ describe('trip planner (saved on this device)', ()=>{
     assert.match(await page.locator('[data-grocery-open]').innerText(), /1$/);
     await page.evaluate(()=>{ window.print=()=>{}; }); await page.click('[data-trip-print]');
     const g=await page.evaluate(()=>[...document.querySelectorAll('#printout .ppage')].pop().innerText);
-    assert.match(g, /Poke for 6 \(Foodland, ahi shoyu\)/); assert.doesNotMatch(g, /Sunscreen/, 'only what’s still to get');
+    assert.match(g, /Poke for 6 \(Foodland, ahi shoyu\)/);
+    assert.match(g, /Grocery & Store List · for 3 adults and 2 kids/); assert.doesNotMatch(g, /Sunscreen/, 'only what’s still to get');
     // remove
     await page.click('[data-grocery-open]'); await page.locator('.gitem', {hasText:'Poke'}).locator('[data-g-del]').click();
     assert.equal(await page.locator('.sec .gitem').count(), 0);

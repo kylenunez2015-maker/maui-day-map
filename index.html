@@ -421,6 +421,20 @@ a.row.hl{text-decoration:none;color:inherit}
 .printbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
 .printbar small{color:var(--ink-3);font-size:12px}
 .gcount{display:inline-block;min-width:18px;padding:0 5px;margin-left:2px;border-radius:999px;background:var(--surf);color:#fff;font:700 11px/18px var(--body);text-align:center}
+.pmeals{margin:8px 0 12px;padding:8px 10px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px}
+.pmeals>summary{cursor:pointer;font:800 14px var(--body);color:var(--ink);list-style:none}
+.pmeals>summary::-webkit-details-marker{display:none}
+.pmeals>summary small{font:600 12px var(--body);color:var(--ink-3);margin-left:4px}
+.party{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:8px 0 6px;font:600 13px var(--body);color:var(--ink)}
+.psteps{display:flex;gap:10px}
+.pstep{display:inline-flex;align-items:center;gap:5px;font:600 12.5px var(--body);color:var(--ink-2)}
+.pstep button{width:28px;height:28px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font:700 16px/1 var(--body);color:var(--ink)}
+.pstep button:disabled{opacity:.4}
+.pstep b{min-width:16px;text-align:center;color:var(--ink)}
+.pmday{padding:6px 0;border-top:1px solid var(--line)}
+.pmday .linkbtn{font:700 12.5px var(--body)}
+.pmrow{display:grid;grid-template-columns:72px 1fr;gap:6px;font:500 13px/1.35 var(--body);color:var(--ink)}
+.pmrow span{color:var(--ink-3);font-weight:600}
 .gform{display:grid;gap:6px;margin:0 0 8px}
 .gform input{font:500 14px var(--body);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:9px 10px;color:var(--ink)}
 .gform .tbtn{justify-self:start}
@@ -2034,7 +2048,8 @@ function printHTML(t){
   const lines=n=>Array.from({length:n},()=>'<div class="gl"><span></span></div>').join('');   // plain ruled lines, three columns
   const want=groceryItems(t).filter(([,g])=>!g.done).map(([,g])=>`<div class="gl"><span>${esc(g.item)}${g.note?` <i>(${esc(g.note)})</i>`:''}</span></div>`).slice(0,69);
   const cols=[0,1,2].map(c=>want.slice(c*23,c*23+23)), fill=c=>cols[c].join('')+lines(23-cols[c].length);   // shared list items first, then blank lines
-  h+=`<section class="ppage"><h1>Grocery &amp; Store List</h1><div class="ggrid">${[0,1,2].map(c=>`<div>${fill(c)}</div>`).join('')}</div></section>`;
+  const pa=+t.party?.adults||0, pk=+t.party?.kids||0, forTxt = pa+pk ? ` <span>·</span> for ${pa} adult${pa===1?'':'s'}${pk?` and ${pk} kid${pk===1?'':'s'}`:''}` : '';
+  h+=`<section class="ppage"><h1>Grocery &amp; Store List${forTxt}</h1><div class="ggrid">${[0,1,2].map(c=>`<div>${fill(c)}</div>`).join('')}</div></section>`;
   return h;
 }
 function printTrip(){
@@ -2201,6 +2216,14 @@ function groceryAdd(item, note){
   item=String(item||'').trim().slice(0,80); note=String(note||'').trim().slice(0,200); if(!item || !S.trip) return null;
   const id='g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   tripWrite(['grocery',id],{item, note, by:myName()||'Someone', who:me().id, at:Date.now(), done:false}, `added “${item}” to the grocery list`); return id; }
+function plannedMeals(t){                                      // what's being cooked, from the trip plan's Meals, and for how many
+  const p=t.party||{}, ad=+p.adults||0, kids=+p.kids||0, M=[['b','Breakfast'],['l','Lunch'],['d','Dinner']];
+  const days=tripDays(t).filter(d=>M.some(([k])=>(t.days?.[d]?.meals?.[k]||'').trim()));
+  const step=(k,n,lab)=>`<span class="pstep"><span>${lab}</span><button type="button" data-party="${k}" data-delta="-1" aria-label="One fewer ${lab.toLowerCase()}"${n?'':' disabled'}>−</button><b aria-live="polite">${n}</b><button type="button" data-party="${k}" data-delta="1" aria-label="One more ${lab.toLowerCase()}">+</button></span>`;
+  return `<details class="pmeals" data-keep="pmeals"${S.keepOpen?.pmeals===false?'':' open'}><summary>🍽️ Planned meals <small>${days.length?days.length+' day'+(days.length===1?'':'s'):'none yet'}</small></summary>
+    <div class="party">${ad+kids?`<b>Cooking for ${ad} adult${ad===1?'':'s'}${kids?` and ${kids} kid${kids===1?'':'s'}`:''}</b>`:'<b>How many are eating?</b>'}<div class="psteps">${step('adults',ad,'Adults')}${step('kids',kids,'Kids')}</div></div>
+    ${days.length ? days.map(d=>{ const m=t.days[d].meals; return `<div class="pmday"><button type="button" class="linkbtn" data-jump-plan="${d}">${esc(dayShort(d))}</button>${M.filter(([k])=>(m[k]||'').trim()).map(([k,n])=>`<div class="pmrow"><span>${n}</span>${esc(m[k])}</div>`).join('')}</div>`; }).join('')
+      : '<p class="note" style="margin:6px 0 0">Add breakfast, lunch or dinner on the trip plan’s days and they’ll show up here.</p>'}</details>`; }
 function groceryView(){
   const t=S.trip; setTitle('🛒 Grocery List',true); if(!t) return '';
   const all=groceryItems(t), open=all.filter(([,g])=>!g.done), got=all.filter(([,g])=>g.done);
@@ -2211,6 +2234,7 @@ function groceryView(){
         ${showC?`<div class="gcmts">${cm.map(([,c])=>`<p><b>${esc(c.by||'Someone')}</b> ${esc(c.text)} <small>${ago(c.at)}</small></p>`).join('')}<form class="gcform" data-g-cform="${esc(id)}"><input data-tin-free maxlength="200" placeholder="Reply, e.g. “Costco has it cheaper”" aria-label="Comment on ${esc(g.item)}"><button type="submit">Post</button></form></div>`:''}</div>
       <button type="button" class="x" data-g-del="${esc(id)}" aria-label="Remove ${esc(g.item)}">✕</button></div>`; };
   let h=`<p class="note" style="margin:10px 0 8px">Shared with everyone on ${esc(t.name)}. Add what to pick up, with a note if it helps (brand, store, how many).</p>`;
+  h+=plannedMeals(t);
   h+=`<form class="gform" id="gform"><input id="gitem" data-tin-free maxlength="80" placeholder="Item (e.g. Poke for 6)" aria-label="Grocery item"><input id="gnote" data-tin-free maxlength="200" placeholder="Note (optional): store, brand, how many" aria-label="Note for this item"><button type="submit" class="tbtn pri">Add to list</button></form>`;
   h+=`<section class="sec"><div class="sech"><h3>To get</h3><small>${open.length} item${open.length===1?'':'s'}</small></div>${open.length?open.map(row).join(''):'<p class="note">Nothing on the list yet.</p>'}</section>`;
   if(got.length) h+=`<details class="gdone"${S.gGotOpen?' open':''}><summary>✓ Got it (${got.length})</summary>${got.map(row).join('')}</details>`;
@@ -2243,6 +2267,9 @@ function bindVisitor(b){
   b.querySelectorAll('[data-grocery-open]').forEach(el=>el.onclick=()=>select({type:'grocery'},false));
   { const gf=b.querySelector('#gform'); if(gf) gf.onsubmit=e=>{ e.preventDefault(); const it=$('gitem').value, nt=$('gnote').value; if(!it.trim()){ $('gitem').focus(); return; }
       groceryAdd(it, nt); toast('🛒 Added'); renderPanel(true); $('gitem')?.focus(); }; }
+  b.querySelectorAll('[data-party]').forEach(el=>el.onclick=()=>{ if(!S.trip) return; const k=el.dataset.party, n=Math.max(0,Math.min(40,(+S.trip.party?.[k]||0)+(+el.dataset.delta)));
+    tripWrite(['party',k], n, `set ${k==='adults'?'adults':'kids'} to ${n}`); renderPanel(true); });
+  b.querySelectorAll('[data-jump-plan]').forEach(el=>el.onclick=()=>{ const d=el.dataset.jumpPlan; S.sel=null; S.vTab='plan'; renderAll(); setTimeout(()=>$('tday-'+d)?.scrollIntoView({block:'start'}),0); });
   b.querySelectorAll('[data-g-done]').forEach(el=>el.onchange=()=>{ const id=el.dataset.gDone, g=S.trip?.grocery?.[id]; if(!g) return;
     tripWrite(['grocery',id,'done'], el.checked, `${el.checked?'got':'un-checked'} “${g.item}”`); tripWrite(['grocery',id,'doneBy'], el.checked?(myName()||'Someone'):''); renderPanel(true); });
   b.querySelectorAll('[data-g-del]').forEach(el=>el.onclick=()=>{ const id=el.dataset.gDel, g=S.trip?.grocery?.[id]; if(!g) return; tripWrite(['grocery',id], undefined, `removed “${g.item}” from the grocery list`); renderPanel(true); });
