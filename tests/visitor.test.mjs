@@ -52,6 +52,15 @@ describe('trip planner (saved on this device)', ()=>{
     await page.click('#back');
     const day=page.locator('#tday-2026-12-02');
     assert.equal(await day.locator('.titem').count(), 1);
+    // it goes straight into the day's schedule with a ★, in time order with the activities; no "Nothing starred" filler
+    assert.equal(await day.locator('.acts .titem.starred .evstar').count(), 1);
+    assert.doesNotMatch(await page.textContent('#pbody'), /Nothing starred/);
+    await day.locator('.actadd input').fill('Early swim'); await day.locator('.actadd button').click(); await day.locator('[data-act-time="time"]').fill('06:00'); await day.locator('[data-tpick-done]').click();
+    await day.locator('.actadd input').fill('Late dinner'); await day.locator('.actadd button').click(); await day.locator('[data-act-time="time"]').fill('22:30'); await day.locator('[data-tpick-done]').click();
+    const order=await day.locator('.acts .titem').evaluateAll(els=>els.map(e=>e.classList.contains('starred')?'★':e.querySelector('.actitle').value));
+    assert.deepEqual([order[0], order[2]], ['Early swim','Late dinner'], 'the starred event sits between them by time: '+order.join(' / '));
+    while(await day.locator('[data-act-del]').count()) await day.locator('[data-act-del]').first().click();
+    assert.equal(await day.locator('.titem').count(), 1);
     assert.match(await page.locator('.cal button').nth(1).innerText(), /★/);
 
     await day.locator('summary').click();
@@ -163,8 +172,8 @@ describe('trip planner (saved on this device)', ()=>{
     assert.equal(await page.locator('.cal button.xmas').count(), 2);
     // sunrise, sunset and daylight under each date
     const sun=await page.textContent('#tday-2026-12-21 .sunline');
-    assert.match(sun.replace(/\s+/g,' '), /^6:5\da ?5:[45]\dp ?· 10h \d+m$/);
-    assert.match(await page.getAttribute('#tday-2026-12-21 .sunline','aria-label'), /^Sunrise 6:5\d AM, sunset 5:[45]\d PM, 10h \d+m of daylight$/);
+    assert.match(sun.replace(/\s+/g,' '), /^6:5\da ?5:[45]\dp$/);
+    assert.match(await page.getAttribute('#tday-2026-12-21 .sunline','aria-label'), /^Sunrise 6:5\d AM, sunset 5:[45]\d PM$/);
     // the arch: a sun on the curve, at midday for days ahead; today's sun is where it really is, with the part of the day so far drawn solid
     assert.equal(await page.locator('#tday-2026-12-21 h4 .sunarc svg circle.sun').count(), 1, 'small, under the date');
     const arcs=await inPage(page, m=>({ ahead:m.sunArc('2026-12-21','Kīhei'), today:m.sunArc('2026-11-29','Kīhei') }));   // test clock: Sun Nov 29, 4 PM
@@ -410,7 +419,7 @@ describe('shared trips (Firebase)', ()=>{
     await a.waitForFunction(()=>document.querySelector('#tday-2026-12-03 [data-meal="l"]')?.value==='Poke from Foodland', null, {timeout:5000});
     const id=await firstEventOn(a,'2026-12-03');
     await inPage(a, (m,id)=>m.toggleStar(id,'2026-12-03'), id);
-    await b.waitForFunction(()=>document.querySelectorAll('#tday-2026-12-03 .titem:not(.acts .titem)').length===1, null, {timeout:5000});
+    await b.waitForFunction(()=>document.querySelectorAll('#tday-2026-12-03 .acts .titem.starred').length===1, null, {timeout:5000});
     await b.locator('#tday-2026-12-04 .actadd input').fill('Haleakalā sunrise'); await b.locator('#tday-2026-12-04 .actadd button').click(); await b.locator('#tday-2026-12-04 [data-act-time="time"]').fill('05:30');
     await a.waitForFunction(()=>[...document.querySelectorAll('#tday-2026-12-04 .actitle')].some(i=>i.value==='Haleakalā sunrise'), null, {timeout:5000});
 

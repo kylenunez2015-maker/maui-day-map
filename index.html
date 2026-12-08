@@ -350,7 +350,8 @@ a.tbtn{text-decoration:none;display:inline-flex;align-items:center}
 .sunarc .horizon{stroke:currentColor;stroke-width:.8;opacity:.5}
 .sunarc .sun{fill:#FFB703;stroke:#fff;stroke-width:1}
 .sunarc .sun.down{opacity:.35}
-.sunarc .dl{margin-left:2px;white-space:nowrap}
+.titem.starred .evchip{cursor:default}
+.evstar{color:#F2A900}
 .tdh .holsub{display:block;margin-top:1px;font:700 12px var(--body);color:var(--hol)}
 .tripday.hol .tdh h4{color:var(--hol)}
 /* Christmas Eve and Christmas Day: a candy-cane outline with a garland across the top */
@@ -1620,7 +1621,7 @@ function sunArc(ds, town){
   const cx=24, cy=15, rx=20, ry=11, th=Math.PI*(1-ff), sx=+(cx+rx*Math.cos(th)).toFixed(1), sy=+(cy-ry*Math.sin(th)).toFixed(1);
   const arc=`M${cx-rx} ${cy} A${rx} ${ry} 0 0 1 ${cx+rx} ${cy}`, short=t=>clock(t).replace(' AM','a').replace(' PM','p');
   const done = today && f>0 ? `<path d="M${cx-rx} ${cy} A${rx} ${ry} 0 0 1 ${sx} ${sy}" class="arcdone"/>` : '';
-  return `<small class="sunline sunarc" role="img" aria-label="Sunrise ${clock(D.rise)}, sunset ${clock(D.set)}, ${D.text}" title="Sunrise ${clock(D.rise)} · Sunset ${clock(D.set)} · ${D.text}">${short(D.rise)}<svg viewBox="0 0 48 18" aria-hidden="true"><path d="${arc}" class="arcpath"/>${done}<line x1="1" y1="${cy}" x2="47" y2="${cy}" class="horizon"/><circle cx="${sx}" cy="${sy}" r="3.2" class="sun${up?'':' down'}"/></svg>${short(D.set)}<span class="dl">· ${D.text.replace(' of daylight','')}</span></small>`; }
+  return `<small class="sunline sunarc" role="img" aria-label="Sunrise ${clock(D.rise)}, sunset ${clock(D.set)}" title="Sunrise ${clock(D.rise)} · Sunset ${clock(D.set)}">${short(D.rise)}<svg viewBox="0 0 48 18" aria-hidden="true"><path d="${arc}" class="arcpath"/>${done}<line x1="1" y1="${cy}" x2="47" y2="${cy}" class="horizon"/><circle cx="${sx}" cy="${sy}" r="3.2" class="sun${up?'':' down'}"/></svg>${short(D.set)}</small>`; }
 function sunsetOn(ds){ return +SunCalc.getTimes(new Date(dayStart(ds)+12*36e5),20.70,-156.445).sunset; }
 function rainOn(ds){ const d=S.wx?.towns?.[HOME]?.days?.find(x=>x.d===ds); return d && d.rain!=null ? +d.rain : null; }
 function afterWork(ds){
@@ -1967,6 +1968,7 @@ function carriedActs(t, d){ const out=[];
   for(const e of tripDays(t)){ if(e>=d) break; for(const [id,a] of Object.entries(t.days?.[e]?.acts||{})) if(a.until && a.until>=d) out.push({id, a, from:e, n:daysBetween(e,d)+1, of:daysBetween(e,a.until)+1}); }
   return out; }
 const actSort = a => toMin(a.time) ?? (slotsOf(a).length ? Math.min(...slotsOf(a).map(k=>SLOT_MIN[k])) : 99999);
+const evMin = e => !+e.sort ? 99999 : toMin(((e.sort||0)+'').padStart(4,'0').replace(/^(\d\d)(\d\d)$/,'$1:$2')) ?? 99999;   // starred events' start, for ordering
 const actList = day => Object.entries(day?.acts||{}).sort((a,b)=>actSort(a[1])-actSort(b[1])||(a[1].at||0)-(b[1].at||0));
 function icsText(t){                                          // all-day entries per day: starred events plus meals, for Apple/Google Calendar
   const esc2=x=>String(x||'').replace(/[\;,]/g,m=>'\\'+m).replace(/\n/g,'\\n'), stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
@@ -2151,11 +2153,11 @@ function planView(t){
     const known=new Set(allEvents().map(e=>e.id));
     const hol=holidayName(d);
     return `<div class="tripday c${days.indexOf(d)%4}${hol?' hol':''}${isXmas(d)?' xmas':''}" id="tday-${d}"><div class="tdh"><h4>${L.long}, ${L.md}${d===todayStr()?' · Today':''}${hol?`<small class="holsub">${isXmas(d)?'🎄 ':''}${esc(hol)}</small>`:''}${sunArc(d, tripHome(t))}</h4>${w?`<small>${wi[0]} ${deg(w.hi)}/${deg(w.lo)}</small>`:''}${(()=>{ const n=Object.values(t.comments||{}).filter(c=>c.day===d).length; return `<button class="tbtn" data-cmt-open="${d}" aria-label="${n} comment${n===1?'':'s'} about ${esc(L.long)}">💬${n?' '+n:''}</button>`; })()}<button class="tbtn" data-tripday="${d}">Find events</button></div>`
-      +(ev.length?ev.map(([id,e])=>`<div class="titem"><span class="tt">${esc(e.time||'')}</span><button class="nm2" ${known.has(id)?`data-go="event:${esc(id)}"`:'disabled'}>★ ${esc(e.title)}<small>${esc([e.place,e.town].filter(Boolean).join(' · '))}</small></button><button class="x" data-star="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(e.title)}">✕</button></div>`).join('')
-        :`<p class="note muted" style="margin:6px 0">Nothing starred yet.</p>`)
       +`<div class="acts"><h5>Activities</h5>`
       +carriedActs(t,d).map(c=>`<div class="titem cont"><button type="button" class="actchip" data-jump="${c.from}" aria-label="Starts ${esc(dayShort(c.from))}; show that day">Day ${c.n} of ${c.of}</button><span class="nm2 conttitle">${esc(c.a.title)}<small>Multi-day · started ${esc(dayShort(c.from))}</small></span></div>`).join('')
-      +actList(day).map(([id,a0])=>{ const a={...a0,_from:d}, lab=timeLabel(a), open=S.actEdit===id, sl=slotsOf(a), later=tripDays(t).filter(x=>x>d);
+      +[...ev.map(([id,e])=>({ev:true, id, e, k:evMin(e)})), ...actList(day).map(([id,a0])=>({id, a0, k:actSort(a0)}))].sort((x,y)=>x.k-y.k).map(it=>{   /* starred events sit in the schedule by time, with a ★ */
+        if(it.ev){ const {id,e}=it; return `<div class="titem starred"><span class="actchip evchip">${esc(e.time||'★')}</span><button class="nm2" ${known.has(id)?`data-go="event:${esc(id)}"`:'disabled'}><span class="evstar" aria-label="Starred event">★</span> ${esc(e.title)}<small>${esc([e.place,e.town].filter(Boolean).join(' · '))}</small></button><button class="x" data-star="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(e.title)}">✕</button></div>`; }
+        const id=it.id, a0=it.a0, a={...a0,_from:d}, lab=timeLabel(a), open=S.actEdit===id, sl=slotsOf(a), later=tripDays(t).filter(x=>x>d);
         return `<div class="titem"><button type="button" class="actchip${lab?'':' empty'}" data-act-time-open="${esc(id)}" aria-expanded="${open}" aria-label="Time for ${esc(a.title)}: ${esc(lab||'none')}">${esc(lab||'🕘 Time')}</button><textarea class="actitle nm2" rows="1" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" aria-label="Activity name (tap to edit)">${esc(a.title)}</textarea>${a.link==='sky:'?`<button class="x pin" data-sky-night="${d}" aria-label="See the night sky for ${esc(L.long)}">🌌</button>`:a.link?.endsWith(':*')?`<button class="x pin" data-spot-find="${esc(a.link)}" data-map data-title="${esc(a.title)}" aria-label="Find ${esc(a.title)} on the map">📍</button>`:a.link?`<button class="x pin" data-go="${esc(a.link)}" data-map aria-label="Show ${esc(a.title)} on the map">📍</button>`:''}<button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`
           +(open?`<div class="tpick" data-tpick="${esc(id)}" data-d="${d}"><div class="tslots" role="group" aria-label="Time of day">${[['am','Morning'],['pm','Afternoon'],['eve','Evening'],['all','All day']].map(([k,n])=>`<button type="button" data-slot-tog="${k}" aria-pressed="${sl.includes(k)}">${n}</button>`).join('')}</div>
             <div class="ttimes"><label>Start <input type="time" data-act-time="time" value="${esc(a.time||'')}"></label><label>End <input type="time" data-act-time="end" value="${esc(a.end||'')}"${a.time?'':' disabled'}></label></div>${later.length?`<div class="ttimes"><label>Multi-day <select data-act-until aria-label="Activity lasts until">${['',...later].map(x=>`<option value="${x}"${(a.until||'')===x?' selected':''}>${x?'through '+esc(dayShort(x)):'Just this day'}</option>`).join('')}</select></label></div>`:''}<div class="ttimes"><button type="button" class="linkbtn" data-tpick-clear>Clear</button><button type="button" class="tbtn pri" data-tpick-done>Done</button></div></div>`:''); }).join('')
@@ -2659,7 +2661,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 
