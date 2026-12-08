@@ -237,6 +237,43 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
+  test('shared grocery list: add with notes, comment, check off, remove, and it prints', async()=>{
+    const page=await openPage(browser, srv.url, {storage:{...VISITOR,'mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
+    await makeTrip(page);
+    const open=page.locator('[data-grocery-open]');
+    assert.match(await open.innerText(), /Open Grocery List/); assert.ok(await page.locator('.printbar [data-trip-print] ~ [data-grocery-open]').count(), 'next to Print itinerary');
+    await open.click();
+    assert.match(await page.textContent('#ptitle'), /Grocery List/);
+    await page.fill('#gitem','Poke for 6'); await page.fill('#gnote','Foodland, ahi shoyu'); await page.click('#gform button');
+    await page.fill('#gitem','Sunscreen'); await page.press('#gitem','Enter');
+    assert.equal(await page.inputValue('#gitem'), '', 'ready for the next item');
+    const items=()=>page.locator('.gitem .gtext>b').allInnerTexts();
+    assert.deepEqual(await items(), ['Poke for 6','Sunscreen']);
+    assert.match(await page.locator('.gitem').first().innerText(), /Foodland, ahi shoyu[\s\S]*Kyle/);
+    // a comment on an item
+    await page.locator('.gitem').first().locator('[data-g-cmt]').click();
+    await page.locator('[data-g-cform] input').fill('Costco has a big tray'); await page.locator('[data-g-cform] button').click();
+    assert.match(await page.locator('.gitem').first().innerText(), /1 comment[\s\S]*Kyle Costco has a big tray/);
+    // check one off: it moves to "Got it"
+    await page.locator('.gitem', {hasText:'Sunscreen'}).locator('[data-g-done]').check();
+    assert.match(await page.locator('details.gdone summary').innerText(), /Got it \(1\)/);
+    assert.equal(await page.locator('.sec .gitem').count(), 1);
+    const t=await inPage(page, m=>Object.values(m.trip.grocery));
+    assert.equal(t.length, 2); assert.ok(t.find(g=>g.item==='Sunscreen').done); assert.equal(Object.keys(t.find(g=>g.item==='Poke for 6').comments).length, 1);
+    // the button shows what's left; the printout's grocery page lists it
+    await page.click('#back');
+    assert.match(await page.locator('[data-grocery-open]').innerText(), /1$/);
+    await page.evaluate(()=>{ window.print=()=>{}; }); await page.click('[data-trip-print]');
+    const g=await page.evaluate(()=>[...document.querySelectorAll('#printout .ppage')].pop().innerText);
+    assert.match(g, /Poke for 6 \(Foodland, ahi shoyu\)/); assert.doesNotMatch(g, /Sunscreen/, 'only what’s still to get');
+    // remove
+    await page.click('[data-grocery-open]'); await page.locator('.gitem', {hasText:'Poke'}).locator('[data-g-del]').click();
+    assert.equal(await page.locator('.sec .gitem').count(), 0);
+    await page.click('[data-vtab="group"]').catch(()=>{}); 
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
   test('beach favorites on a trip are shared with the group and logged', async()=>{
     const page=await openPage(browser, srv.url, {storage:{...VISITOR,'mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
     await makeTrip(page);
@@ -422,6 +459,11 @@ describe('shared trips (Firebase)', ()=>{
     await b.waitForFunction(()=>document.querySelectorAll('#tday-2026-12-03 .acts .titem.starred').length===1, null, {timeout:5000});
     await b.locator('#tday-2026-12-04 .actadd input').fill('Haleakalā sunrise'); await b.locator('#tday-2026-12-04 .actadd button').click(); await b.locator('#tday-2026-12-04 [data-act-time="time"]').fill('05:30');
     await a.waitForFunction(()=>[...document.querySelectorAll('#tday-2026-12-04 .actitle')].some(i=>i.value==='Haleakalā sunrise'), null, {timeout:5000});
+    // the grocery list is shared too
+    await inPage(a, m=>m.groceryAdd('Shave ice syrup','Lilikoi'));
+    await b.click('[data-grocery-open]');
+    await b.waitForFunction(()=>[...document.querySelectorAll('.gitem .gtext>b')].some(x=>x.textContent==='Shave ice syrup'), null, {timeout:5000});
+    await b.click('#back');
 
     await b.fill('#myname','Allison'); await b.click('#namef button');
     await b.click('[data-vtab="group"]'); await b.fill('#cmttext','Love this plan!'); await b.click('#cmtf button[type=submit]');
