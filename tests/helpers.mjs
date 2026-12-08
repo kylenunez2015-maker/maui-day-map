@@ -96,6 +96,8 @@ export async function openPageIn(ctx, base, opts={}){
     const rows = recent ? [['098',t,3.05,11.11,20.25,21.41451,-157.6814],['106',t,2.55,11.11,16.03,21.67,-158.1177],['188',t,2.54,11.76,18.84,19.779,-154.97],['233',t,0.73,14.29,165.2,21.29735,-157.95895]]
                         : [['187','2026-10-13T18:30:00Z'],['239','2026-07-13T03:30:00Z']];
     return r.fulfill({contentType:'application/json', body:JSON.stringify({table:{columnNames:[], rows}})}); });
+  // The repo's data/snorkel.json is rewritten every morning by the scheduled task; keep tests independent of whatever it says today.
+  await ctx.route('**/data/snorkel.json*', r=>r.fulfill({status:404, body:''}));
   await ctx.route('**/thesnorkelstore.com/**', r=>{ page.requests.snorkel++; return snorkel==='ok'
     ? r.fulfill({contentType:'application/json', body:JSON.stringify([{modified:'2026-11-30T08:00:00', content:{rendered:fs.readFileSync(path.join(FIX,'snorkel.html'),'utf8')}}])})
     : r.fulfill({status:500,body:'down'}); });

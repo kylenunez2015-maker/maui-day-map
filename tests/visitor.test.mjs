@@ -161,6 +161,10 @@ describe('trip planner (saved on this device)', ()=>{
       assert.match(await page.textContent(`#tday-${d} .holsub`), new RegExp(name)); }
     assert.equal(await page.locator('#tday-2026-12-23.xmas, #tday-2026-12-23 .holsub').count(), 0);
     assert.equal(await page.locator('.cal button.xmas').count(), 2);
+    // sunrise, sunset and daylight under each date
+    const sun=await page.textContent('#tday-2026-12-21 .sunline');
+    assert.match(sun, /🌅 6:5\d AM · 🌇 5:[45]\d PM · 10h \d+m of daylight/);
+    assert.equal(await page.locator('.tripday .sunline').count(), await page.locator('.tripday').count());
     assert.deepEqual(await inPage(page, m=>['2026-11-26','2027-11-25','2026-11-19','2026-12-31'].map(m.holidayName)), ['Thanksgiving','Thanksgiving','','New Year’s Eve']);
     await page.emulateMedia({media:'print'});
     assert.equal(await page.evaluate(()=>getComputedStyle(document.getElementById('printout')).display), 'block');
