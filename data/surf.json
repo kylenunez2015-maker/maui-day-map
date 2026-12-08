@@ -1,15 +1,40 @@
 {
-  "issued": "3:53 PM HST Sun Dec 6",
+  "issued": "3:35 AM HST Tue Dec 8",
   "source": "NWS Honolulu surf forecast (SRF) + Open-Meteo marine",
   "days": {
-    "2026-12-07": {
+    "2026-12-08": {
       "north": {
-        "am": "20-25",
-        "pm": "30-40"
+        "am": "25-35",
+        "pm": "25-35"
       },
       "west": {
         "am": "4-6",
-        "pm": "5-7"
+        "pm": "4-6"
+      },
+      "south": {
+        "am": "2-4",
+        "pm": "2-4"
+      },
+      "east": {
+        "am": "10-14",
+        "pm": "8-12"
+      },
+      "swell": {
+        "south": "ESE 4.0 ft @ 8s (model, 7 AM)",
+        "west": "SE 3.7 ft @ 6s (model, 7 AM)",
+        "north": "NW 6.1 ft @ 15s (model, 7 AM)",
+        "east": "E 10.0 ft @ 8s (model, 7 AM)"
+      },
+      "warning": "High Surf Warning for north-facing shores; High Surf Advisory for east-facing shores"
+    },
+    "2026-12-09": {
+      "north": {
+        "am": "18-24",
+        "pm": "15-20"
+      },
+      "west": {
+        "am": "3-5",
+        "pm": "3-5"
       },
       "south": {
         "am": "2-4",
@@ -20,16 +45,15 @@
         "pm": "8-12"
       },
       "swell": {
-        "south": "ESE 3.8 ft @ 6s (model, 7 AM)",
-        "west": "SE 3.1 ft @ 6s (model, 7 AM)",
-        "north": "NNE 3.9 ft @ 12s (model, 7 AM)",
-        "east": "E 8.8 ft @ 8s (model, 7 AM)"
-      },
-      "warning": "High Surf Warning for north-facing shores"
+        "south": "ESE 3.7 ft @ 7s (model, 7 AM)",
+        "west": "ENE 2.8 ft @ 8s (model, 7 AM)",
+        "north": "NE 6.2 ft @ 8s (model, 7 AM)",
+        "east": "E 8.3 ft @ 8s (model, 7 AM)"
+      }
     }
   },
   "outlook": {
-    "north": "An extra-large northwest swell builds rapidly Monday and peaks late Monday into Monday night. Surf declines Tuesday, drops to advisory levels Wednesday and keeps easing through the rest of the week.",
-    "south": "South shores see some trade wind swell wrapping in, around 2-4 ft Monday."
+    "north": "The large northwest swell is fading, with the High Surf Warning extended through tonight. Surf should drop to advisory levels Wednesday and steadily decline through the rest of the week.",
+    "south": "South shores will see some trade wind swell wrapping in over the next few days, around 2-4 ft through Wednesday."
   }
 }

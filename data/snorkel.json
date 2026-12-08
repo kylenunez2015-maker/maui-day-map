@@ -1,29 +1,29 @@
 {
-  "date": "2026-12-07",
+  "date": "2026-12-08",
   "source": "The Snorkel Store Maui Snorkel Report",
   "regions": {
     "northwest": {
-      "rating": 1,
+      "rating": 0,
       "notes": [
-        "A High Surf Warning is in effect as a powerful, long-period northwest swell begins to fill in.",
-        "Currents are already becoming extremely strong near the points, and much larger waves can be expected throughout the day.",
-        "It is best to stay out of the water in this zone today."
+        "Extremely dangerous ocean conditions today, with powerful waves, strong currents and heavy undertow.",
+        "We highly recommend staying out of the ocean throughout this zone. Head farther south into Ka’anapali for smaller waves.",
+        "A High Surf Warning and Wind Advisory are in effect. Following considerable rainfall overnight, scattered showers are expected throughout the day."
       ]
     },
     "kaanapali": {
-      "rating": 7.0,
+      "rating": 5.5,
       "notes": [
-        "The ocean is looking beautiful this morning, with mostly small waves.",
-        "Strong offshore winds could create hazardous currents.",
-        "Avoid swimming near or beyond the point."
+        "A Wind Advisory and Red Flag Warning remain in effect, with gusts up to 55 mph possible.",
+        "Waves have picked up slightly, with the calmest water along the south face of Black Rock. Please stick to the south face and avoid the point, where currents become hazardous.",
+        "Kahekili Beach is more exposed to wind and surf but may improve mid-morning if winds ease. Watch for changing conditions. Scattered showers are possible."
       ]
     },
     "south": {
-      "rating": 7.5,
+      "rating": 6,
       "notes": [
-        "Conditions are looking really nice this morning along the Kamaole beaches, Ulua Beach, Wailea Beach and Makena Landing, with mostly small waves.",
-        "Strong winds are forecast toward both the northern and southern ends of this zone, with the potential for rough ocean conditions throughout the zone later in the day.",
-        "Keep an eye on changing conditions, particularly the wind."
+        "Conditions are a little more challenging in some areas. While not very big, waves are breaking. Kamaole Beaches 1 and 2 have relatively small waves, though the surf may affect underwater visibility.",
+        "Larger waves and strong currents are a concern at Ulua Beach. The Makena area has some higher surf as well.",
+        "Morning clouds should give way to mostly sunny skies, with light winds early and stronger winds expected this afternoon."
       ]
     }
   }
