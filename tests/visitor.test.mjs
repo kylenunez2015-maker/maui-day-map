@@ -145,7 +145,7 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
-  test('print itinerary: five days per page in the agenda layout, filled in, plus a grocery list', async()=>{
+  test('print itinerary: four days per page in the agenda layout, filled in, plus a grocery list', async()=>{
     const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
     await makeTrip(page, {name:'Christmas 2026', start:'2026-12-20', end:'2026-12-27'});   // 8 days → 2 day pages
     await inPage(page, m=>{ m.tripWrite(['days','2026-12-24','acts','a1'],{title:'Santa by outrigger',slots:['am'],time:'09:00',at:1});
@@ -158,8 +158,8 @@ describe('trip planner (saved on this device)', ()=>{
       return { pages:P.length, titles:P.map(p=>p.querySelector('h1').textContent.replace(/\s+/g,' ').trim()), heads:[...P[0].querySelectorAll('.phd')].map(h=>h.textContent+(h.classList.contains('hol')?'*':'')),
         labels:[...P[0].querySelectorAll('.pcell .plab')].slice(0,5).map(l=>l.textContent), text:P.map(p=>p.innerText).join('\n'), shown:getComputedStyle(document.getElementById('printout')).display }; });
     assert.equal(r.pages, 3);
-    assert.deepEqual(r.titles, ['Christmas 2026 · Dec 20–24','Christmas 2026 · Dec 25–27','Grocery & Store List']);
-    assert.deepEqual(r.heads, ['Sun Dec 20','Mon Dec 21','Tue Dec 22','Wed Dec 23','Thu Dec 24Christmas Eve*']);
+    assert.deepEqual(r.titles, ['Christmas 2026 · Dec 20–23','Christmas 2026 · Dec 24–27','Grocery & Store List']);
+    assert.deepEqual(r.heads, ['Sun Dec 20','Mon Dec 21','Tue Dec 22','Wed Dec 23']);
     assert.match(r.text, /Morning · 9 AM\s*Santa by outrigger/); assert.match(r.text, /Kalua pig at home/); assert.match(r.text, /Pick up leis/);
     assert.doesNotMatch(r.text, /Produce|Meat|Misc/, 'no section titles on the grocery page');
     assert.deepEqual(await page.evaluate(()=>{ const g=[...document.querySelectorAll('#printout .ppage')].pop(); return {cols:g.querySelectorAll('.ggrid > div').length, lines:g.querySelectorAll('.gl').length, boxes:g.querySelectorAll('.gl i').length}; }), {cols:3, lines:69, boxes:0});

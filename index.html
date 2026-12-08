@@ -430,7 +430,7 @@ a.row.hl{text-decoration:none;color:inherit}
   .ppage:last-child{page-break-after:auto;break-after:auto}
   .ppage h1{margin:0 0 .14in;font-size:13pt;color:#1F5E43;font-weight:800}
   .ppage h1 span{margin:0 .06in}
-  .pgrid{display:grid;grid-template-columns:repeat(5,1fr);column-gap:.16in;row-gap:0;align-items:stretch}
+  .pgrid{display:grid;grid-template-columns:repeat(4,1fr);column-gap:.16in;row-gap:0;align-items:stretch}
   .pcell{display:flex;flex-direction:column}
   .pcell .pl{flex:1}
   .phd{background:#1F5E43;color:#fff;font-weight:800;font-size:11pt;text-align:center;border-radius:.07in;padding:.07in 0}
@@ -438,7 +438,8 @@ a.row.hl{text-decoration:none;color:inherit}
   .phd small{display:block;font-size:8pt;font-weight:600;opacity:.95}
   .phd.xmas{box-shadow:0 0 0 .04in #fff,0 0 0 .08in #C8102E}
   .plab{margin-top:.06in;font-weight:800;font-size:8pt;color:#1F5E43;border-bottom:1px solid #9fb0bb;padding:0 .03in .02in}
-  .pl{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent calc(.3in - 1px),#a9c3da calc(.3in - 1px),#a9c3da .3in);padding:0 .03in;font-size:8.5pt;line-height:.3in;overflow-wrap:anywhere}
+  .pl{position:relative;padding:0 .03in;font-size:8.5pt;line-height:.3in;overflow-wrap:anywhere}
+  .pl .rl{position:absolute;left:0;right:0;height:0;border-top:1px solid #a9c3da;margin-top:-1px}
   .pl>div{line-height:.3in;position:relative;top:.05in}            /* text sits just above each ruled line */
   .pl b{color:#1F5E43}
   .pl i{color:#5d6b74;font-style:normal}
@@ -1993,21 +1994,21 @@ function holidayName(ds){ const md=ds.slice(5); if(HOLIDAY_NAMES[md]) return HOL
   return ''; }
 const isXmas = ds => ['12-24','12-25'].includes(ds.slice(5));
 function printHTML(t){
-  const days=tripDays(t), pages=[]; for(let i=0;i<days.length;i+=5) pages.push(days.slice(i,i+5));
+  const PER=4, days=tripDays(t), pages=[]; for(let i=0;i<days.length;i+=PER) pages.push(days.slice(i,i+PER));   // four days a page: room to write
   const short=d=>{ const L=dlab(d); return L.dow+' '+L.md; }, rng=g=>{ const a=dlab(g[0]), z=dlab(g[g.length-1]); return g.length===1?a.md : a.md.split(' ')[0]===z.md.split(' ')[0] ? a.md+'–'+z.md.split(' ')[1] : a.md+' – '+z.md; };
-  const cell=(lab,n,html)=>`<div class="pcell"><div class="plab">${lab}</div><div class="pl" style="min-height:${n*0.3}in">${html||''}</div></div>`;
+  const cell=(lab,n,html)=>`<div class="pcell"><div class="plab">${lab}</div><div class="pl" style="min-height:${n*0.3}in">${Array.from({length:n},(_,k)=>`<i class="rl" style="top:${((k+1)*0.3).toFixed(2)}in"></i>`).join('')}${html||''}</div></div>`;   // real ruled lines (PDF engines can drop repeating gradients)
   const dayData=d=>{ const day=t.days?.[d]||{}, items=[];
     carriedActs(t,d).forEach(c=>items.push(`<b>Day ${c.n}/${c.of}</b> ${esc(c.a.title)}`));
     const acts=actList(day).map(([id,a])=>({sort:actSort(a), html:`${timeLabel({...a,_from:d})?`<b>${esc(timeLabel({...a,_from:d}))}</b> `:''}${esc(a.title)}`}));
-    const evs=Object.values(day.ev||{}).map(e=>({sort:toMin(((e.sort||0)+'').padStart(4,'0').replace(/^(\d\d)(\d\d)$/,'$1:$2'))??99999, html:`★ ${e.time?`<b>${esc(e.time)}</b> `:''}${esc(e.title)}${e.place?` <i>(${esc(e.place)})</i>`:''}`}));
+    const evs=Object.values(day.ev||{}).map(e=>({sort:evMin(e), html:`★ ${e.time?`<b>${esc(e.time)}</b> `:''}${esc(e.title)}${e.place?` <i>(${esc(e.place)})</i>`:''}`}));
     items.push(...[...acts,...evs].sort((a,b)=>a.sort-b.sort).map(x=>x.html));
     const txt=v=>v?`<div>${esc(v)}</div>`:'';
     return { act:items.map(x=>`<div>${x}</div>`).join(''), b:txt(day.meals?.b), l:txt(day.meals?.l), d:txt(day.meals?.d), n:txt(day.note) }; };
-  const pageHTML=g=>{ const cols=[...g, ...Array(5-g.length).fill(null)], data=cols.map(d=>d?dayData(d):null);   // built row by row so each section lines up across the five days
+  const pageHTML=g=>{ const cols=[...g, ...Array(PER-g.length).fill(null)], data=cols.map(d=>d?dayData(d):null);   // built row by row so each section lines up across the days
     const row=(lab,n,k)=>data.map(x=>x?cell(lab,n,x[k]):'<div></div>').join('');
     return `<section class="ppage"><h1>${esc(t.name)} <span>·</span> ${esc(rng(g))}</h1><div class="pgrid">`
       +cols.map(d=>d?`<div class="phd${holidayName(d)?' hol':''}${isXmas(d)?' xmas':''}">${esc(short(d))}${holidayName(d)?`<small>${esc(holidayName(d))}</small>`:''}</div>`:'<div></div>').join('')
-      +row('Activity',4,'act')+row('Breakfast',2,'b')+row('Lunch',2,'l')+row('Dinner',2,'d')+row('Notes',5,'n')+'</div></section>'; };
+      +row('Activity',6,'act')+row('Breakfast',2,'b')+row('Lunch',2,'l')+row('Dinner',2,'d')+row('Notes',6,'n')+'</div></section>'; };
   let h=pages.map(pageHTML).join('');
   const lines=n=>Array.from({length:n},()=>'<div class="gl"><span></span></div>').join('');   // plain ruled lines, three columns
   h+=`<section class="ppage"><h1>Grocery &amp; Store List</h1><div class="ggrid">${[0,1,2].map(()=>`<div>${lines(23)}</div>`).join('')}</div></section>`;
@@ -2163,12 +2164,12 @@ function planView(t){
             <div class="ttimes"><label>Start <input type="time" data-act-time="time" value="${esc(a.time||'')}"></label><label>End <input type="time" data-act-time="end" value="${esc(a.end||'')}"${a.time?'':' disabled'}></label></div>${later.length?`<div class="ttimes"><label>Multi-day <select data-act-until aria-label="Activity lasts until">${['',...later].map(x=>`<option value="${x}"${(a.until||'')===x?' selected':''}>${x?'through '+esc(dayShort(x)):'Just this day'}</option>`).join('')}</select></label></div>`:''}<div class="ttimes"><button type="button" class="linkbtn" data-tpick-clear>Clear</button><button type="button" class="tbtn pri" data-tpick-done>Done</button></div></div>`:''); }).join('')
       +`<form class="actadd" data-act-add="${d}"><input data-tin-free maxlength="120" placeholder="Add an activity" aria-label="New activity for ${esc(L.long)}"><button type="submit">Add</button></form>${S.spotPick?.d===d && SPOT_KINDS[S.spotPick.kind] ? (()=>{ const k=S.spotPick.kind, K=SPOT_KINDS[k];
         return `<form class="spotform" data-spot-form="${d}" data-kind="${k}"><span class="sk">${K.icon} ${esc(K.label)}</span><input data-tin-free maxlength="80"${K.list().length?` list="dl-${k}"`:''} placeholder="${esc(K.ph)}" aria-label="Where for ${esc(K.label)} (optional)"><button type="submit">Add</button><button type="button" class="x" data-spot-cancel aria-label="Cancel">✕</button></form>`; })()
-      : `<label class="spotadd">📍 <select data-spot-add="${d}" aria-label="Add a map spot to ${esc(L.long)}"><option value="">Add a spot from the map…</option>${Object.entries(SPOT_KINDS).map(([k,K])=>`<option value="${k}">${K.icon} ${esc(K.label)}</option>`).join('')}</select></label>`}</div>`
+      : `<label class="spotadd"><select data-spot-add="${d}" aria-label="Add a map spot to ${esc(L.long)}"><option value="">📍 Add a spot from the map…</option>${Object.entries(SPOT_KINDS).map(([k,K])=>`<option value="${k}">${K.icon} ${esc(K.label)}</option>`).join('')}</select></label>`}</div>`
       +(()=>{ const filled=MEALS.filter(([k])=>day.meals?.[k]); const open=S.mealsOpen?.[d];
         return `<details class="meals" data-meals="${d}"${open?' open':''}><summary><span>🍽️ Meals</span><small>${filled.length?esc(filled.map(([k,n])=>n+': '+day.meals[k]).join(' · ')):'Add breakfast, lunch or dinner'}</small></summary>`; })()
       +MEALS.map(([k,n])=>`<label class="meal"><span>${n}</span><input data-tin data-meal="${k}" data-d="${d}" maxlength="120" placeholder="${k==='d'?'Restaurant, or what we’ll cook':'Restaurant or meal'}" value="${esc(day.meals?.[k]||'')}"></label>`).join('')+'</details>'
       +`<label class="meal"><span>Notes</span><input data-tin data-note data-d="${d}" maxlength="240" placeholder="Who’s driving, reservations…" value="${esc(day.note||'')}"></label></div>`; }).join('')
-    +`<div class="printbar"><button type="button" class="tbtn pri" data-trip-print>🖨️ Print itinerary</button><small>Landscape, five days per page, with a grocery list at the end.</small></div>`;
+    +`<div class="printbar"><button type="button" class="tbtn pri" data-trip-print>🖨️ Print itinerary</button><small>Landscape, four days per page, with a grocery list at the end.</small></div>`;
 }
 function tripDayCard(ds){
   const L=dlab(ds); setTitle('Events · '+L.dow+' '+L.md,true);
