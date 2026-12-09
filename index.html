@@ -420,6 +420,14 @@ a.row.hl{text-decoration:none;color:inherit}
 .conttitle small{display:block;font:500 11.5px var(--body);color:var(--ink-3)}
 .printbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
 .printbar small{color:var(--ink-3);font-size:12px}
+.staybar{margin:6px 0 0;font:600 13.5px var(--body);color:var(--ink)}
+.staybar .linkbtn{font-size:13px}
+a.tbtn{text-decoration:none}
+.staymk{display:flex;flex-direction:column;align-items:center;z-index:6}
+.staymk .home{width:38px;height:38px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);background:#fff;border:3px solid #F2A900;box-shadow:0 3px 10px rgba(0,0,0,.35);display:grid;place-items:center}
+.staymk .home span{transform:rotate(45deg);font-size:19px;line-height:1}
+.staymk.sel .home{border-color:var(--surf)}
+.staymk .tag{margin-top:4px;padding:2px 7px;border-radius:999px;background:rgba(10,20,26,.78);color:#fff;font:700 11px var(--body);white-space:nowrap}
 .gcount{display:inline-block;min-width:18px;padding:0 5px;margin-left:2px;border-radius:999px;background:var(--surf);color:#fff;font:700 11px/18px var(--body);text-align:center}
 .pmeals{margin:8px 0 12px;padding:8px 10px;background:var(--panel-2);border:1px solid var(--line);border-radius:12px}
 .pmeals>summary{cursor:pointer;font:800 14px var(--body);color:var(--ink);list-style:none}
@@ -1581,7 +1589,15 @@ function renderHeader(){
   box.innerHTML=wd.map(d=>{const l=dlab(d); return `<button class="day" data-d="${d}" aria-pressed="${d===S.day}"><b>${l.dow}</b><small>${l.md}</small></button>`;}).join('');
   box.querySelectorAll('.day').forEach(b=>b.onclick=()=>{ S.day=b.dataset.d; renderAll(); });
 }
+function renderStay(){
+  const pt = S.mode==='visitor' && stayPt(S.trip);
+  if(!pt){ if(M.stay){ M.stay.m.remove(); M.stay=null; } return; }
+  if(!M.stay){ const el=document.createElement('button'); el.className='mk staymk'; el.innerHTML='<div class="home"><span aria-hidden="true">🏠</span></div><span class="tag"></span>';
+    el.addEventListener('click',ev=>{ ev.stopPropagation(); select({type:'stay'},true); }); M.stay={el, m:mk(el,+pt.lng,+pt.lat,'bottom')}; }
+  M.stay.m.setLngLat([+pt.lng,+pt.lat]); M.stay.el.setAttribute('aria-label','Where you’re staying: '+stayOf(S.trip).name); M.stay.el.querySelector('.tag').textContent=stayOf(S.trip).name.slice(0,28);
+  M.stay.el.classList.toggle('sel', S.sel?.type==='stay'); }
 function renderMarkers(){
+  try{ renderStay(); }catch(e){}
   const ds=activeDay();
   SURF.forEach(s=>{
     const o=M.surf[s.id], r=surfFor(s,ds), tag=o.el.querySelector('.tag');
@@ -1641,7 +1657,37 @@ const PLACES=[
   {id:'kites', icon:'🪁', short:'Kites', name:'Kites at Kalama', area:'Kalama Park fields, S Kīhei Rd', lat:20.7295, lng:-156.4545, tags:['kites','kids','park','free'],
     note:'The open fields at Kalama Park catch the afternoon trade winds. About 8–20 mph is the sweet spot; much more and small kites get hard for little hands.'},
 ];
-const homePt = () => { const t=TOWNS.find(x=>x.name===HOME); return {lat:t.lat,lng:t.lng}; };
+/* ---------- where visitors are staying: a hotel or address, found on the map (or placed by tapping it) ---------- */
+const stayOf = t => t?.stay && t.stay.name ? t.stay : null;
+const stayPt = t => { const s=stayOf(t); return s && Number.isFinite(+s.lat) && Number.isFinite(+s.lng) && s.lat!=='' ? s : null; };
+const homePt = () => { const s=S.mode==='visitor' && stayPt(S.trip); if(s) return {lat:+s.lat,lng:+s.lng}; const t=TOWNS.find(x=>x.name===HOME); return {lat:t.lat,lng:t.lng}; };
+const homeLabel = () => S.mode==='visitor' && stayPt(S.trip) ? 'where you’re staying' : HOME;
+// Directions for a phone's GPS: Google Maps opens with this as the destination
+const dirUrl = dest => 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(dest);
+const placeDest = (name, town, lat, lng) => name ? [name, town, /\b(HI|Hawai)/i.test(name)?'':'Maui, HI'].filter(Boolean).join(', ') : (Number.isFinite(lat)?lat+','+lng:'');
+const MAUI_BOX='-156.72,21.06,-155.95,20.55';
+async function geocodeStay(q){
+  const look=async qq=>{ try{ const r=await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&bounded=1&viewbox='+MAUI_BOX+'&q='+encodeURIComponent(qq)); const j=await r.json(); return j?.[0]||null; }catch(e){ return null; } };
+  const hit = await look(q) || (/maui|hawai/i.test(q) ? null : await look(q+', Maui, Hawaii'));
+  return hit ? {lat:+(+hit.lat).toFixed(5), lng:+(+hit.lon).toFixed(5), found:String(hit.display_name||'').split(',').slice(0,4).join(',').trim()} : null; }
+async function setStay(text){
+  text=String(text||'').trim().slice(0,120); if(!S.trip) return;
+  if(!text){ if(S.trip.stay) tripWrite(['stay'],undefined,'cleared where we’re staying'); renderAll(); return; }
+  if(stayOf(S.trip)?.name===text) return;
+  tripWrite(['stay'],{name:text, at:Date.now(), by:myName()||'Someone'}, `set where we’re staying: ${text}`); renderAll();
+  const g=await geocodeStay(text);
+  if(!S.trip || S.trip.stay?.name!==text) return;
+  if(g){ tripWrite(['stay','lat'],g.lat); tripWrite(['stay','lng'],g.lng); tripWrite(['stay','found'],g.found); toast('🏠 Found it. It’s on the map'); }
+  else toast('Couldn’t find that on the map. Tap “Set on map” to place it.');
+  renderAll(); }
+function pickStayOnMap(){ S.pickStay=true; S.sel=null; if(isPhone()) setMView('map'); try{ map.getCanvas().style.cursor='crosshair'; }catch(e){} toast('Tap where you’re staying on the map'); renderAll(); }
+function stayCard(){
+  const t=S.trip, st=stayOf(t); if(!st){ S.sel=null; return overview(); } setTitle('🏠 '+st.name,true); const pt=stayPt(t);
+  let h=`<p class="note" style="margin:12px 0 0">Where ${esc(t.name)} is staying${st.by?` · set by ${esc(st.by)}`:''}.</p>`;
+  if(st.found) h+=`<p class="note" style="margin:6px 0 0">${esc(st.found)}</p>`;
+  h+=`<div class="tbtns" style="margin-top:10px"><a class="tbtn pri" href="${esc(dirUrl(placeDest(st.name,'',pt?.lat,pt?.lng)))}" target="_blank" rel="noopener">🧭 Directions in Google Maps</a><button type="button" class="tbtn" data-stay-pick>📍 ${pt?'Move the pin':'Set on map'}</button><button type="button" class="tbtn" data-trip-edit>Edit</button></div>`;
+  if(!pt) h+=`<p class="note muted">We couldn’t find this address on the map. Tap “Set on map”, then tap the spot.</p>`;
+  return h; }
 function milesFrom(lat,lng){ const h=homePt(), R=3958.8, r=Math.PI/180, dLa=(lat-h.lat)*r, dLo=(lng-h.lng)*r;
   const a=Math.sin(dLa/2)**2+Math.cos(h.lat*r)*Math.cos(lat*r)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(a)); }
 const miTxt = m => m<0.95 ? 'under a mile' : Math.round(m)+' mi';
@@ -1709,7 +1755,7 @@ function afterWorkSection(ds){
 function placeCard(id){
   const p=PLACES.find(x=>x.id===id); if(!p) return '';
   setTitle(p.name,true); const ds=activeDay(), a=afterWork(ds), it=a.items.find(i=>i.id===p.id), L=dlab(ds);
-  let h=`<p class="note" style="margin:12px 0 0">${esc(p.area)} · ${miTxt(milesFrom(p.lat,p.lng))} from ${esc(HOME)}</p>`;
+  let h=`<p class="note" style="margin:12px 0 0">${esc(p.area)} · ${miTxt(milesFrom(p.lat,p.lng))} from ${esc(homeLabel())}</p>`;
   if(it) h+=`<div class="row" style="cursor:default;margin-top:8px"><span class="awic" aria-hidden="true">${p.icon}</span><span class="nm">${ds===todayStr()?'Today':esc(L.long)}<small>${esc(it.sub)}</small></span><span class="pill p-${it.pill.k}">${esc(it.pill.t)}</span></div>`;
   h+=`<dl class="kv"><dt>${a.free?'Free from':'Off work'}</dt><dd class="num">${a.free?'All day':hm(a.off)}</dd><dt>Sunset</dt><dd class="num">${clock(a.ss)}</dd></dl>`;
   h+=`<section class="sec"><div class="sech"><h3>About</h3></div><p class="note">${esc(p.note)}</p>${safeUrl(p.url)?`<p class="note"><a href="${esc(p.url)}" target="_blank" rel="noopener">County park page ↗</a></p>`:''}</section>`;
@@ -1757,8 +1803,8 @@ function beachesSection(ds){
 function beachCard(id){
   const b=BEACHES.find(x=>x.id===id); if(!b) return '';
   setTitle(b.short,true); const fav=favBeaches().has(id);
-  let h=`<p class="note" style="margin:12px 0 0">${esc(b.area)} · ${miTxt(milesFrom(b.lat,b.lng))} from ${esc(HOME)}</p>`;
-  h+=`<div class="bbtns" style="margin-top:8px"><button type="button" class="tbtn${fav?' pri':''}" data-fav="${b.id}" aria-pressed="${fav}">${fav?'★ Favorite':'☆ Add to favorites'}</button>${feePill(b)}</div>`;
+  let h=`<p class="note" style="margin:12px 0 0">${esc(b.area)} · ${miTxt(milesFrom(b.lat,b.lng))} from ${esc(homeLabel())}</p>`;
+  h+=`<div class="bbtns" style="margin-top:8px"><button type="button" class="tbtn${fav?' pri':''}" data-fav="${b.id}" aria-pressed="${fav}">${fav?'★ Favorite':'☆ Add to favorites'}</button><a class="tbtn" href="${esc(dirUrl(b.lat+','+b.lng))}" target="_blank" rel="noopener">🧭 Directions</a>${feePill(b)}</div>`;
   h+=`<section class="sec"><div class="sech"><h3>Amenities</h3></div>${beachFacts(b)}${safeUrl(b.src)?`<p class="note"><a href="${esc(b.src)}" target="_blank" rel="noopener">Source ↗</a></p>`:''}</section>`;
   return h; }
 
@@ -2121,7 +2167,8 @@ function planLinkBlock(sel){
 function tripForm(t){
   const town=t?.town||LOCAL_HOME, min=todayStr();
   return `<form class="tform" id="tripf"><label for="tname">Trip name</label><input id="tname" required maxlength="80" placeholder="Christmas on Maui" value="${esc(t?.name||'')}">
-    <label for="ttown">Where are you staying?</label><select id="ttown">${TOWNS.map(x=>`<option${x.name===town?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
+    <label for="tstay">Where are you staying? <small>hotel name or address</small></label><input id="tstay" maxlength="120" autocomplete="street-address" placeholder="e.g. Grand Wailea, or 2980 S Kihei Rd" value="${esc(stayOf(t)?.name||'')}">
+    <label for="ttown">Nearest town <small>for weather and sunrise times</small></label><select id="ttown">${TOWNS.map(x=>`<option${x.name===town?' selected':''}>${esc(x.name)}</option>`).join('')}</select>
     <div class="two"><div><label for="tstart">Arrive</label><input id="tstart" type="date" required min="${t?'':min}" value="${esc(t?.start||'')}"></div><div><label for="tend">Leave</label><input id="tend" type="date" required value="${esc(t?.end||'')}"></div></div>
     ${t?'':`<label for="tme">Your name</label><input id="tme" maxlength="40" placeholder="So your family knows who added what" value="${esc(myName())}">`}
     <button type="submit">${t?'Save trip':'Start planning'}</button>${t?'<p class="foot" style="padding-top:8px"><button type="button" class="linkbtn" data-trip-cancel>Cancel</button> · <button type="button" class="linkbtn" data-trip-new>Start a different trip</button></p>':''}</form>`;
@@ -2134,7 +2181,10 @@ function visitorView(){
   if(S.editTrip) return tripForm(t);
   const a=dlab(t.start), z=dlab(t.end), n=tripDays(t).length;
   const sync = S.syncState==='live' ? '<span class="sync live">● Shared · syncs live</span>' : S.syncState==='connecting' ? '<span class="sync">Connecting…</span>' : S.syncState==='error' ? '<span class="sync err">Couldn’t reach the shared trip; changes are saved on this device</span>' : '<span class="sync">Saved on this device</span>';
+  const st=stayOf(t), spt=stayPt(t);
   let h=`<div class="tripbar"><p>${a.dow} ${a.md} – ${z.dow} ${z.md} · ${n} day${n===1?'':'s'} · staying in ${esc(t.town)}</p>${sync}
+    ${st ? `<p class="staybar">🏠 <b>${esc(st.name)}</b> ${spt?`<button type="button" class="linkbtn" data-go="stay:" data-map>Show on map</button> · <a class="linkbtn" href="${esc(dirUrl(placeDest(st.name,'',spt.lat,spt.lng)))}" target="_blank" rel="noopener">Directions</a>`:`<button type="button" class="linkbtn" data-stay-pick>Set on map</button>`}</p>`
+         : `<p class="staybar"><button type="button" class="linkbtn" data-trip-edit>🏠 Add where you’re staying</button></p>`}
     <div class="tbtns"><button class="tbtn pri" data-trip-share>Share trip</button><button class="tbtn" data-trip-edit>Edit</button><button class="tbtn" data-trip-ics>Add to calendar</button></div>
     ${S.shareMsg?`<p class="note" style="margin:8px 0 0">${S.shareMsg.startsWith('http')?'Copy this link: <input readonly style="width:100%" value="'+esc(S.shareMsg)+'">':esc(S.shareMsg)}</p>`:''}</div>`;
   h+=`<div class="evtabs" role="tablist" aria-label="Trip view" style="margin-top:10px"><button role="tab" data-vtab="plan" aria-selected="${S.vTab==='plan'}">🗓️ Trip plan</button><button role="tab" data-vtab="explore" aria-selected="${S.vTab==='explore'}">🧭 Explore</button><button role="tab" data-vtab="group" aria-selected="${S.vTab==='group'}">💬 Group${Object.keys(t.comments||{}).length?` <span>${Object.keys(t.comments).length}</span>`:''}</button></div>`;
@@ -2253,17 +2303,18 @@ function tripDayCard(ds){
 function bindVisitor(b){
   const f=b.querySelector('#tripf');
   if(f) f.onsubmit=e=>{ e.preventDefault();
-    const v={name:$('tname').value.trim()||'Maui trip', town:$('ttown').value, start:$('tstart').value, end:$('tend').value, me:($('tme')?.value||'').trim().slice(0,40)};
+    const v={name:$('tname').value.trim()||'Maui trip', town:$('ttown').value, start:$('tstart').value, end:$('tend').value, me:($('tme')?.value||'').trim().slice(0,40)}, stay=($('tstay')?.value||'').trim();
     if(!DAY_RE.test(v.start)||!DAY_RE.test(v.end)||v.end<v.start){ toast('Pick arrive and leave dates'); return; }
     if(tripDays(v).length>=45){ toast('Trips can be up to 45 days'); return; }
-    if(S.trip && S.editTrip){ ['name','town','start','end'].forEach(k=>{ if(S.trip[k]!==v[k]) tripWrite([k],v[k], k==='name'?`renamed the trip “${v[k]}”`:k==='town'?`changed where we’re staying to ${v[k]}`:`changed the ${k==='start'?'arrival':'departure'} date to ${dayShort(v[k])}`); }); HOME=tripHome(S.trip); S.editTrip=false; renderAll(); }
-    else createTrip(v); };
+    if(S.trip && S.editTrip){ ['name','town','start','end'].forEach(k=>{ if(S.trip[k]!==v[k]) tripWrite([k],v[k], k==='name'?`renamed the trip “${v[k]}”`:k==='town'?`changed where we’re staying to ${v[k]}`:`changed the ${k==='start'?'arrival':'departure'} date to ${dayShort(v[k])}`); }); HOME=tripHome(S.trip); S.editTrip=false; renderAll(); if(stay!==(stayOf(S.trip)?.name||'')) setStay(stay); }
+    else createTrip(v).then(()=>{ if(stay) setStay(stay); }); };
   b.querySelectorAll('[data-trip-cancel]').forEach(el=>el.onclick=()=>{ S.editTrip=false; renderPanel(); });
   b.querySelectorAll('[data-trip-new]').forEach(el=>el.onclick=()=>{ TRIP_UNSUB?.(); TRIP_UNSUB=null; S.trip=null; S.editTrip=false; S.tripMissing=false; lsSet(CUR_KEY,null); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} HOME=LOCAL_HOME; renderAll(); });
   b.querySelectorAll('[data-trip-edit]').forEach(el=>el.onclick=()=>{ S.editTrip=true; renderPanel(); });
   b.querySelectorAll('[data-trip-share]').forEach(el=>el.onclick=shareTrip);
   b.querySelectorAll('[data-trip-ics]').forEach(el=>el.onclick=downloadIcs);
   b.querySelectorAll('[data-trip-print]').forEach(el=>el.onclick=printTrip);
+  b.querySelectorAll('[data-stay-pick]').forEach(el=>el.onclick=pickStayOnMap);
   b.querySelectorAll('[data-grocery-open]').forEach(el=>el.onclick=()=>select({type:'grocery'},false));
   { const gf=b.querySelector('#gform'); if(gf) gf.onsubmit=e=>{ e.preventDefault(); const it=$('gitem').value, nt=$('gnote').value; if(!it.trim()){ $('gitem').focus(); return; }
       groceryAdd(it, nt); toast('🛒 Added'); renderPanel(true); $('gitem')?.focus(); }; }
@@ -2410,6 +2461,7 @@ function renderPanel(force){
   else if(!sel){ b.innerHTML=overview(); makeCollapsible(b); }
   else if(sel.type==='tripday') b.innerHTML=tripDayCard(sel.id);
   else if(sel.type==='grocery') b.innerHTML=groceryView();
+  else if(sel.type==='stay') b.innerHTML=stayCard();
   else if(sel.type==='surf') b.innerHTML=surfCard(SURF.find(s=>s.id===sel.id));
   else if(sel.type==='tide') b.innerHTML=tideCard(TIDES.find(t=>t.id===sel.id));
   else if(sel.type==='zone') b.innerHTML=zoneCard(sel.id);
@@ -2634,7 +2686,8 @@ function eventCard(e){
   if(e.desc) h+=`<p class="note">${esc(e.desc)}</p>`;
   if(Array.isArray(e.lines)&&e.lines.length) h+=`<ul class="bul note">${e.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
   if(e.caveat) h+=`<p class="note muted">${esc(e.caveat)}</p>`;
-  if(u) h+=`<p><a class="lnk" href="${esc(u)}" target="_blank" rel="noopener">Event listing ↗</a></p>`;
+  { const dest=placeDest(e.place, e.town, +e.lat, +e.lng);
+    h+=`<div class="tbtns" style="margin:10px 0">${dest?`<a class="tbtn pri" href="${esc(dirUrl(dest))}" target="_blank" rel="noopener">🧭 Directions in Google Maps</a>`:''}${u?`<a class="tbtn" href="${esc(u)}" target="_blank" rel="noopener">Event listing ↗</a>`:''}</div>`; }
   if(S.mode==='visitor' && S.trip){ const ds=(e.days||[]).filter(inTrip);
     h+= ds.length ? `<div class="tbtns">${ds.map(d=>{ const on=isStarred(e.id,d), L=dlab(d); return `<button class="tbtn${on?'':' pri'}" data-star="${esc(e.id)}" data-d="${d}" aria-pressed="${on}">${on?'★ On your plan':'☆ Add to plan'} · ${L.dow} ${L.md}</button>`; }).join('')}</div>`
       : `<p class="note muted">This isn’t during your trip.</p>`; }
@@ -2654,6 +2707,7 @@ function coordsOf(sel){
   if(sel.type==='sky') return [STAR.lng,STAR.lat];
   if(sel.type==='place'){ const p=PLACES.find(x=>x.id===sel.id); return p?[p.lng,p.lat]:null; }
   if(sel.type==='beach'){ const p=BEACHES.find(x=>x.id===sel.id); return p?[p.lng,p.lat]:null; }
+  if(sel.type==='stay'){ const p=stayPt(S.trip); return p?[+p.lng,+p.lat]:null; }
   if(sel.type==='town'){ const t=TOWNS.find(x=>x.name===sel.id); return t?[t.lng,t.lat]:null; }
   if(sel.type==='event'){ const e=allEvents().find(x=>x.id===sel.id); return e?[+e.lng,+e.lat]:null; }
 }
@@ -2663,7 +2717,10 @@ function select(sel,fly){
   if(fly){ const c=coordsOf(sel); if(c) map.flyTo({center:c,zoom:Math.max(map.getZoom(),sel.type==='zone'?11.2:sel.type==='town'?11:12.4),padding:fitPad(),duration:1300,curve:1.5,essential:true}); }
 }
 $('back').onclick=()=>{ S.sel=null; renderMarkers(); renderPanel(); map.fitBounds(BOUNDS,{padding:fitPad(),duration:1200,pitch:map.getPitch()}); };
-map.on('click',()=>{ if(S.sel){ S.sel=null; renderMarkers(); renderPanel(); } });
+map.on('click',e=>{
+  if(S.pickStay && S.trip?.stay){ S.pickStay=false; try{ map.getCanvas().style.cursor=''; }catch(x){}   // placing "where you're staying"
+    const {lng,lat}=e.lngLat; tripWrite(['stay','lat'],+lat.toFixed(5)); tripWrite(['stay','lng'],+lng.toFixed(5),`put ${S.trip.stay.name} on the map`); S.sel={type:'stay'}; toast('🏠 Saved'); renderAll(); return; }
+  if(S.sel){ S.sel=null; renderMarkers(); renderPanel(); } });
 
 /* sheet (phone) */
 const isPhone = () => innerWidth<760;
@@ -2745,7 +2802,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, setStay, stayPt, dirUrl, placeDest, pickStayOnMap, select, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 

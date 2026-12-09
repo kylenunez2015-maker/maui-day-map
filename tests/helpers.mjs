@@ -97,6 +97,10 @@ export async function openPageIn(ctx, base, opts={}){
                         : [['187','2026-10-13T18:30:00Z'],['239','2026-07-13T03:30:00Z']];
     return r.fulfill({contentType:'application/json', body:JSON.stringify({table:{columnNames:[], rows}})}); });
   // The repo's data/snorkel.json is rewritten every morning by the scheduled task; keep tests independent of whatever it says today.
+  // Address lookup for "where you're staying": the Grand Wailea is found, anything else isn't
+  page.geocodes=[];
+  await ctx.route('**/nominatim.openstreetmap.org/**', r=>{ const q=new URL(r.request().url()).searchParams.get('q')||''; page.geocodes.push(q);
+    return r.fulfill({contentType:'application/json', headers:{'access-control-allow-origin':'*'}, body: /grand wailea/i.test(q) ? JSON.stringify([{lat:'20.68690',lon:'-156.44130',display_name:'Grand Wailea, 3850, Wailea Alanui Drive, Wailea, Maui County, Hawaii'}]) : '[]'}); });
   await ctx.route('**/data/snorkel.json*', r=>r.fulfill({status:404, body:''}));
   await ctx.route('**/thesnorkelstore.com/**', r=>{ page.requests.snorkel++; return snorkel==='ok'
     ? r.fulfill({contentType:'application/json', body:JSON.stringify([{modified:'2026-11-30T08:00:00', content:{rendered:fs.readFileSync(path.join(FIX,'snorkel.html'),'utf8')}}])})

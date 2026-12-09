@@ -286,6 +286,53 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
+  test('where you’re staying: found on the map with a 🏠, directions, distances from there; or tap the map to place it', async()=>{
+    const page=await openPage(browser, srv.url, {storage:{...VISITOR,'mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
+    await page.waitForFunction(()=>window.__mdm.S.loaded, null, {timeout:15000}).catch(()=>{});
+    await page.fill('#tname','Mom’s visit'); await page.fill('#tstay','Grand Wailea'); await page.selectOption('#ttown','Wailea');
+    await page.fill('#tstart','2026-12-01'); await page.fill('#tend','2026-12-04'); await page.click('#tripf button[type=submit]'); await page.waitForSelector('.tripbar');
+    await page.waitForFunction(()=>window.__mdm.trip?.stay?.lat, null, {timeout:5000});
+    assert.deepEqual(await inPage(page, m=>({name:m.trip.stay.name, lat:m.trip.stay.lat, lng:m.trip.stay.lng})), {name:'Grand Wailea', lat:20.6869, lng:-156.4413});
+    const bar=page.locator('.staybar');
+    assert.match(await bar.innerText(), /🏠 Grand Wailea Show on map · Directions/);
+    assert.equal(await bar.locator('a').getAttribute('href'), 'https://www.google.com/maps/dir/?api=1&destination=Grand%20Wailea%2C%20Maui%2C%20HI');
+    if(await page.evaluate(()=>window.__mdm.S.loaded)){
+      assert.equal(await page.locator('.mk.staymk').count(), 1, 'a 🏠 on the map');
+      await page.locator('.mk.staymk').click();
+      assert.match(await page.textContent('#ptitle'), /🏠 Grand Wailea/);
+      assert.match(await page.textContent('#pbody'), /Wailea Alanui Drive/);
+      await page.click('#back');
+    }
+    // distances are from where you're staying now
+    await inPage(page, m=>m.select({type:'beach',id:'polo'},false));
+    assert.match(await page.textContent('#pbody'), /under a mile from where you’re staying/, 'Polo is next door to the Grand Wailea');
+    await page.click('#back');
+    // somewhere the lookup can't find: Set on map, then tap the map
+    await page.click('[data-trip-edit]'); await page.fill('#tstay','Aunty’s house in Kula'); await page.click('#tripf button[type=submit]');
+    await page.waitForSelector('.staybar [data-stay-pick]');
+    assert.equal(await inPage(page, m=>m.trip.stay.lat ?? null), null);
+    if(await page.evaluate(()=>window.__mdm.S.loaded)){
+      await page.click('.staybar [data-stay-pick]');
+      const box=await page.locator('#map').boundingBox(); await page.mouse.click(box.x+box.width*0.55, box.y+box.height*0.5);
+      await page.waitForFunction(()=>window.__mdm.trip?.stay?.lat, null, {timeout:3000});
+      assert.match(await page.textContent('#ptitle'), /Aunty’s house in Kula/);
+    }
+    assert.ok(page.geocodes.some(q=>/Aunty/.test(q)));
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
+  test('event cards have Google Maps directions', async()=>{
+    const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
+    const e=await inPage(page, m=>{ const x=m.allEvents().find(e=>e.place); m.select({type:'event',id:x.id},false); return {place:x.place, town:x.town}; });
+    const a=page.locator('#pbody a', {hasText:'Directions in Google Maps'});
+    const href=await a.getAttribute('href');
+    assert.ok(href.startsWith('https://www.google.com/maps/dir/?api=1&destination='));
+    assert.equal(decodeURIComponent(href.split('destination=')[1]), [e.place, e.town, /\b(HI|Hawai)/i.test(e.place)?'':'Maui, HI'].filter(Boolean).join(', '));
+    assert.equal(await a.getAttribute('target'), '_blank');
+    await page.context().close();
+  });
+
   test('beach favorites on a trip are shared with the group and logged', async()=>{
     const page=await openPage(browser, srv.url, {storage:{...VISITOR,'mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
     await makeTrip(page);
