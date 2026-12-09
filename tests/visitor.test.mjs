@@ -322,6 +322,44 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
+  test('during the trip, Today and Look Ahead show that day’s schedule and light up its map buttons', async()=>{
+    const page=await openPage(browser, srv.url, {storage:{...VISITOR,'mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
+    await page.fill('#tname','Mom’s visit'); await page.fill('#tstart','2026-11-29'); await page.fill('#tend','2026-12-03'); await page.click('#tripf button[type=submit]'); await page.waitForSelector('.tripbar');
+    // nothing planned today yet: the block says so; no map buttons lit
+    assert.match(await page.locator('.daysched').innerText(), /📅 Today[\s\S]*Nothing planned yet/);
+    assert.equal(await page.locator('.lyr.onplan').count(), 0);
+    await inPage(page, m=>{ m.addSpotPick('surf','cove','2026-11-29'); m.addSpotPick('sky','','2026-11-29'); m.addSpotPick('beach','Maluaka','2026-12-01');
+      m.tripWrite(['days','2026-11-29','meals','d'],'Poke at home'); m.renderAll(); });
+    const ev=await inPage(page, m=>{ const e=m.allEvents().find(x=>(x.days||[]).includes('2026-11-29') && +x.sort); m.toggleStar(e.id,'2026-11-29'); return e.title; });
+    const today=await page.locator('.daysched').innerText();
+    assert.match(today, /Surf: The Cove/); assert.match(today, /Stargazing/); assert.ok(today.includes(ev)); assert.match(today, /Dinner\s*Poke at home/);
+    assert.doesNotMatch(today, /Maluaka/, 'only today');
+    assert.deepEqual(await page.locator('.lyr.onplan').evaluateAll(b=>b.map(x=>x.dataset.l).sort()), ['event','sky','surf']);
+    assert.equal(await page.getAttribute('.lyr[data-l="surf"]','aria-description'), 'On today’s plan');
+    // Look Ahead: pick Tue Dec 1
+    await page.click('#vAhead'); await page.click('#days .day[data-d="2026-12-01"]');
+    const tue=await page.locator('.daysched').innerText();
+    assert.match(tue, /📅 Tue Dec 1/); assert.match(tue, /Beach: Maluaka/); assert.doesNotMatch(tue, /Cove/);
+    assert.deepEqual(await page.locator('.lyr.onplan').evaluateAll(b=>b.map(x=>x.dataset.l)), ['beach']);
+    // Open this day in the plan
+    await page.click('.daysched [data-jump-plan]');
+    assert.equal(await page.getAttribute('[data-vtab="plan"]','aria-selected'), 'true');
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
+  test('before the trip starts, nothing changes', async()=>{
+    const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
+    await makeTrip(page);   // Dec 1–4, after the test's "today"
+    assert.equal(await page.locator('.daysched').count(), 0);
+    await inPage(page, m=>{ m.addSpotPick('surf','cove','2026-12-01'); m.renderAll(); });
+    assert.equal(await page.locator('.lyr.onplan').count(), 0);
+    await page.click('#vAhead'); await page.click('#days .day[data-d="2026-12-01"]');
+    assert.equal(await page.locator('.daysched').count(), 0, 'Look Ahead too');
+    assert.equal(await page.locator('.lyr.onplan').count(), 0);
+    await page.context().close();
+  });
+
   test('event cards have Google Maps directions', async()=>{
     const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
     const e=await inPage(page, m=>{ const x=m.allEvents().find(e=>e.place); m.select({type:'event',id:x.id},false); return {place:x.place, town:x.town}; });
