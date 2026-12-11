@@ -157,7 +157,7 @@ body.fs .mapctl{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
 }
 /* Phones: iPhone Safari zooms the page in (and leaves it wider than the screen) when a text box under 16px is tapped */
 @media (max-width:759px), (pointer:coarse){
-  input, select, textarea, .dcform input, .gform input, .gcform input, .ask input, .tform input, .tform select, .meal input, .actadd input, .actitle, .cmtform textarea, .slotsel, .cmtrow select, #cmtfilter{font-size:16px!important}
+  input, select, textarea, #joinlink, .dcform input, .gform input, .gcform input, .ask input, .tform input, .tform select, .meal input, .actadd input, .actitle, .cmtform textarea, .slotsel, .cmtrow select, #cmtfilter{font-size:16px!important}
   .slotsel{max-width:none;padding:6px 2px}
 }
 .pbody{overflow-x:hidden}
@@ -464,6 +464,9 @@ a.row.hl{text-decoration:none;color:inherit}
 .conttitle small{display:block;font:500 11.5px var(--body);color:var(--ink-3)}
 .printbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
 .printbar small{color:var(--ink-3);font-size:12px}
+.joinf{margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line)}
+.joinf label{display:block;font:700 13.5px var(--body);color:var(--ink);margin-bottom:6px}
+.joinf label small{display:block;font:500 12px var(--body);color:var(--ink-2)}
 .rekeyask,.newlink{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);font:500 13.5px/1.4 var(--body);color:var(--ink)}
 .rekeyask p,.newlink p{margin:0 0 8px}
 .newlink input{width:100%;box-sizing:border-box;margin-bottom:8px;font:500 13px var(--body);padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
@@ -2000,6 +2003,11 @@ function applyTrip(t){ if(!t.days||typeof t.days!=='object') t.days={};
   for(const d of Object.values(t.days)) for(const a of Object.values(d?.acts||{})) if(a&&a.link==='sky:'&&/^Stargazing at Haleakal/.test(a.title||'')) a.title='Stargazing';   /* older links named the summit */
   S.trip=t; S.tripMissing=false; if(S.mode==='visitor') HOME=tripHome(t); }
 const tripLink = id => location.origin+location.pathname+'#trip='+id;
+// The open trip is also in the page address (?trip=…), so "Add to Home Screen" saves the trip itself:
+// a home-screen app on iPhone has its own storage and can't fall back to "the last trip on this device".
+function setTripUrl(id){ try{ const q=new URLSearchParams(location.search); if(id) q.set('trip',id); else q.delete('trip'); const qs=q.toString().replace(/=(&|$)/g,'$1');
+  history.replaceState(null,'', location.pathname+(qs?'?'+qs:'')+(id?'#trip='+id:'')); }catch(e){} }
+const tripIdFrom = str => { const m=String(str||'').match(/(?:[#?&]trip=|^)([A-Za-z0-9]{16,40})(?:$|[&#\s])/); return m ? m[1] : null; };
 
 // Firebase (free Spark plan) turns on live shared trips once firebase-config.js has the project's config
 let FB=null, FB_TRY=null, TRIP_UNSUB=null;
@@ -2024,7 +2032,7 @@ function fbInit(){
   return FB_TRY;
 }
 async function openTrip(id){
-  S.tripId=id; lsSet(CUR_KEY,id);
+  S.tripId=id; lsSet(CUR_KEY,id); setTripUrl(id);
   const local=lsGet(TRIPS_KEY,{})[id]; if(local) applyTrip(local);
   const fb=await fbInit();
   if(!fb){ S.syncState = window.MDM_FIREBASE ? 'error' : 'local'; if(!local){ S.trip=null; S.tripMissing=true; } renderAll(); return; }
@@ -2042,7 +2050,7 @@ async function createTrip(f){
   const m=me(), t={id:newTripId(), name:f.name, town:f.town, start:f.start, end:f.end, created:Date.now(), updated:Date.now(), days:{},
     members: m.name ? {[m.id]:{name:m.name, at:Date.now()}} : {}, comments:{}, log:{}};
   saveLocal(t); applyTrip(t); S.tripId=t.id; lsSet(CUR_KEY,t.id); S.vTab='plan';
-  try{ history.replaceState(null,'','#trip='+t.id); }catch(e){}
+  setTripUrl(t.id);
   const fb=await fbInit();
   if(fb){ try{ const {id,...data}=t; await fb.fs.setDoc(fb.fs.doc(fb.db,'trips',t.id),data); openTrip(t.id); }catch(e){ S.syncState='error'; } } else S.syncState=window.MDM_FIREBASE?'error':'local';
   renderAll();
@@ -2094,7 +2102,7 @@ async function newPrivateLink(){
     await fb.fs.setDoc(fb.fs.doc(fb.db,'trips',oldId), {name:'Moved trip', town:'', start:'', end:'', days:{}, moved:true, updated:at}); }
   const all=lsGet(TRIPS_KEY,{}); delete all[oldId]; all[newId]={...data, id:newId}; lsSet(TRIPS_KEY,all);
   TRIP_UNSUB?.(); TRIP_UNSUB=null; S.rekeyAsk=false;
-  try{ history.replaceState(null,'','#trip='+newId); }catch(e){}
+  setTripUrl(newId);
   await openTrip(newId); return newId; }
 async function shareTrip(){
   const url=tripLink(S.trip.id);
@@ -2308,7 +2316,8 @@ function visitorView(){
   if(!S.trip){ setTitle('Plan your Maui trip',false);
     return (S.tripMissing==='moved'?`<p class="note" style="padding-top:12px">🔒 This trip has a new private link, so this one doesn’t open anymore. Ask whoever shared the trip to send you the new link.</p>`
       : S.tripMissing?`<p class="note" style="padding-top:12px">That trip link didn’t open. It may need the shared-trip setup, or the link was cut off.</p>`:'')
-      +`<p class="note" style="padding-top:12px">Tell us where you’re staying and when, then star events and plan meals for each day.</p>`+tripForm(null); }
+      +`<form class="joinf" id="joinf"><label for="joinlink">👋 Have a trip link from your family? <small>Paste it here to open the trip.</small></label><div class="actadd"><input id="joinlink" inputmode="url" autocomplete="off" placeholder="https://…#trip=…"><button type="submit">Open</button></div></form>`
+      +`<p class="note" style="padding-top:12px">Or start a new one: tell us where you’re staying and when, then star events and plan meals for each day.</p>`+tripForm(null); }
   const t=S.trip; setTitle(t.name,false);
   if(S.editTrip) return tripForm(t);
   const a=dlab(t.start), z=dlab(t.end), n=tripDays(t).length;
@@ -2447,9 +2456,11 @@ function bindVisitor(b){
     if(S.trip && S.editTrip){ ['name','town','start','end'].forEach(k=>{ if(S.trip[k]!==v[k]) tripWrite([k],v[k], k==='name'?`renamed the trip “${v[k]}”`:k==='town'?`changed where we’re staying to ${v[k]}`:`changed the ${k==='start'?'arrival':'departure'} date to ${dayShort(v[k])}`); }); HOME=tripHome(S.trip); S.editTrip=false; renderAll(); if(stay!==(stayOf(S.trip)?.name||'')) setStay(stay); }
     else createTrip(v).then(()=>{ if(stay) setStay(stay); }); };
   b.querySelectorAll('[data-trip-cancel]').forEach(el=>el.onclick=()=>{ S.editTrip=false; renderPanel(); });
-  b.querySelectorAll('[data-trip-new]').forEach(el=>el.onclick=()=>{ TRIP_UNSUB?.(); TRIP_UNSUB=null; S.trip=null; S.editTrip=false; S.tripMissing=false; lsSet(CUR_KEY,null); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} HOME=LOCAL_HOME; renderAll(); });
+  b.querySelectorAll('[data-trip-new]').forEach(el=>el.onclick=()=>{ TRIP_UNSUB?.(); TRIP_UNSUB=null; S.trip=null; S.editTrip=false; S.tripMissing=false; lsSet(CUR_KEY,null); setTripUrl(null); HOME=LOCAL_HOME; renderAll(); });
   b.querySelectorAll('[data-trip-edit]').forEach(el=>el.onclick=()=>{ S.editTrip=true; renderPanel(); });
   b.querySelectorAll('[data-trip-share]').forEach(el=>el.onclick=shareTrip);
+  { const jf=b.querySelector('#joinf'); if(jf) jf.onsubmit=e=>{ e.preventDefault(); const id=tripIdFrom($('joinlink').value.trim());
+      if(!id){ toast('That doesn’t look like a trip link'); $('joinlink').focus(); return; } S.tripMissing=false; openTrip(id); }; }
   b.querySelectorAll('[data-rekey]').forEach(el=>el.onclick=()=>{ S.rekeyAsk=true; S.newLinkMsg=null; renderPanel(true); });
   b.querySelectorAll('[data-rekey-no]').forEach(el=>el.onclick=()=>{ S.rekeyAsk=false; renderPanel(true); });
   b.querySelectorAll('[data-rekey-go]').forEach(el=>el.onclick=async()=>{ el.disabled=true; el.textContent='Making it…';
@@ -2563,8 +2574,8 @@ function bindVisitor(b){
   });
 }
 function startModes(){
-  const h=location.hash, m=h.match(/^#trip=([A-Za-z0-9]{16,40})$/);
-  if(m){ S.mode='visitor'; try{ localStorage.setItem(MODE_KEY,'visitor'); }catch(e){} openTrip(m[1]); }
+  const fromUrl = (location.hash.match(/^#trip=([A-Za-z0-9]{16,40})$/)||[])[1] || new URLSearchParams(location.search).get('trip');
+  if(fromUrl && /^[A-Za-z0-9]{16,40}$/.test(fromUrl)){ S.mode='visitor'; try{ localStorage.setItem(MODE_KEY,'visitor'); }catch(e){} openTrip(fromUrl); }
   else if(S.mode==='visitor'){ const cur=lsGet(CUR_KEY,null); if(cur) openTrip(cur); }
   renderModeBtn();
   document.querySelectorAll('#welcome [data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
@@ -2976,7 +2987,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, setStay, stayPt, dirUrl, placeDest, pickStayOnMap, select, dayPlan, setFullMap, mealWho, dayComments, commentSummaries, printTrip, newPrivateLink, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, setStay, stayPt, dirUrl, placeDest, pickStayOnMap, select, dayPlan, setFullMap, mealWho, dayComments, commentSummaries, printTrip, newPrivateLink, tripIdFrom, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 

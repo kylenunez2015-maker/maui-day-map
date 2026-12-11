@@ -72,7 +72,7 @@ export async function openPage(browser, base, opts={}){
 }
 /** Same as openPage, but in a context you made (e.g. with extra routes). */
 export async function openPageIn(ctx, base, opts={}){
-  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', summit='ok', storage, openAll=true, hash='', firebase=false, ai=null, spots='off' } = opts;
+  const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', summit='ok', storage, openAll=true, hash='', query='', firebase=false, ai=null, spots='off' } = opts;
   const page = await ctx.newPage();
   page.errors=[]; page.on('pageerror',e=>page.errors.push(e.message));
   page.requests={weather:0, swell:0, snorkel:0, buoys:0};
@@ -111,7 +111,7 @@ export async function openPageIn(ctx, base, opts={}){
     await ctx.route('**/www.gstatic.com/firebasejs/**', r=>r.fulfill({ contentType:'application/javascript',
       path: path.join(FIX, r.request().url().includes('firestore') ? 'fake-firestore.js' : r.request().url().includes('firebase-ai') ? 'fake-ai.js' : r.request().url().includes('app-check') ? 'fake-app-check.js' : 'fake-firebase-app.js') }));
   }
-  await page.goto(base+'index.html?mdmtest'+hash);
+  await page.goto(base+'index.html?mdmtest'+(query?'&'+query:'')+hash);
   await page.waitForFunction(()=>window.__mdm && window.__mdm.S.events && !/Loading the map/.test(document.getElementById('pbody').textContent), null, { timeout:20000 });
   // Sections start closed; most tests read their contents, so open them all unless a test checks the closed state.
   if(openAll) await page.evaluate(()=>{ ['south maui activities','community events','beaches','surf','buoys','snorkel','weather','night sky'].forEach(k=>window.__mdm.OPEN[k]=1); window.__mdm.renderAll(); });

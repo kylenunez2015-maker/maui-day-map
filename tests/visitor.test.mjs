@@ -576,6 +576,26 @@ describe('trip members, comments and the change log', ()=>{
 });
 
 describe('shared trips (Firebase)', ()=>{
+  test('Add to Home Screen opens the trip: the address carries ?trip=, and an empty start screen can paste a link', async()=>{
+    const ctx=await browser.newContext({viewport:{width:390,height:844}});
+    const a=await openPageIn(ctx, srv.url, {storage:VISITOR, firebase:true, openAll:false});
+    await makeTrip(a, {name:'Mom’s visit'}); await a.waitForSelector('.sync.live');
+    const id=await inPage(a, m=>m.trip.id);
+    // what a home-screen app would open: just ?trip= (no hash), in fresh storage
+    const fresh={'mdm-mode':'', 'mdm-trip-cur':'null', 'mdm-trips-v1':'{}'};   // no remembered trip (the stand-in database is shared within this browser profile)
+    const b=await openPageIn(ctx, srv.url, {storage:fresh, query:'trip='+id, firebase:true, openAll:false});
+    await b.waitForSelector('.tripbar'); assert.equal(await inPage(b, m=>m.trip.name), 'Mom’s visit');
+    // a home-screen app that opened empty: paste the link
+    const c=await openPageIn(ctx, srv.url, {storage:{...fresh, 'mdm-mode':'visitor'}, firebase:true, openAll:false});
+    await c.waitForSelector('#joinf');
+    await c.fill('#joinlink','nope'); await c.click('#joinf button'); assert.ok(await c.isVisible('#joinf'), 'not a link: stays put');
+    await c.fill('#joinlink','https://kylenunez2015-maker.github.io/maui-day-map/#trip='+id); await c.click('#joinf button');
+    await c.waitForSelector('.tripbar'); assert.equal(await inPage(c, m=>m.trip.name), 'Mom’s visit');
+    assert.ok(c.url().includes('trip='+id));
+    assert.deepEqual([...a.errors, ...b.errors, ...c.errors], []);
+    await ctx.close();
+  });
+
   test('a new private link: the trip moves to a fresh link and the old one stops working for everyone', async()=>{
     const ctx=await browser.newContext({viewport:{width:1280,height:900}});
     const a=await openPageIn(ctx, srv.url, {storage:VISITOR, firebase:true, openAll:false});
@@ -617,7 +637,8 @@ describe('shared trips (Firebase)', ()=>{
     await makeTrip(a, {name:'Family Christmas'});
     await a.waitForSelector('.sync.live');
     const link=a.url(), hash=link.slice(link.indexOf('#'));
-    assert.equal(await inPage(a, m=>m.tripLink(m.trip.id)), link.replace('?mdmtest',''));
+    assert.equal(await inPage(a, m=>m.tripLink(m.trip.id)), link.replace(/\?[^#]*/,''));
+    assert.match(link, /\?mdmtest&trip=[A-Za-z0-9]{20}#trip=/, 'the address carries the trip (for Add to Home Screen), alongside the hash');
 
     const b=await openPageIn(ctx, srv.url, {storage:{'mdm-mode':'local','mdm-trip-cur':''}, firebase:true, openAll:false, hash});
     // both pages share one browser profile here, so give B its own identity

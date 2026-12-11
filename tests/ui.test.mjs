@@ -386,8 +386,8 @@ describe('phone layout', ()=>{
     const page=await openPage(browser, srv.url, {openAll:false});
     const m=await page.evaluate(async()=>{ const href=document.querySelector('link[rel=manifest]').href; const j=await (await fetch(href)).json();
       const ok=await Promise.all(j.icons.map(async i=>(await fetch(new URL(i.src, href))).ok)); const at=await fetch(document.querySelector('link[rel=apple-touch-icon]').href);
-      return {name:j.name, short:j.short_name, display:j.display, start:j.start_url, icons:j.icons.map(i=>i.sizes+' '+i.purpose), ok, apple:at.ok && at.headers.get('content-type')}; });
-    assert.deepEqual(m, {name:'Maui Day Map', short:'Maui Map', display:'standalone', start:'./', icons:['192x192 any','512x512 any','512x512 maskable'], ok:[true,true,true], apple:'image/png'});
+      return {name:j.name, short:j.short_name, display:j.display, start:j.start_url, id:j.id, icons:j.icons.map(i=>i.sizes+' '+i.purpose), ok, apple:at.ok && at.headers.get('content-type')}; });
+    assert.deepEqual(m, {name:'Maui Day Map', short:'Maui Map', display:'standalone', start:undefined, id:'./', icons:['192x192 any','512x512 any','512x512 maskable'], ok:[true,true,true], apple:'image/png'});
     await page.context().close();
   });
   test('phones get a Map | Planner switch: each fills the screen, a pin shows a preview, Show on map goes back to the map', async()=>{
