@@ -65,9 +65,22 @@ describe('trip planner (saved on this device)', ()=>{
 
     await day.locator('summary').click();
     await day.locator('[data-meal="d"]').fill('Tacos at home'); await day.locator('[data-meal="d"]').press('Enter');
-    await day.locator('[data-note]').fill('Pick up Grandma 2 PM'); await page.locator('#tday-2026-12-03 .actadd input').click();
+    // Comments (in place of Notes): post one on the day; the group sees it in the Group tab too
+    assert.equal(await day.locator('[data-note]').count(), 0, 'no Notes box any more');
+    await inPage(page, m=>{ m.setMyName('Kyle'); m.renderAll(); });
+    await day.locator('[data-dcform] input').fill('Who can pick up Grandma at 2?'); await day.locator('[data-dcform] input').press('Enter');
+    assert.match(await day.locator('.daycmts').innerText(), /Comments\s*1[\s\S]*Kyle[\s\S]*Who can pick up Grandma at 2\?/i);
+    assert.equal(await day.locator('[data-dcform] input').inputValue(), '', 'ready for the next one');
     const t=await inPage(page, m=>m.trip.days['2026-12-02']);
-    assert.equal(t.meals.d, 'Tacos at home'); assert.equal(t.note, 'Pick up Grandma 2 PM'); assert.ok(t.ev[id]);
+    assert.equal(t.meals.d, 'Tacos at home'); assert.ok(t.ev[id]);
+    assert.deepEqual(await inPage(page, m=>Object.values(m.trip.comments).map(c=>[c.day,c.text])), [['2026-12-02','Who can pick up Grandma at 2?']]);
+    // the day's 💬 button takes you to its comment box
+    await day.locator('[data-cmt-open]').click();
+    assert.ok(await day.locator('[data-dcform] input').evaluate(e=>e===document.activeElement));
+    // an old note is kept at the top of the thread, and can be removed
+    await inPage(page, m=>{ m.tripWrite(['days','2026-12-02','note'],'Rental car pickup 10 AM'); m.renderAll(); });
+    assert.match(await day.locator('.daycmts .note0').innerText(), /Note[\s\S]*Rental car pickup 10 AM/);
+    await day.locator('[data-note-clear]').click(); assert.equal(await day.locator('.daycmts .note0').count(), 0);
 
     assert.match(await day.locator('summary').innerText(), /Dinner: Tacos at home/, 'the closed dropdown shows what’s planned');
     await page.reload(); await page.waitForSelector('.tripbar');
@@ -467,16 +480,20 @@ describe('trip members, comments and the change log', ()=>{
     const day=page.locator('#tday-2026-12-02');
     await day.locator('.actadd input').fill('Snorkel Turtle Town'); await day.locator('.actadd button').click(); await day.locator('[data-slot-tog="am"]').click(); await day.locator('[data-tpick-done]').click();
     await day.locator('summary').click(); await day.locator('[data-meal="d"]').fill('Tacos at home'); await day.locator('[data-meal="d"]').press('Enter');
+    // the day's 💬 goes to its own comment box; a comment posted there shows in the Group tab too
     await page.click('[data-cmt-open="2026-12-02"]');
-    assert.equal(await page.getAttribute('[data-vtab="group"]','aria-selected'), 'true');
-    assert.equal(await page.inputValue('#cmtfilter'), '2026-12-02');
+    assert.ok(await day.locator('[data-dcform] input').evaluate(e=>e===document.activeElement));
+    await day.locator('[data-dcform] input').fill('Can we go early before the wind?'); await day.locator('[data-dcform] button').click();
+    assert.match(await day.locator('.dcmt').innerText(), /Kyle\s+just now[\s\S]*Can we go early before the wind\?/);
+    await page.click('[data-vtab="group"]');
     assert.match(await page.textContent('.members'), /Kyle \(you\)/);
-    await page.fill('#cmttext','Can we go early before the wind?'); await page.click('#cmtf button[type=submit]');
-    assert.match(await page.textContent('.cmt'), /Kyle\s+just now[\s\S]*Can we go early before the wind\?/);
-    await page.selectOption('#cmtfilter',''); assert.match(await page.textContent('.cmt'), /about Wed Dec 2/);
+    await page.selectOption('#cmtfilter',''); assert.match(await page.textContent('.cmt'), /Can we go early[\s\S]*|about Wed Dec 2/);
+    assert.match(await page.textContent('.cmt'), /about Wed Dec 2/);
     assert.match(await page.textContent('[data-vtab="group"]'), /1/);
     await page.click('#logbox summary');
     const log=await page.locator('.logline').allInnerTexts();
+    assert.match(log[0], /^Kyle commented on Wed Dec 2/);
+    log.shift();
     assert.match(log[0], /^Kyle set dinner for Wed Dec 2: “Tacos at home”/);
     assert.match(log[1], /^Kyle set the time for “Snorkel Turtle Town” on Wed Dec 2: Morning/);
     assert.match(log[2], /^Kyle added “Snorkel Turtle Town” on Wed Dec 2/);

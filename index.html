@@ -157,7 +157,7 @@ body.fs .mapctl{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
 }
 /* Phones: iPhone Safari zooms the page in (and leaves it wider than the screen) when a text box under 16px is tapped */
 @media (max-width:759px), (pointer:coarse){
-  input, select, textarea, .gform input, .gcform input, .ask input, .tform input, .tform select, .meal input, .actadd input, .actitle, .cmtform textarea, .slotsel, .cmtrow select, #cmtfilter{font-size:16px!important}
+  input, select, textarea, .dcform input, .gform input, .gcform input, .ask input, .tform input, .tform select, .meal input, .actadd input, .actitle, .cmtform textarea, .slotsel, .cmtrow select, #cmtfilter{font-size:16px!important}
   .slotsel{max-width:none;padding:6px 2px}
 }
 .pbody{overflow-x:hidden}
@@ -422,6 +422,19 @@ a.tbtn{text-decoration:none;display:inline-flex;align-items:center}
 .cm1{margin:0;font-size:13px;color:var(--ink)}.cm1 small{color:var(--ink-3);font-size:11.5px}
 .cm2{margin:2px 0 0;font-size:14px;line-height:1.4;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
 .cmtform{margin-top:8px}
+.daycmts{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line)}
+.daycmts h6{margin:0 0 6px;font:800 12px var(--body);color:var(--ink-2);text-transform:uppercase;letter-spacing:.04em}
+.daycmts h6 small{display:inline-block;min-width:16px;padding:0 5px;border-radius:999px;background:var(--surf);color:#fff;font:700 10.5px/16px var(--body);text-align:center;text-transform:none}
+.dcmt{display:grid;grid-template-columns:26px 1fr;gap:8px;margin:0 0 8px}
+.dav{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font:800 10.5px var(--body);font-style:normal}
+.note0 .dav{background:var(--panel-2);font-size:14px}
+.dcmt .cm1{margin:0;font:600 12.5px var(--body);color:var(--ink)}
+.dcmt .cm1 small{color:var(--ink-3);font-weight:500}
+.dcmt .cm2{margin:1px 0 0;font:500 13.5px/1.4 var(--body);color:var(--ink);overflow-wrap:anywhere;white-space:pre-wrap}
+.dcform{display:flex;gap:6px}
+.dcform input{flex:1;min-width:0;font:500 14px var(--body);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:8px 12px;color:var(--ink)}
+.dcform button{font:700 13px var(--body);color:var(--surf);padding:0 6px}
+.dcform input:disabled,.dcform button:disabled{opacity:.5}
 .cmtform textarea{box-sizing:border-box;width:100%;font:500 14px var(--body);color:var(--ink);background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;resize:vertical}
 .cmtrow{display:flex;gap:8px;margin-top:6px;align-items:center}
 .cmtrow select,#cmtfilter{font:600 12px var(--body);color:var(--ink);background:var(--chip);border:0;border-radius:8px;padding:6px 6px}
@@ -2097,6 +2110,14 @@ function mealWho(t, ds, k){ const v=t?.days?.[ds]?.mealWho?.[k]; if(!v) return '
 function mealPeople(t){ const m=Object.entries(t?.members||{}).filter(([,x])=>x?.name).map(([id,x])=>[id,x.name]); const extra=Object.values(t?.people||{}).filter(Boolean).map(n=>['n:'+n,n]);
   const seen=new Set(m.map(([,n])=>n.toLowerCase())); return [...m, ...extra.filter(([,n])=>!seen.has(n.toLowerCase()))]; }
 const withWho = (meal, who) => who ? `${meal} (${who})` : meal;
+/* a day's comments: the same trip comments the Group tab shows, tagged with that day */
+const dayComments = (t, ds) => Object.entries(t?.comments||{}).filter(([,c])=>c && c.day===ds && c.text).sort((a,b)=>a[1].at-b[1].at);
+function dayCommentsBlock(t, d){
+  const day=t.days?.[d]||{}, cm=dayComments(t,d), meId=me().id, named=!!myName();
+  const old = (day.note||'').trim() ? `<div class="dcmt note0"><span class="dav" aria-hidden="true">📝</span><div><p class="cm1"><b>Note</b> <small>from before</small> <button type="button" class="linkbtn" data-note-clear="${d}">Remove</button></p><p class="cm2">${esc(day.note)}</p></div></div>` : '';
+  return `<div class="daycmts" id="dcm-${d}"><h6>💬 Comments${cm.length?` <small>${cm.length}</small>`:''}</h6>${old}
+    ${cm.map(([id,c])=>`<div class="dcmt"><i class="dav" style="background:${colorFor(c.by)}" aria-hidden="true">${esc(initials(c.who))}</i><div><p class="cm1"><b>${esc(c.who)}</b> <small>${ago(c.at)}</small>${c.by===meId?` <button type="button" class="linkbtn" data-cmt-del="${esc(id)}">Delete</button>`:''}</p><p class="cm2">${esc(c.text)}</p></div></div>`).join('')}
+    <form class="dcform" data-dcform="${d}"><input data-tin-free maxlength="600" placeholder="${named?'Add a comment about this day…':'Add your name above to comment'}"${named?'':' disabled'} aria-label="Comment on ${esc(dayShort(d))}"><button type="submit"${named?'':' disabled'}>Post</button></form></div>`; }
 function dayPlan(ds){
   const t=S.mode==='visitor' && S.trip; if(!t || !ds || !inTrip(ds) || todayStr()<t.start) return null; const day=t.days?.[ds]||{};   // only once the trip has started
   const items=[...Object.entries(day.acts||{}).map(([id,a])=>({kind:'act', a:{...a,_from:ds}, k:actSort(a)})),
@@ -2112,7 +2133,7 @@ function dayScheduleBlock(){
       : `<div class="srow"><span class="actchip">${esc(timeLabel(it.a)||'Anytime')}</span><span class="nm">${esc(it.a.title)}${it.carry?`<small>Day ${it.carry.n} of ${it.carry.of}</small>`:''}</span>${pin(it.a)}</div>`).join('');
   const meals=[['b','Breakfast'],['l','Lunch'],['d','Dinner']].filter(([k])=>(P.meals[k]||'').trim()).map(([k,n])=>`<div class="pmrow"><span>${n}</span><em>${esc(P.meals[k])}${mealWho(S.trip,P.ds,k)?` <i class="pmwho">👤 ${esc(mealWho(S.trip,P.ds,k))}</i>`:''}</em></div>`).join('');
   return `<section class="daysched" aria-label="${today?'Today':esc(L.long)}’s schedule"><div class="dsh"><b>📅 ${today?'Today':esc(L.dow+' '+L.md)}</b><small>${today?esc(L.long+', '+L.md):'Look Ahead'}</small></div>
-    ${rows || `<p class="note" style="margin:4px 0">Nothing planned yet for this day.</p>`}${meals?`<div class="dsmeals">${meals}</div>`:''}${P.note?`<p class="note" style="margin:6px 0 0">📝 ${esc(P.note)}</p>`:''}
+    ${rows || `<p class="note" style="margin:4px 0">Nothing planned yet for this day.</p>`}${meals?`<div class="dsmeals">${meals}</div>`:''}${P.note?`<p class="note" style="margin:6px 0 0">📝 ${esc(P.note)}</p>`:''}${(()=>{ const cm=dayComments(S.trip,P.ds); return cm.length?`<p class="note" style="margin:6px 0 0">💬 ${cm.length} comment${cm.length===1?'':'s'} · latest from ${esc(cm[cm.length-1][1].who)}: “${esc(cm[cm.length-1][1].text.slice(0,80))}${cm[cm.length-1][1].text.length>80?'…':''}”</p>`:''; })()}
     <button type="button" class="linkbtn" data-jump-plan="${P.ds}" style="margin-top:6px">${rows||meals?'Open this day in the plan':'Plan this day'} ›</button></section>`; }
 function markPlanLayers(){                                      // the map buttons for what's on the chosen day get a gold ring
   const P=dayPlan(activeDay()), who=P ? (P.ds===todayStr()?'today’s':dlab(P.ds).dow+'’s')+' plan' : '';
@@ -2157,7 +2178,7 @@ function printHTML(t){
     items.push(...[...acts,...evs].sort((a,b)=>a.sort-b.sort).map(x=>x.html));
     const txt=v=>v?`<div>${esc(v)}</div>`:'';
     const mw=k=>day.meals?.[k] ? txt(withWho(day.meals[k], mealWho(t,d,k))) : txt(day.meals?.[k]);
-    return { act:items.map(x=>`<div>${x}</div>`).join(''), b:mw('b'), l:mw('l'), d:mw('d'), n:txt(day.note) }; };
+    return { act:items.map(x=>`<div>${x}</div>`).join(''), b:mw('b'), l:mw('l'), d:mw('d'), n:[day.note?txt(day.note):'', ...dayComments(t,d).map(([,c])=>`<b>${esc(c.who)}:</b> ${esc(c.text)}`)].filter(Boolean).join('<br>') }; };
   const pageHTML=g=>{ const cols=[...g, ...Array(PER-g.length).fill(null)], data=cols.map(d=>d?dayData(d):null);   // built row by row so each section lines up across the days
     const row=(lab,n,k)=>data.map(x=>x?cell(lab,n,x[k]):'<div></div>').join('');
     return `<section class="ppage"><h1>${esc(t.name)} <span>·</span> ${esc(rng(g))}</h1><div class="pgrid">`
@@ -2333,7 +2354,7 @@ function planView(t){
         const who = newHere ? `<input class="mealwho mealwhonew" data-meal-whonew="${k}" data-d="${d}" maxlength="30" placeholder="Name" aria-label="Who’s making ${n}?">`
           : `<select class="mealwho" data-meal-who="${k}" data-d="${d}" aria-label="Who’s making ${n}?"><option value="">👤 Anyone</option>${mealPeople(t).map(([v,nm])=>`<option value="${esc(v)}"${v===cur?' selected':''}>👤 ${esc(nm)}</option>`).join('')}${cur && !mealPeople(t).some(([v])=>v===cur)?`<option value="${esc(cur)}" selected>👤 ${esc(mealWho(t,d,k)||'Someone')}</option>`:''}<option value="__new">＋ Someone else…</option></select>`;
         return `<label class="meal"><span>${n}</span><input data-tin data-meal="${k}" data-d="${d}" maxlength="120" placeholder="${k==='d'?'Restaurant, or what we’ll cook':'Restaurant or meal'}" value="${esc(day.meals?.[k]||'')}">${who}</label>`; }).join('')+'</details>'
-      +`<label class="meal"><span>Notes</span><input data-tin data-note data-d="${d}" maxlength="240" placeholder="Who’s driving, reservations…" value="${esc(day.note||'')}"></label></div>`; }).join('')
+      +dayCommentsBlock(t, d)+`</div>`; }).join('')
     +`<div class="printbar"><button type="button" class="tbtn pri" data-trip-print>🖨️ Print itinerary</button><button type="button" class="tbtn" data-grocery-open>🛒 Open Grocery List${(()=>{ const n=groceryItems(t).filter(([,g])=>!g.done).length; return n?` <span class="gcount">${n}</span>`:''; })()}</button><small>Landscape, four days per page, with a grocery list at the end.</small></div>`;
 }
 
@@ -2422,7 +2443,12 @@ function bindVisitor(b){
   const ct=b.querySelector('#cmttext'); if(ct){ ct.oninput=()=>{ S.cmtDraft=ct.value; }; ct.onkeydown=e=>{ if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)) cf.requestSubmit(); }; }
   const cfil=b.querySelector('#cmtfilter'); if(cfil) cfil.onchange=()=>{ S.cmtDay=cfil.value; renderPanel(true); };
   b.querySelectorAll('[data-cmt-del]').forEach(el=>el.onclick=()=>{ tripWrite(['comments',el.dataset.cmtDel],undefined); renderPanel(true); });
-  b.querySelectorAll('[data-cmt-open]').forEach(el=>el.onclick=()=>{ S.vTab='group'; S.cmtDay=el.dataset.cmtOpen; renderPanel(true); $('pbody').scrollTop=0; });
+  b.querySelectorAll('[data-cmt-open]').forEach(el=>el.onclick=()=>{ const box=$('dcm-'+el.dataset.cmtOpen); if(box){ box.scrollIntoView({block:'center', behavior:'smooth'}); box.querySelector('input:not([disabled])')?.focus({preventScroll:true}); } else { S.vTab='group'; S.cmtDay=el.dataset.cmtOpen; renderPanel(true); $('pbody').scrollTop=0; } });
+  b.querySelectorAll('[data-dcform]').forEach(f=>f.onsubmit=e=>{ e.preventDefault(); const inp=f.querySelector('input'), text=inp.value.trim().slice(0,600), d=f.dataset.dcform; if(!text || !myName() || !S.trip) return;
+    const m=me(), id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    tripWrite(['comments',id],{who:m.name, by:m.id, text, day:d, at:Date.now()}, `commented on ${dayShort(d)}`); if(!S.trip.members?.[m.id]) tripWrite(['members',m.id],{name:m.name, at:Date.now()});
+    renderPanel(true); $('pbody').querySelector(`[data-dcform="${d}"] input`)?.focus(); });
+  b.querySelectorAll('[data-note-clear]').forEach(el=>el.onclick=()=>{ tripWrite(['days',el.dataset.noteClear,'note'],'',`removed the note on ${dayShort(el.dataset.noteClear)}`); renderPanel(true); });
   const lb=b.querySelector('#logbox'); if(lb) lb.ontoggle=()=>{ S.logOpen=lb.open; };
   // polls
   const keepDraft=()=>{ const f=b.querySelector('#pollf'); if(f) S.pollDraft={q:$('pollq').value, opts:[...f.querySelectorAll('[data-poll-opt]')].map(i=>i.value)}; };
@@ -2904,7 +2930,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, setStay, stayPt, dirUrl, placeDest, pickStayOnMap, select, dayPlan, setFullMap, mealWho, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, setStay, stayPt, dirUrl, placeDest, pickStayOnMap, select, dayPlan, setFullMap, mealWho, dayComments, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 
