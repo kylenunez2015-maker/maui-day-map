@@ -456,6 +456,26 @@ a.tbtn{text-decoration:none;display:inline-flex;align-items:center}
 .cmtrow button{margin-left:auto;font:700 13px var(--body);background:var(--surf);color:#fff;border-radius:10px;padding:8px 16px}
 .cmtrow button:disabled,.cmtform textarea:disabled{opacity:.5}
 .changes{margin-top:14px}
+.logi{padding:4px 0 10px}
+.lsec{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:10px 12px;margin-top:10px}
+.lsec>summary{cursor:pointer;list-style:none;display:flex;flex-direction:column;gap:2px}
+.lsec>summary::-webkit-details-marker{display:none}
+.lsec>summary span,.lch span{font:700 15px var(--display);color:var(--ink)}
+.lsec>summary small,.lch small{font:500 12px var(--body);color:var(--ink-3)}
+.lsec>summary span::after{content:' ▾';color:var(--ink-3);font-size:12px}
+.lsec:not([open])>summary span::after{content:' ▸'}
+.lch{display:flex;flex-direction:column;gap:2px}
+.lprev{margin:6px 0 10px;font:500 13px/1.45 var(--body);color:var(--ink)}
+.lprev.muted{color:var(--ink-3)}
+.pkg h5{margin:12px 0 4px;font:700 11px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+.pk{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line);font:600 14px/1.35 var(--body);color:var(--ink);cursor:pointer}
+.pk input{margin-top:2px;width:18px;height:18px;accent-color:var(--surf);flex:none}
+.pk span{flex:1;min-width:0}
+.pk small{display:block;font:500 12px/1.35 var(--body);color:var(--ink-3)}
+.pk.done span{text-decoration:line-through;opacity:.55}
+.pk .x{flex:none}
+#packf{margin-top:8px}
+.lsec .members{margin-top:8px}
 .polls{border-top:1px solid var(--line);padding:10px 0 12px}
 .poll{margin-top:8px}
 .poll summary span{white-space:normal;overflow-wrap:anywhere}
@@ -2345,12 +2365,12 @@ function visitorView(){
     ${S.rekeyAsk?`<div class="rekeyask" role="alert"><p><b>Make a new private link?</b> The current link stops working for everyone right away. The trip and everything in it moves to the new link, and you’ll need to send it to the family again.</p><div class="tbtns"><button class="tbtn pri" data-rekey-go>Make new link</button><button class="tbtn" data-rekey-no>Cancel</button></div></div>`:''}
     ${S.newLinkMsg?`<div class="newlink"><p>🔒 <b>New private link</b>, ready to share:</p><input readonly value="${esc(S.newLinkMsg)}" aria-label="New trip link" onfocus="this.select()"><div class="tbtns"><button class="tbtn pri" data-trip-share>Share or copy it</button><button class="tbtn" data-newlink-done>Done</button></div></div>`:''}
     ${S.shareMsg?`<p class="note" style="margin:8px 0 0">${S.shareMsg.startsWith('http')?'Copy this link: <input readonly style="width:100%" value="'+esc(S.shareMsg)+'">':esc(S.shareMsg)}</p>`:''}</div>`;
-  h+=`<div class="evtabs" role="tablist" aria-label="Trip view" style="margin-top:10px"><button role="tab" data-vtab="plan" aria-selected="${S.vTab==='plan'}">🗓️ Trip plan</button><button role="tab" data-vtab="explore" aria-selected="${S.vTab==='explore'}">🧭 Explore</button><button role="tab" data-vtab="group" aria-selected="${S.vTab==='group'}">💬 Group${Object.keys(t.comments||{}).length?` <span>${Object.keys(t.comments).length}</span>`:''}</button></div>`;
+  h+=`<div class="evtabs" role="tablist" aria-label="Trip view" style="margin-top:10px"><button role="tab" data-vtab="plan" aria-selected="${S.vTab==='plan'}">🗓️ Trip plan</button><button role="tab" data-vtab="explore" aria-selected="${S.vTab==='explore'}">🧭 Explore</button><button role="tab" data-vtab="group" aria-selected="${S.vTab==='group'}">🧳 Logistics</button></div>`;
   if(!myName()) h+=`<form class="namecard" id="namef"><label for="myname">👋 What’s your name? <small>So everyone can see who added what and who commented.</small></label><div class="actadd"><input id="myname" maxlength="40" placeholder="Your name" autocomplete="given-name"><button type="submit">Save</button></div>${(()=>{ const mine=me().id, all=Object.entries(t.members||{}).filter(([,x])=>x.name).sort((a,b)=>(b[0]===mine)-(a[0]===mine) || a[1].at-b[1].at);
     return all.length?`<p class="iam">Already on this trip? Tap your name:</p><div class="iams">${all.map(([id,x])=>`<button type="button" class="who iambtn" data-iam="${esc(id)}"><i style="background:${colorFor(id)}">${esc(initials(x.name))}</i>${esc(x.name)}${id===mine?' <small>(this device)</small>':''}</button>`).join('')}</div>`:''; })()}${S.prevName?`<button type="button" class="linkbtn" data-name-cancel style="margin-top:8px">Cancel, keep “${esc(S.prevName)}”</button>`:''}</form>`;
   h+=dayScheduleBlock();
   if(S.vTab==='explore'){ const o=overview(); setTitle(t.name,false); return h+o; }
-  if(S.vTab==='group') return h+groupView(t);
+  if(S.vTab==='group') return h+logisticsView(t);
   return h+planView(t);
 }
 const ago = at => { const s=(Date.now()-at)/1000; if(s<60) return 'just now'; if(s<3600) return Math.floor(s/60)+'m ago'; if(s<86400) return Math.floor(s/3600)+'h ago';
@@ -2376,13 +2396,68 @@ function pollsBlock(t, meId){
       +`<p class="foot" style="padding-top:6px">Asked by ${esc(p.who||'Someone')} · ${ago(p.at)}${myName()?' · tap an option to vote; tap again to undo':' · add your name to vote'}${p.by===meId?` · <button type="button" class="linkbtn" data-poll-del="${esc(id)}">Delete poll</button>`:''}</p></details>`; }).join('');
   return h+'</div>';
 }
+/* ---------- Logistics tab: packing, grocery list, printout; the group's polls & change log fold away at the bottom ---------- */
+const PACK_KEY='mdm-pack-v1';
+const packState = id => { const a=lsGet(PACK_KEY,{}); const x=a[id]||{}; return {done:x.done||{}, extra:x.extra||[]}; };
+const packSave = (id,st) => { const a=lsGet(PACK_KEY,{}); a[id]=st; lsSet(PACK_KEY,a); };
+function packList(t){
+  const days=tripDays(t), dayTxt=d=>{ const x=t.days?.[d]||{}; return plainTxt([...Object.values(x.acts||{}).map(a=>(a?.title||'')+' '+(a?.link||'')), ...Object.values(x.ev||{}).map(e=>[e?.title,e?.place,e?.town].join(' '))].join(' | ')); };
+  const txt=days.map(dayTxt), on=re=>days.find((d,i)=>re.test(txt[i]));
+  const kids=+(t.party?.kids)||0, L=[];
+  const add=(g,id,item,why,d)=>L.push({g,id,item,why:why+(d?` (${dayShort(d)})`:'')});
+  add('Essentials','id','Photo ID & driver’s license','For flights and the rental car.');
+  add('Essentials','meds','Prescriptions & a small first-aid kit','Bandages for reef or lava-rock scrapes, aloe for sunburn.');
+  add('Essentials','charge','Phone chargers & a car charger','Maps and photos run your battery down by afternoon.');
+  add('Essentials','bottle','Reusable water bottle','Easy to dehydrate in the sun; lots of parks have refill spots.');
+  add('Essentials','sun','Mineral sunscreen (zinc or titanium)','Maui County only allows mineral sunscreens. Buy it here if yours isn’t.');
+  add('Essentials','hat','Hat & sunglasses','The sun is strong all year, even when it’s cloudy.');
+  add('Essentials','rain','Light rain jacket','Quick showers roll through, especially upcountry and on the north and east sides.');
+  add('Beach & water','swim','Swimsuits (two each, so one can dry)','');
+  add('Beach & water','rash','Rash guard or swim shirt','Less sunscreen and fewer burns on long beach days.');
+  add('Beach & water','towel','Beach towels','Many rentals have them; check before packing bulky ones.');
+  add('Beach & water','reef','Water shoes & slippers (flip-flops)','Lava-rock entries and hot sand.');
+  add('Beach & water','dry','Day bag & a waterproof phone pouch','');
+  let d;
+  if(d=on(/snorkel|zone:|molokini|turtle|ahihi|honolua/)) add('For your plans','snork','Mask & snorkel (or rent locally), anti-fog','Snorkeling is on the plan',d);
+  if(d=on(/surf/)) add('For your plans','surf','Snug board shorts or a surf rash guard','Lessons and rentals provide boards',d);
+  if(d=on(/haleakala|summit|sunrise|stargaz|sky:/)){ add('For your plans','warm','Warm jacket, beanie & gloves','Haleakalā’s summit can drop to near freezing before dawn and after dark',d);
+    add('For your plans','lamp','Headlamp with a red light','Red light keeps everyone’s night vision for the stars',d); }
+  if(d=on(/haleakala.*sunrise|sunrise.*haleakala|summit sunrise/)) add('For your plans','hres','Haleakalā sunrise reservation (screenshot it)','Sunrise entry needs a reservation on recreation.gov; no signal near the top',d);
+  if(d=on(/hana|waianapanapa|pipiwai|kipahulu|twin falls|seven sacred|ohe.o/)){ add('For your plans','hana','Bug spray, rain gear & cash','Road to Hāna: wet trails, mosquitoes and cash-only fruit stands',d);
+    add('For your plans','car','Motion-sickness tabs','The Hāna Highway has hundreds of curves',d); }
+  if(d=on(/waianapanapa/)) add('For your plans','wres','Waiʻānapanapa reservation','Visitors need a timed entry and parking reservation',d);
+  if(d=on(/hike|hiking|trail|iao|waihee|falls|bamboo|pipiwai|pali/)) add('For your plans','hike','Shoes with grip & bug spray','Trails get muddy and slick',d);
+  if(d=on(/luau/)) add('For your plans','luau','Aloha wear for the lūʻau','',d);
+  if(d=on(/whale|boat|catamaran|cruise|sail|molokini|charter/)) add('For your plans','boat',L.some(x=>x.id==='car')?'Windbreaker':'Windbreaker & motion-sickness tabs','Channels get windy and choppy on boats',d);
+  if(kids){ add('Kids','seat','Car or booster seats','Hawaiʻi requires them for young kids, and rental companies charge daily');
+    add('Kids','kswim','Kids’ swim vests, rash guards & sun hats',''); add('Kids','kfun','Sand toys & a few snacks for the car',''); }
+  if(days.some(x=>{ const m=+x.slice(5,7); return m===12||m<=4; })) add('Season','binos','Binoculars','It’s humpback whale season (about December to April); you’ll see them from shore');
+  return L; }
+function logisticsView(t){
+  const id=t.id, st=packState(id), L=packList(t), done=st.done, groups=[...new Set(L.map(x=>x.g))];
+  const all=[...L.map(x=>x.id), ...st.extra.map(x=>x.id)], n=all.filter(k=>done[k]).length;
+  const row=(k,item,why,extra)=>`<label class="pk${done[k]?' done':''}"><input type="checkbox" data-pack="${esc(k)}"${done[k]?' checked':''}><span>${esc(item)}${why?`<small>${esc(why)}</small>`:''}</span>${extra?`<button type="button" class="x" data-pack-del="${esc(k)}" aria-label="Remove ${esc(item)}">✕</button>`:''}</label>`;
+  let h=`<section class="logi"><details class="lsec" data-keep="pack"${keepOpen('pack')}><summary><span>🧳 Packing recommendations</span><small>${n?`${n} of ${all.length} packed`:`${all.length} items picked for your dates and plans`}</small></summary>
+    <p class="note" style="margin:6px 0 4px">Picked for this trip’s dates and plans. Check-offs are saved on this device, so everyone can track their own bag.</p>`;
+  h+=groups.map(g=>`<div class="pkg"><h5>${esc(g)}</h5>${L.filter(x=>x.g===g).map(x=>row(x.id,x.item,x.why)).join('')}</div>`).join('');
+  h+=`<div class="pkg"><h5>Your own items</h5>${st.extra.map(x=>row(x.id,x.item,'',true)).join('')}<form class="actadd" id="packf"><input id="packitem" data-tin-free maxlength="80" placeholder="Add your own item" aria-label="Add a packing item"><button type="submit">Add</button></form></div></details>`;
+  const gi=groceryItems(t), open=gi.filter(([,g])=>!g.done), meals=tripDays(t).filter(d=>['b','l','d'].some(k=>(t.days?.[d]?.meals?.[k]||'').trim())).length;
+  h+=`<div class="lsec lcard"><div class="lch"><span>🛒 Grocery List</span><small>${open.length} to get${gi.length-open.length?` · ${gi.length-open.length} got`:''}${meals?` · meals on ${meals} day${meals===1?'':'s'}`:''}</small></div>
+    ${open.length?`<p class="lprev">${open.slice(0,5).map(([,g])=>esc(g.item)).join(' · ')}${open.length>5?` · +${open.length-5} more`:''}</p>`:'<p class="lprev muted">Nothing on the list yet.</p>'}
+    <button type="button" class="tbtn pri" data-grocery-open>🛒 Open Grocery List</button></div>`;
+  h+=`<div class="lsec lcard"><div class="lch"><span>🖨️ Agenda printout</span><small>${tripDays(t).length} days</small></div>
+    <p class="lprev">Four days per page with lines to write on, holidays marked, a one-line summary of each day’s comments, and a grocery page at the end.</p>
+    <button type="button" class="tbtn pri" data-trip-print>🖨️ Print itinerary</button></div>`;
+  const mem=Object.keys(t.members||{}).length, pol=Object.keys(t.polls||{}).length;
+  h+=`<details class="lsec" data-keep="group"${keepOpen('group')}><summary><span>👥 Group, polls & recent changes</span><small>${mem} planning${pol?` · ${pol} poll${pol===1?'':'s'}`:''}</small></summary>${groupView(t)}</details></section>`;
+  return h; }
 function groupView(t){
   const members=Object.entries(t.members||{}).sort((a,b)=>a[1].at-b[1].at), meId=me().id, days=tripDays(t), f=S.cmtDay||'';
   let h=`<div class="members"><h5>Who’s planning</h5>${members.length?members.map(([id,m])=>`<span class="who"><i style="background:${colorFor(id)}">${esc(initials(m.name))}</i>${esc(m.name)}${id===meId?' (you)':''}</span>`).join(''):'<span class="note muted">Nobody has added their name yet.</span>'}
     ${myName()?`<button type="button" class="linkbtn" data-rename>Change my name / switch device</button>`:''}</div>`;
   h+=pollsBlock(t, meId);
   const cm=Object.entries(t.comments||{}).filter(([,c])=>!f||c.day===f).sort((a,b)=>a[1].at-b[1].at);
-  h+=`<div class="cmts"><div class="cmth"><h5>Comments</h5><select id="cmtfilter" aria-label="Show comments for">${['',...days].map(d=>`<option value="${d}"${d===f?' selected':''}>${d?dayShort(d):'Whole trip'}</option>`).join('')}</select></div>`;
+  h+=`<div class="cmts"><div class="cmth"><h5>Trip comments</h5><select id="cmtfilter" aria-label="Show comments for">${['',...days].map(d=>`<option value="${d}"${d===f?' selected':''}>${d?dayShort(d):'Whole trip'}</option>`).join('')}</select></div>`;
   h+= cm.length ? cm.map(([id,c])=>`<div class="cmt"><i style="background:${colorFor(c.by)}" aria-hidden="true">${esc(initials(c.who))}</i><div><p class="cm1"><b>${esc(c.who)}</b> <small>${ago(c.at)}${c.day&&!f?` · about ${dayShort(c.day)}`:''}</small>${c.by===meId?` <button type="button" class="linkbtn" data-cmt-del="${esc(id)}">Delete</button>`:''}</p><p class="cm2">${esc(c.text)}</p></div></div>`).join('')
     : `<p class="note muted">${f?'No comments about '+dayShort(f)+' yet.':'No comments yet. Ask the group what they think!'}</p>`;
   h+=`<form class="cmtform" id="cmtf"><textarea id="cmttext" data-tin-free maxlength="600" rows="2" placeholder="${myName()?'Write a comment'+(f?' about '+dayShort(f):'')+'…':'Add your name above to comment'}"${myName()?'':' disabled'}>${esc(S.cmtDraft||'')}</textarea><div class="cmtrow"><select id="cmtday" aria-label="Comment is about">${['',...days].map(d=>`<option value="${d}"${d===f?' selected':''}>${d?'About '+dayShort(d):'Whole trip'}</option>`).join('')}</select><button type="submit"${myName()?'':' disabled'}>Post</button></div></form></div>`;
@@ -2513,6 +2588,9 @@ function bindVisitor(b){
     const m=me(), id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6), day=$('cmtday').value||'';
     S.cmtDraft=''; tripWrite(['comments',id],{who:m.name, by:m.id, text, day, at:Date.now()}); if(!S.trip.members?.[m.id]) tripWrite(['members',m.id],{name:m.name, at:Date.now()}); renderPanel(true); };
   const ct=b.querySelector('#cmttext'); if(ct){ ct.oninput=()=>{ S.cmtDraft=ct.value; }; ct.onkeydown=e=>{ if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)) cf.requestSubmit(); }; }
+  b.querySelectorAll('[data-pack]').forEach(el=>el.onchange=()=>{ const st=packState(S.trip.id); if(el.checked) st.done[el.dataset.pack]=1; else delete st.done[el.dataset.pack]; packSave(S.trip.id,st); renderPanel(true); });
+  b.querySelectorAll('[data-pack-del]').forEach(el=>el.onclick=()=>{ const st=packState(S.trip.id), k=el.dataset.packDel; st.extra=st.extra.filter(x=>x.id!==k); delete st.done[k]; packSave(S.trip.id,st); renderPanel(true); });
+  const pkf=b.querySelector('#packf'); if(pkf) pkf.onsubmit=e=>{ e.preventDefault(); const v=$('packitem').value.trim().slice(0,80); if(!v) return; const st=packState(S.trip.id); st.extra.push({id:'x'+Date.now().toString(36), item:v}); packSave(S.trip.id,st); renderPanel(true); };
   const cfil=b.querySelector('#cmtfilter'); if(cfil) cfil.onchange=()=>{ S.cmtDay=cfil.value; renderPanel(true); };
   b.querySelectorAll('[data-cmt-del]').forEach(el=>el.onclick=()=>{ tripWrite(['comments',el.dataset.cmtDel],undefined); renderPanel(true); });
   b.querySelectorAll('[data-cmt-open]').forEach(el=>el.onclick=()=>{ const box=$('dcm-'+el.dataset.cmtOpen); if(box){ box.scrollIntoView({block:'center', behavior:'smooth'}); box.querySelector('input:not([disabled])')?.focus({preventScroll:true}); } else { S.vTab='group'; S.cmtDay=el.dataset.cmtOpen; renderPanel(true); $('pbody').scrollTop=0; } });

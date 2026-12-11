@@ -1,7 +1,7 @@
 // End-to-end checks of what you see and tap, in a headless browser with a fixed clock.
 import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, inPage } from './helpers.mjs';
+import { startServer, launch, openPage, inPage, openGroup } from './helpers.mjs';
 
 let srv, browser;
 before(async()=>{ srv=await startServer(); browser=await launch(); });
@@ -456,7 +456,7 @@ describe('phone layout', ()=>{
     const d=page.locator('#tday-2026-12-01'); await d.locator('.actadd input').fill('Beach'); await d.locator('.actadd button').click(); await d.locator('summary').click();   // the new activity's time picker is open too
     const small=async()=>page.$$eval('#pbody input, #pbody select, #pbody textarea', els=>els.filter(e=>e.offsetParent && parseFloat(getComputedStyle(e).fontSize)<16).map(e=>e.id||e.className||e.tagName));
     assert.deepEqual(await small(), []);
-    await page.click('[data-vtab="group"]'); assert.deepEqual(await small(), []);
+    await openGroup(page); assert.deepEqual(await small(), []);
     await page.click('[data-vtab="explore"]'); assert.deepEqual(await small(), []);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.getElementById('pbody').scrollWidth<=document.getElementById('pbody').clientWidth), true);
     await page.context().close();

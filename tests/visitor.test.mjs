@@ -1,7 +1,7 @@
 // Kamaʻāina / Visitor choice and the visitor trip planner: dates, starred events, meals, sharing.
 import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, openPageIn, inPage } from './helpers.mjs';
+import { startServer, launch, openPage, openPageIn, inPage, openGroup } from './helpers.mjs';
 
 let srv, browser;
 before(async()=>{ srv=await startServer(); browser=await launch(); });
@@ -277,6 +277,45 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
+  test('Logistics tab: packing picked from the plan, grocery summary, printout; the group folds away', async()=>{
+    const page=await openPage(browser, srv.url, {storage:{...VISITOR,'mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
+    await makeTrip(page);
+    const day=page.locator('#tday-2026-12-02');
+    await day.locator('.actadd input').fill('Snorkel Turtle Town'); await day.locator('.actadd button').click(); await day.locator('[data-tpick-done]').click();
+    await page.locator('#tday-2026-12-03 .actadd input').fill('Haleakalā sunrise'); await page.locator('#tday-2026-12-03 .actadd button').click();
+    await inPage(page, m=>{ m.tripWrite(['party'],{adults:2,kids:1}); m.groceryAdd('Poke for 6','Foodland'); m.renderAll(); });
+    assert.equal(await page.textContent('[data-vtab="group"]'), '🧳 Logistics');
+    await page.click('[data-vtab="group"]');
+    const pack=page.locator('details[data-keep="pack"]');
+    assert.equal(await pack.getAttribute('open'), null, 'everything folded, so all three are in view');
+    assert.match(await pack.locator('summary').innerText(), /\d+ items picked for your dates and plans/);
+    await pack.locator('summary').click();
+    const txt=await pack.innerText();
+    assert.match(txt, /Mineral sunscreen[\s\S]*Maui County only allows mineral sunscreens/);
+    assert.match(txt, /Mask & snorkel[\s\S]*\(Wed Dec 2\)/, 'snorkel gear, tied to the day it’s for');
+    assert.match(txt, /Warm jacket, beanie & gloves[\s\S]*Haleakalā sunrise reservation/);
+    assert.match(txt, /Car or booster seats/, 'kids on the trip'); assert.match(txt, /Binoculars[\s\S]*whale season/, 'December');
+    assert.doesNotMatch(txt, /Road to Hāna|Aloha wear/, 'nothing for plans you don’t have');
+    // check one off and add your own; both stay on this device after a reload
+    await page.check('[data-pack="sun"]'); await page.fill('#packitem','Ukulele'); await page.click('#packf button');
+    await page.check('.pk:has-text("Ukulele") input');
+    await page.reload(); await page.waitForSelector('.tripbar'); await page.click('[data-vtab="group"]'); await page.click('details[data-keep="pack"] > summary');
+    assert.equal(await page.isChecked('[data-pack="sun"]'), true);
+    assert.match(await page.locator('details[data-keep="pack"] summary').innerText(), /2 of \d+ packed/);
+    await page.locator('.pk:has-text("Ukulele") [data-pack-del]').click();
+    assert.equal(await page.locator('.pk:has-text("Ukulele")').count(), 0);
+    // grocery & printout cards
+    assert.match(await page.locator('.lcard').first().innerText(), /Grocery List[\s\S]*1 to get[\s\S]*Poke for 6/);
+    assert.equal(await page.locator('.logi [data-trip-print]').count(), 1);
+    await page.click('.logi [data-grocery-open]'); await page.waitForSelector('#gform'); await page.click('#back');
+    // the old Group content is folded at the bottom
+    assert.equal(await page.locator('details[data-keep="group"]').getAttribute('open'), null);
+    assert.equal(await page.isVisible('.members'), false);
+    await page.click('details[data-keep="group"] > summary'); assert.equal(await page.isVisible('.members'), true);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
   test('shared grocery list: add with notes, comment, check off, remove, and it prints', async()=>{
     const page=await openPage(browser, srv.url, {storage:{...VISITOR,'mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
     await makeTrip(page);
@@ -321,7 +360,6 @@ describe('trip planner (saved on this device)', ()=>{
     // remove
     await page.click('[data-grocery-open]'); await page.locator('.gitem', {hasText:'Poke'}).locator('[data-g-del]').click();
     assert.equal(await page.locator('.sec .gitem').count(), 0);
-    await page.click('[data-vtab="group"]').catch(()=>{}); 
     assert.deepEqual(page.errors, []);
     await page.context().close();
   });
@@ -437,7 +475,7 @@ describe('trip planner (saved on this device)', ()=>{
     await inPage(page, m=>m.toggleFav('maluaka'));
     assert.deepEqual(await inPage(page, m=>Object.keys(m.trip.favBeaches||{})), ['maluaka']);
     assert.equal(await page.evaluate(()=>localStorage.getItem('mdm-favbeach')), null, 'not a device favorite');
-    await page.click('[data-vtab="group"]'); await page.click('#logbox summary');
+    await openGroup(page); await page.click('#logbox summary');
     assert.match((await page.locator('.logline').allInnerTexts()).join(' | '), /added Maluaka to favorite beaches/);
     // it can go on a day like any map spot
     await page.click('[data-vtab="plan"]');
@@ -505,11 +543,11 @@ describe('trip members, comments and the change log', ()=>{
     assert.ok(await day.locator('[data-dcform] input').evaluate(e=>e===document.activeElement));
     await day.locator('[data-dcform] input').fill('Can we go early before the wind?'); await day.locator('[data-dcform] button').click();
     assert.match(await day.locator('.dcmt').innerText(), /Kyle\s+just now[\s\S]*Can we go early before the wind\?/);
-    await page.click('[data-vtab="group"]');
+    await openGroup(page);
     assert.match(await page.textContent('.members'), /Kyle \(you\)/);
     await page.selectOption('#cmtfilter',''); assert.match(await page.textContent('.cmt'), /Can we go early[\s\S]*|about Wed Dec 2/);
     assert.match(await page.textContent('.cmt'), /about Wed Dec 2/);
-    assert.match(await page.textContent('[data-vtab="group"]'), /1/);
+    assert.match(await page.textContent('[data-vtab="group"]'), /Logistics/);
     await page.click('#logbox summary');
     const log=await page.locator('.logline').allInnerTexts();
     assert.match(log[0], /^Kyle commented on Wed Dec 2/);
@@ -523,7 +561,7 @@ describe('trip members, comments and the change log', ()=>{
   });
   test('polls: create with several options, vote, change, undo; polls fold closed', async()=>{
     const page=await openPage(browser, srv.url, {storage:{...VISITOR, 'mdm-me':JSON.stringify({id:'ukyle',name:'Kyle'})}, openAll:false});
-    await makeTrip(page); await page.click('[data-vtab="group"]');
+    await makeTrip(page); await openGroup(page);
     await page.click('[data-poll-new]');
     await page.fill('#pollq','Which luau?'); await page.fill('[data-poll-opt="0"]','Old Lāhaina Lūʻau'); await page.fill('[data-poll-opt="1"]','Feast at Lele');
     await page.click('[data-poll-optadd]'); await page.fill('[data-poll-opt="2"]','Te Au Moana');
@@ -540,7 +578,7 @@ describe('trip members, comments and the change log', ()=>{
     await poll.locator('[data-vote="o2"]').click();
     assert.match(await poll.locator('summary').innerText(), /0 votes · No votes yet/, 'tapping your vote again undoes it');
     await poll.locator('summary').click(); assert.equal(await poll.getAttribute('open'), null);
-    await page.reload(); await page.waitForSelector('.tripbar'); await page.click('[data-vtab="group"]');
+    await page.reload(); await page.waitForSelector('.tripbar'); await openGroup(page);
     assert.equal(await page.locator('.poll').first().getAttribute('open'), null, 'polls start folded');
     await page.click('[data-poll-new]'); await page.fill('#pollq','Too few'); await page.fill('[data-poll-opt="0"]','Only one'); await page.click('#pollf button[type=submit]');
     assert.equal(await page.locator('.poll').count(), 1, 'a poll needs two options');
@@ -555,7 +593,7 @@ describe('trip members, comments and the change log', ()=>{
     const page=await openPage(browser, srv.url, {storage:{...VISITOR, 'mdm-me':''}, openAll:false});
     await makeTrip(page);
     assert.ok(await page.isVisible('#namef'));
-    await page.click('[data-vtab="group"]');
+    await openGroup(page);
     assert.equal(await page.isDisabled('#cmttext'), true);
     await page.fill('#myname','Grandma Sue'); await page.click('#namef button');
     assert.equal(await page.locator('#namef').count(), 0);
@@ -574,7 +612,7 @@ describe('trip members, comments and the change log', ()=>{
     await page.click('[data-iam="ukyle"]');
     assert.equal(await page.locator('#namef').count(), 0);
     assert.deepEqual(JSON.parse(await page.evaluate(()=>localStorage.getItem('mdm-me'))), {id:'ukyle', name:'Kyle'});
-    await page.click('[data-vtab="group"]');
+    await openGroup(page);
     assert.match(await page.textContent('.members'), /Kyle \(you\)/);
     assert.equal(await page.locator('.members .who').count(), 1, 'no duplicate Kyle');
     // "Change my name" by mistake: your own name is listed (this device) and Cancel puts it back
@@ -644,7 +682,7 @@ describe('shared trips (Firebase)', ()=>{
     // the new link opens the trip
     const c=await openPageIn(ctx, srv.url, {storage:{'mdm-mode':'local'}, firebase:true, openAll:false, hash:'#trip='+newId});
     await c.waitForSelector('.sync.live'); assert.equal(await inPage(c, m=>m.trip.name), 'Family Christmas');
-    await c.click('[data-vtab="group"]'); await c.click('#logbox summary');
+    await openGroup(c); await c.click('#logbox summary');
     assert.match((await c.locator('.logline').allInnerTexts()).join(' | '), /Kyle made a new private link/);
     assert.deepEqual([...a.errors, ...b.errors, ...c.errors], []);
     await ctx.close();
@@ -682,8 +720,8 @@ describe('shared trips (Firebase)', ()=>{
     await b.click('#back');
 
     await b.fill('#myname','Allison'); await b.click('#namef button');
-    await b.click('[data-vtab="group"]'); await b.fill('#cmttext','Love this plan!'); await b.click('#cmtf button[type=submit]');
-    await a.click('[data-vtab="group"]');
+    await openGroup(b); await b.fill('#cmttext','Love this plan!'); await b.click('#cmtf button[type=submit]');
+    await openGroup(a);
     await a.waitForFunction(()=>/Allison[\s\S]*Love this plan!/.test(document.querySelector('.cmts')?.textContent||''), null, {timeout:5000});
     assert.match(await a.textContent('.members'), /Kyle[\s\S]*Allison/);   // (both pages share one device here, so “you” isn't checked)
     await a.click('[data-poll-new]'); await a.fill('#pollq','Beach or pool?'); await a.fill('[data-poll-opt="0"]','Beach'); await a.fill('[data-poll-opt="1"]','Pool'); await a.click('#pollf button[type=submit]');

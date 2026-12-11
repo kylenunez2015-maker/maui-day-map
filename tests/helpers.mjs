@@ -122,3 +122,8 @@ export async function openPageIn(ctx, base, opts={}){
 export const inPage = (page, fn, arg) => page.evaluate(([src,a])=>{ const f=new Function('return '+src)(); return f(window.__mdm,a); }, [fn.toString(), arg]);
 
 export async function launch(){ return chromium.launch(); }
+// The Group bits (who's planning, polls, trip comments, recent changes) now fold away at the bottom of the Logistics tab
+export async function openGroup(page){
+  await page.click('[data-vtab="group"]');
+  if(await page.locator('details[data-keep="group"]').getAttribute('open')===null) await page.click('details[data-keep="group"] > summary');
+}
