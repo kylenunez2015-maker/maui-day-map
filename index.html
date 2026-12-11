@@ -165,6 +165,21 @@ body.fs .mapctl{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
 .grip{padding:8px 0 2px;display:flex;justify-content:center}
 .grip i{width:40px;height:5px;border-radius:3px;background:var(--line)}
 .ptop{padding:6px 18px 10px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.pfull{display:none;margin-left:auto;flex:none;width:34px;height:34px;border-radius:10px;font:700 18px/1 var(--body);color:var(--ink-2);background:var(--panel-2)}
+.pfull:hover{color:var(--ink)}
+@media (min-width:760px){ .pfull{display:grid;place-items:center} }
+/* full-screen planner (computers) */
+@media (min-width:760px){
+  body.planfull .panel{top:0;bottom:0;left:0;right:0;width:auto;border-radius:0;z-index:20}
+  body.planfull .rail, body.planfull .hdr, body.planfull .mapctl, body.planfull .grip{display:none!important}
+  body.planfull .pbody{padding:16px max(24px,calc((100vw - 1500px)/2)) 40px}
+  body.planfull .ptop{padding-left:max(24px,calc((100vw - 1500px)/2));padding-right:max(24px,calc((100vw - 1500px)/2))}
+  body.planfull #ptitle{font-size:24px}
+  body.planfull .tdays{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:14px;align-items:start}
+  body.planfull .tdays .tripday{margin:0}
+  body.planfull .cal{max-width:520px}
+  body.planfull .tripbar, body.planfull .daysched, body.planfull .vtabs{max-width:1100px}
+}
 .ptop h2{margin:0;font-family:var(--display);font-weight:800;font-size:19px;flex:1;min-width:0;text-wrap:balance}
 .back{width:32px;height:32px;border-radius:50%;background:var(--chip);display:grid;place-items:center;font-size:18px;font-weight:700}
 .pbody{overflow-y:auto;padding:4px 18px 24px;flex:1;min-height:0;-webkit-overflow-scrolling:touch}
@@ -637,7 +652,7 @@ details.gdone>summary{cursor:pointer;font:700 13px var(--body);color:var(--ink-2
 
 <aside class="panel" id="panel">
   <button class="grip" id="grip" aria-label="Expand or collapse the plan"><i></i></button>
-  <div class="ptop"><button class="back" id="back" hidden aria-label="Back to the day plan">‹</button><h2 id="ptitle">Today</h2></div>
+  <div class="ptop"><button class="back" id="back" hidden aria-label="Back to the day plan">‹</button><h2 id="ptitle">Today</h2><button type="button" class="pfull" id="planFull" aria-pressed="false" aria-label="Full-screen planner" title="Full-screen planner (Esc to exit)">⤢</button></div>
   <div class="pbody" id="pbody"></div>
 </aside>
 <div class="mapctl" id="mapctl" aria-label="Map tools"><button type="button" data-mz="in" aria-label="Zoom in">＋</button><button type="button" data-mz="out" aria-label="Zoom out">－</button><button type="button" data-mz="me" aria-label="Show where I am">◎</button><button type="button" data-mz="fs" aria-label="Full screen map" aria-pressed="false">⛶</button></div>
@@ -2381,7 +2396,7 @@ function planView(t){
   let cal='<div class="cal" aria-label="Trip calendar">'+['S','M','T','W','T','F','S'].map(x=>`<span class="dw">${x}</span>`).join('')+'<span></span>'.repeat(first);
   cal+=days.map(d=>{ const c=Object.keys(t.days?.[d]?.ev||{}).length; return `<button class="c${days.indexOf(d)%4}${holidayName(d)?' hol':''}${isXmas(d)?' xmas':''}" data-jump="${d}" aria-label="${esc(dlab(d).long+' '+dlab(d).md)}${holidayName(d)?', '+esc(holidayName(d)):''}${c?', '+c+' starred':''}">${+d.slice(8)}${c?`<i>${'★'.repeat(Math.min(c,3))}</i>`:''}</button>`; }).join('')+'</div>';
   const wx=S.wx?.towns?.[HOME];
-  return cal+days.map(d=>{ const day=t.days?.[d]||{}, L=dlab(d), w=wx?.days?.find(x=>x.d===d), wi=w?wxInfo(w.code,1):null;
+  return cal+'<div class="tdays">'+days.map(d=>{ const day=t.days?.[d]||{}, L=dlab(d), w=wx?.days?.find(x=>x.d===d), wi=w?wxInfo(w.code,1):null;
     const ev=Object.entries(day.ev||{}).sort((a,b)=>(a[1].sort||0)-(b[1].sort||0));
     const known=new Set(allEvents().map(e=>e.id));
     const hol=holidayName(d);
@@ -2403,7 +2418,7 @@ function planView(t){
         const who = newHere ? `<input class="mealwho mealwhonew" data-meal-whonew="${k}" data-d="${d}" maxlength="30" placeholder="Name" aria-label="Who’s making ${n}?">`
           : `<select class="mealwho" data-meal-who="${k}" data-d="${d}" aria-label="Who’s making ${n}?"><option value="">👤 Anyone</option>${mealPeople(t).map(([v,nm])=>`<option value="${esc(v)}"${v===cur?' selected':''}>👤 ${esc(nm)}</option>`).join('')}${cur && !mealPeople(t).some(([v])=>v===cur)?`<option value="${esc(cur)}" selected>👤 ${esc(mealWho(t,d,k)||'Someone')}</option>`:''}<option value="__new">＋ Someone else…</option></select>`;
         return `<label class="meal"><span>${n}</span><input data-tin data-meal="${k}" data-d="${d}" maxlength="120" placeholder="${k==='d'?'Restaurant, or what we’ll cook':'Restaurant or meal'}" value="${esc(day.meals?.[k]||'')}">${who}</label>`; }).join('')+'</details>'
-      +dayCommentsBlock(t, d)+`</div>`; }).join('')
+      +dayCommentsBlock(t, d)+`</div>`; }).join('')+'</div>'
     +`<div class="printbar"><button type="button" class="tbtn pri" data-trip-print>🖨️ Print itinerary</button><button type="button" class="tbtn" data-grocery-open>🛒 Open Grocery List${(()=>{ const n=groceryItems(t).filter(([,g])=>!g.done).length; return n?` <span class="gcount">${n}</span>`:''; })()}</button><small>Landscape, four days per page, with a grocery list at the end.</small></div>`;
 }
 
@@ -2914,6 +2929,15 @@ document.querySelectorAll('#mapctl [data-mz]').forEach(b=>b.onclick=()=>{ const 
       const inMaui = ll[0]>-157.0 && ll[0]<-155.8 && ll[1]>20.4 && ll[1]<21.2; if(inMaui) map.flyTo({center:ll, zoom:Math.max(map.getZoom(),13.5), duration:1200}); else toast('You’re not on Maui right now');
     }, ()=>{ b.classList.remove('busy'); toast('Couldn’t get your location. Check location permission for this site.'); }, {enableHighAccuracy:true, timeout:10000, maximumAge:30000}); }
   else if(a==='fs') setFullMap(!document.body.classList.contains('fs')); });
+/* Computers: the planner fills the screen, trip days in columns, for planning sessions on a big screen */
+function setPlanFull(on){
+  document.body.classList.toggle('planfull', on); const b=$('planFull'); b.setAttribute('aria-pressed',String(on)); b.textContent=on?'⤡':'⤢'; b.setAttribute('aria-label', on?'Back to the map':'Full-screen planner');
+  const de=document.documentElement;
+  try{ if(on && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(()=>{}); else if(!on && document.fullscreenElement) document.exitFullscreen().catch(()=>{}); }catch(e){}
+  if(!on) setTimeout(()=>{ try{ map.resize(); }catch(e){} },250); }
+$('planFull').onclick=()=>setPlanFull(!document.body.classList.contains('planfull'));
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && document.body.classList.contains('planfull') && !document.querySelector('#welcome:not([hidden])')) setPlanFull(false); });
+document.addEventListener('fullscreenchange',()=>{ if(!document.fullscreenElement && document.body.classList.contains('planfull')) setPlanFull(false); });
 function setFullMap(on){
   document.body.classList.toggle('fs', on); $('mapctl').querySelector('[data-mz="fs"]').setAttribute('aria-pressed', String(on));
   $('mapctl').querySelector('[data-mz="fs"]').setAttribute('aria-label', on?'Exit full screen':'Full screen map');
@@ -2987,7 +3011,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, setStay, stayPt, dirUrl, placeDest, pickStayOnMap, select, dayPlan, setFullMap, mealWho, dayComments, commentSummaries, printTrip, newPrivateLink, tripIdFrom, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, setStay, stayPt, dirUrl, placeDest, pickStayOnMap, select, dayPlan, setFullMap, mealWho, dayComments, commentSummaries, printTrip, newPrivateLink, tripIdFrom, setPlanFull, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 

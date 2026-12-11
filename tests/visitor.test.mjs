@@ -400,6 +400,26 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
+  test('full-screen planner on a computer: days side by side, Esc goes back; phones don’t show the button', async()=>{
+    const page=await openPage(browser, srv.url, {viewport:{width:1440,height:900}, storage:VISITOR, openAll:false});
+    await makeTrip(page);
+    assert.ok(await page.isVisible('#planFull'));
+    await page.click('#planFull');
+    assert.ok(await page.evaluate(()=>document.body.classList.contains('planfull')));
+    const w=await page.evaluate(()=>document.getElementById('panel').getBoundingClientRect().width); assert.equal(Math.round(w), 1440, 'fills the screen');
+    for(const sel of ['.rail','.hdr','#mapctl']) assert.equal(await page.isVisible(sel), false, sel+' hidden');
+    const tops=await page.locator('.tdays .tripday').evaluateAll(e=>e.slice(0,3).map(x=>Math.round(x.getBoundingClientRect().top)));
+    assert.equal(new Set(tops).size, 1, 'the first three days sit side by side');
+    assert.equal(await page.getAttribute('#planFull','aria-label'), 'Back to the map');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(()=>document.body.classList.contains('planfull')), false);
+    assert.ok(await page.isVisible('.rail'));
+    await page.context().close();
+    const phone=await openPage(browser, srv.url, {viewport:{width:390,height:844}, storage:VISITOR, openAll:false});
+    assert.equal(await phone.isVisible('#planFull'), false);
+    await phone.context().close();
+  });
+
   test('event cards have Google Maps directions', async()=>{
     const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
     const e=await inPage(page, m=>{ const x=m.allEvents().find(e=>e.place); m.select({type:'event',id:x.id},false); return {place:x.place, town:x.town}; });

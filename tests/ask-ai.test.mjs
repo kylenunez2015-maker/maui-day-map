@@ -57,7 +57,7 @@ describe('Ask with Gemini', ()=>{
 describe('printout comment summaries', ()=>{
   const setup=async(ai)=>{
     const page=await openPage(browser, srv.url, {firebase:true, ai, openAll:false, storage:{'mdm-mode':'visitor','mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}});
-    await page.fill('#tname','Christmas'); await page.fill('#tstart','2026-12-22'); await page.fill('#tend','2026-12-26'); await page.click('#tripf button[type=submit]'); await page.waitForSelector('.tripbar');
+    await page.fill('#tname','Christmas'); await page.fill('#tstart','2026-12-22'); await page.fill('#tend','2026-12-26'); await page.click('#tripf button[type=submit]'); await page.waitForSelector('.tripbar'); await page.waitForSelector('.sync.live');
     await page.evaluate(()=>{ const m=window.__mdm; m.tripWrite(['comments','c1'],{who:'Allison',by:'u2',text:'Santa at 9 or sleep in?',day:'2026-12-24',at:1}); m.tripWrite(['comments','c2'],{who:'Kyle',by:'u1',text:'Santa! The girls will love it.',day:'2026-12-24',at:2}); m.renderAll(); window.print=()=>{ window.__printed=(window.__printed||0)+1; }; });
     return page; };
   const printed=page=>page.evaluate(()=>document.getElementById('printout').innerText);
