@@ -576,6 +576,40 @@ describe('trip members, comments and the change log', ()=>{
 });
 
 describe('shared trips (Firebase)', ()=>{
+  test('a new private link: the trip moves to a fresh link and the old one stops working for everyone', async()=>{
+    const ctx=await browser.newContext({viewport:{width:1280,height:900}});
+    const a=await openPageIn(ctx, srv.url, {storage:VISITOR, firebase:true, openAll:false});
+    await a.evaluate(()=>localStorage.setItem('mdm-me', JSON.stringify({id:'ukyle', name:'Kyle'})));
+    await makeTrip(a, {name:'Family Christmas'}); await a.waitForSelector('.sync.live');
+    await inPage(a, m=>{ m.addSpotPick('surf','cove','2026-12-02'); m.groceryAdd('Poke','Foodland'); });
+    const oldUrl=a.url(), oldHash=oldUrl.slice(oldUrl.indexOf('#')), oldId=oldHash.slice(6);
+    const b=await openPageIn(ctx, srv.url, {storage:{'mdm-mode':'local'}, firebase:true, openAll:false, hash:oldHash});
+    await b.waitForSelector('.sync.live'); assert.match(await b.textContent('.tripbar'), /Dec 1/);
+    // make it: asks first
+    await a.click('[data-rekey]');
+    assert.match(await a.locator('.rekeyask').innerText(), /stops working for everyone/);
+    await a.click('[data-rekey-no]'); assert.equal(await a.locator('.rekeyask').count(), 0, 'Cancel leaves it alone');
+    await a.click('[data-rekey]'); await a.click('[data-rekey-go]');
+    await a.waitForSelector('.newlink');
+    const fresh=await a.inputValue('.newlink input'), newId=fresh.split('#trip=')[1];
+    assert.match(newId, /^[A-Za-z0-9]{20}$/); assert.notEqual(newId, oldId);
+    assert.ok(a.url().endsWith('#trip='+newId), 'the address bar has the new link');
+    await a.waitForSelector('.sync.live');
+    assert.equal(await inPage(a, m=>m.trip.name), 'Family Christmas');
+    assert.ok(await inPage(a, m=>Object.values(m.trip.days['2026-12-02'].acts).some(x=>x.title==='Surf: The Cove')), 'the plan came along');
+    assert.ok(await inPage(a, m=>Object.values(m.trip.grocery).some(g=>g.item==='Poke')), 'the grocery list came along');
+    // the other page, still on the old link, is shut out and its copy is gone
+    await b.waitForFunction(()=>/new private link/.test(document.getElementById('pbody').textContent), null, {timeout:5000});
+    assert.equal(await b.evaluate(id=>!!JSON.parse(localStorage.getItem('mdm-trips-v1')||'{}')[id], oldId), false);
+    // the new link opens the trip
+    const c=await openPageIn(ctx, srv.url, {storage:{'mdm-mode':'local'}, firebase:true, openAll:false, hash:'#trip='+newId});
+    await c.waitForSelector('.sync.live'); assert.equal(await inPage(c, m=>m.trip.name), 'Family Christmas');
+    await c.click('[data-vtab="group"]'); await c.click('#logbox summary');
+    assert.match((await c.locator('.logline').allInnerTexts()).join(' | '), /Kyle made a new private link/);
+    assert.deepEqual([...a.errors, ...b.errors, ...c.errors], []);
+    await ctx.close();
+  });
+
   test('two family members on the same link see each other’s changes', async()=>{
     const ctx=await browser.newContext({viewport:{width:1280,height:900}});
     const a=await openPageIn(ctx, srv.url, {storage:VISITOR, firebase:true, openAll:false});

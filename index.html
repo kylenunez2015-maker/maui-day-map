@@ -464,6 +464,9 @@ a.row.hl{text-decoration:none;color:inherit}
 .conttitle small{display:block;font:500 11.5px var(--body);color:var(--ink-3)}
 .printbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)}
 .printbar small{color:var(--ink-3);font-size:12px}
+.rekeyask,.newlink{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);font:500 13.5px/1.4 var(--body);color:var(--ink)}
+.rekeyask p,.newlink p{margin:0 0 8px}
+.newlink input{width:100%;box-sizing:border-box;margin-bottom:8px;font:500 13px var(--body);padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
 .staybar{margin:6px 0 0;font:600 13.5px var(--body);color:var(--ink)}
 .staybar .linkbtn{font-size:13px}
 a.tbtn{text-decoration:none}
@@ -2027,7 +2030,8 @@ async function openTrip(id){
   if(!fb){ S.syncState = window.MDM_FIREBASE ? 'error' : 'local'; if(!local){ S.trip=null; S.tripMissing=true; } renderAll(); return; }
   S.syncState='connecting'; renderAll(); TRIP_UNSUB?.();
   TRIP_UNSUB=fb.fs.onSnapshot(fb.fs.doc(fb.db,'trips',id), snap=>{
-    if(snap.exists()){ applyTrip({...snap.data(), id}); saveLocal(S.trip); }
+    if(snap.exists() && snap.data().moved){ const all=lsGet(TRIPS_KEY,{}); delete all[id]; lsSet(TRIPS_KEY,all); S.trip=null; S.tripMissing='moved'; if(lsGet(CUR_KEY,null)===id) lsSet(CUR_KEY,null); }   // replaced by a new private link
+    else if(snap.exists()){ applyTrip({...snap.data(), id}); saveLocal(S.trip); }
     else if(local){ const {id:_,...data}=local; fb.fs.setDoc(fb.fs.doc(fb.db,'trips',id),data).catch(()=>{}); }   // a trip made before sharing was on: upload it
     else { S.trip=null; S.tripMissing=true; }
     S.syncState='live'; renderAll();
@@ -2080,6 +2084,18 @@ function toggleStar(id, ds){
     tripWrite(['days',ds,'ev',id],{title:e.title||'', time:e.time||'', sort:+e.sort||0, place:e.place||'', town:e.town||'', url:safeUrl(e.url)||'', by:myName()},`starred “${e.title}” on ${dayShort(ds)}`); toast('★ Added to '+dlab(ds).dow+' '+dlab(ds).md); }
   renderAll();
 }
+/* A new private link: copy the trip to a fresh random code, then wipe the old one (everyone with the old link sees it's gone) */
+async function newPrivateLink(){
+  const t=S.trip; if(!t) return null; const oldId=t.id, newId=newTripId();
+  const {id, ...data}=JSON.parse(JSON.stringify(t)), m=me(), at=LOG_AT=Math.max(Date.now(),LOG_AT+1);
+  data.updated=at; data.log={...(data.log||{}), ['l'+at.toString(36)+'rk']:{who:m.name||'Someone', by:m.id, text:'made a new private link (the old link no longer works)', at}};
+  const fb=await fbInit();
+  if(fb){ await fb.fs.setDoc(fb.fs.doc(fb.db,'trips',newId), data);                       // the copy first, so nothing is lost if the wipe fails
+    await fb.fs.setDoc(fb.fs.doc(fb.db,'trips',oldId), {name:'Moved trip', town:'', start:'', end:'', days:{}, moved:true, updated:at}); }
+  const all=lsGet(TRIPS_KEY,{}); delete all[oldId]; all[newId]={...data, id:newId}; lsSet(TRIPS_KEY,all);
+  TRIP_UNSUB?.(); TRIP_UNSUB=null; S.rekeyAsk=false;
+  try{ history.replaceState(null,'','#trip='+newId); }catch(e){}
+  await openTrip(newId); return newId; }
 async function shareTrip(){
   const url=tripLink(S.trip.id);
   if(S.syncState!=='live'){ S.shareMsg='Sharing works once your free Firebase project is connected. Until then this trip is saved on this device only.'; renderPanel(); return; }
@@ -2290,7 +2306,8 @@ function tripForm(t){
 }
 function visitorView(){
   if(!S.trip){ setTitle('Plan your Maui trip',false);
-    return (S.tripMissing?`<p class="note" style="padding-top:12px">That trip link didn’t open. It may need the shared-trip setup, or the link was cut off.</p>`:'')
+    return (S.tripMissing==='moved'?`<p class="note" style="padding-top:12px">🔒 This trip has a new private link, so this one doesn’t open anymore. Ask whoever shared the trip to send you the new link.</p>`
+      : S.tripMissing?`<p class="note" style="padding-top:12px">That trip link didn’t open. It may need the shared-trip setup, or the link was cut off.</p>`:'')
       +`<p class="note" style="padding-top:12px">Tell us where you’re staying and when, then star events and plan meals for each day.</p>`+tripForm(null); }
   const t=S.trip; setTitle(t.name,false);
   if(S.editTrip) return tripForm(t);
@@ -2300,7 +2317,9 @@ function visitorView(){
   let h=`<div class="tripbar"><p>${a.dow} ${a.md} – ${z.dow} ${z.md} · ${n} day${n===1?'':'s'} · staying in ${esc(t.town)}</p>${sync}
     ${st ? `<p class="staybar">🏠 <b>${esc(st.name)}</b> ${spt?`<button type="button" class="linkbtn" data-go="stay:" data-map>Show on map</button> · <a class="linkbtn" href="${esc(dirUrl(placeDest(st.name,'',spt.lat,spt.lng)))}" target="_blank" rel="noopener">Directions</a>`:`<button type="button" class="linkbtn" data-stay-pick>Set on map</button>`}</p>`
          : `<p class="staybar"><button type="button" class="linkbtn" data-trip-edit>🏠 Add where you’re staying</button></p>`}
-    <div class="tbtns"><button class="tbtn pri" data-trip-share>Share trip</button><button class="tbtn" data-trip-edit>Edit</button><button class="tbtn" data-trip-ics>Add to calendar</button></div>
+    <div class="tbtns"><button class="tbtn pri" data-trip-share>Share trip</button><button class="tbtn" data-trip-edit>Edit</button><button class="tbtn" data-trip-ics>Add to calendar</button>${S.syncState==='live'?`<button class="tbtn" data-rekey>🔒 New private link</button>`:''}</div>
+    ${S.rekeyAsk?`<div class="rekeyask" role="alert"><p><b>Make a new private link?</b> The current link stops working for everyone right away. The trip and everything in it moves to the new link, and you’ll need to send it to the family again.</p><div class="tbtns"><button class="tbtn pri" data-rekey-go>Make new link</button><button class="tbtn" data-rekey-no>Cancel</button></div></div>`:''}
+    ${S.newLinkMsg?`<div class="newlink"><p>🔒 <b>New private link</b>, ready to share:</p><input readonly value="${esc(S.newLinkMsg)}" aria-label="New trip link" onfocus="this.select()"><div class="tbtns"><button class="tbtn pri" data-trip-share>Share or copy it</button><button class="tbtn" data-newlink-done>Done</button></div></div>`:''}
     ${S.shareMsg?`<p class="note" style="margin:8px 0 0">${S.shareMsg.startsWith('http')?'Copy this link: <input readonly style="width:100%" value="'+esc(S.shareMsg)+'">':esc(S.shareMsg)}</p>`:''}</div>`;
   h+=`<div class="evtabs" role="tablist" aria-label="Trip view" style="margin-top:10px"><button role="tab" data-vtab="plan" aria-selected="${S.vTab==='plan'}">🗓️ Trip plan</button><button role="tab" data-vtab="explore" aria-selected="${S.vTab==='explore'}">🧭 Explore</button><button role="tab" data-vtab="group" aria-selected="${S.vTab==='group'}">💬 Group${Object.keys(t.comments||{}).length?` <span>${Object.keys(t.comments).length}</span>`:''}</button></div>`;
   if(!myName()) h+=`<form class="namecard" id="namef"><label for="myname">👋 What’s your name? <small>So everyone can see who added what and who commented.</small></label><div class="actadd"><input id="myname" maxlength="40" placeholder="Your name" autocomplete="given-name"><button type="submit">Save</button></div>${(()=>{ const mine=me().id, all=Object.entries(t.members||{}).filter(([,x])=>x.name).sort((a,b)=>(b[0]===mine)-(a[0]===mine) || a[1].at-b[1].at);
@@ -2431,6 +2450,12 @@ function bindVisitor(b){
   b.querySelectorAll('[data-trip-new]').forEach(el=>el.onclick=()=>{ TRIP_UNSUB?.(); TRIP_UNSUB=null; S.trip=null; S.editTrip=false; S.tripMissing=false; lsSet(CUR_KEY,null); try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){} HOME=LOCAL_HOME; renderAll(); });
   b.querySelectorAll('[data-trip-edit]').forEach(el=>el.onclick=()=>{ S.editTrip=true; renderPanel(); });
   b.querySelectorAll('[data-trip-share]').forEach(el=>el.onclick=shareTrip);
+  b.querySelectorAll('[data-rekey]').forEach(el=>el.onclick=()=>{ S.rekeyAsk=true; S.newLinkMsg=null; renderPanel(true); });
+  b.querySelectorAll('[data-rekey-no]').forEach(el=>el.onclick=()=>{ S.rekeyAsk=false; renderPanel(true); });
+  b.querySelectorAll('[data-rekey-go]').forEach(el=>el.onclick=async()=>{ el.disabled=true; el.textContent='Making it…';
+    try{ const id=await newPrivateLink(); S.newLinkMsg=tripLink(id); toast('🔒 New private link made'); }catch(e){ S.rekeyAsk=false; toast('Couldn’t make a new link. Check the connection and try again.'); }
+    renderPanel(true); });
+  b.querySelectorAll('[data-newlink-done]').forEach(el=>el.onclick=()=>{ S.newLinkMsg=null; renderPanel(true); });
   b.querySelectorAll('[data-trip-ics]').forEach(el=>el.onclick=downloadIcs);
   b.querySelectorAll('[data-trip-print]').forEach(el=>el.onclick=printTrip);
   b.querySelectorAll('[data-stay-pick]').forEach(el=>el.onclick=pickStayOnMap);
@@ -2951,7 +2976,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, setStay, stayPt, dirUrl, placeDest, pickStayOnMap, select, dayPlan, setFullMap, mealWho, dayComments, commentSummaries, printTrip, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, setStay, stayPt, dirUrl, placeDest, pickStayOnMap, select, dayPlan, setFullMap, mealWho, dayComments, commentSummaries, printTrip, newPrivateLink, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 
