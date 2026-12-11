@@ -53,3 +53,31 @@ describe('Ask with Gemini', ()=>{
     await page.context().close();
   });
 });
+
+describe('printout comment summaries', ()=>{
+  const setup=async(ai)=>{
+    const page=await openPage(browser, srv.url, {firebase:true, ai, openAll:false, storage:{'mdm-mode':'visitor','mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}});
+    await page.fill('#tname','Christmas'); await page.fill('#tstart','2026-12-22'); await page.fill('#tend','2026-12-26'); await page.click('#tripf button[type=submit]'); await page.waitForSelector('.tripbar');
+    await page.evaluate(()=>{ const m=window.__mdm; m.tripWrite(['comments','c1'],{who:'Allison',by:'u2',text:'Santa at 9 or sleep in?',day:'2026-12-24',at:1}); m.tripWrite(['comments','c2'],{who:'Kyle',by:'u1',text:'Santa! The girls will love it.',day:'2026-12-24',at:2}); m.renderAll(); window.print=()=>{ window.__printed=(window.__printed||0)+1; }; });
+    return page; };
+  const printed=page=>page.evaluate(()=>document.getElementById('printout').innerText);
+  test('each day with comments prints a one-line AI summary, never the comments themselves', async()=>{
+    const page=await setup('ok');
+    await page.click('[data-trip-print]'); await page.waitForFunction(()=>window.__printed===1, null, {timeout:5000});
+    const txt=await printed(page);
+    assert.match(txt, /💬 Summary of 2 comments/); assert.doesNotMatch(txt, /Santa at 9|girls will love/);
+    const n=await page.evaluate(()=>window.__aiPrompts.length);
+    assert.match(await page.evaluate(()=>window.__aiPrompts.at(-1)), /"2026-12-24":\["Allison: Santa at 9 or sleep in\?","Kyle: Santa! The girls will love it\."\]/);
+    await page.click('[data-trip-print]'); await page.waitForFunction(()=>window.__printed===2, null, {timeout:5000});
+    assert.equal(await page.evaluate(()=>window.__aiPrompts.length), n, 'same comments: no second call');
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+  test('if Gemini can’t answer, it still prints, without the comments', async()=>{
+    const page=await setup('fail');
+    await page.click('[data-trip-print]'); await page.waitForFunction(()=>window.__printed===1, null, {timeout:5000});
+    const txt=await printed(page); assert.doesNotMatch(txt, /Santa|Summary/);
+    await page.context().close();
+  });
+});
+

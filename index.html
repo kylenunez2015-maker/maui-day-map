@@ -2167,7 +2167,7 @@ function holidayName(ds){ const md=ds.slice(5); if(HOLIDAY_NAMES[md]) return HOL
   if(md.startsWith('11-')){ const d=+ds.slice(8), dow=new Date(ds+'T12:00:00Z').getUTCDay(); if(dow===4 && d>=22 && d<=28) return 'Thanksgiving'; }   /* 4th Thursday */
   return ''; }
 const isXmas = ds => ['12-24','12-25'].includes(ds.slice(5));
-function printHTML(t){
+function printHTML(t, sums={}){
   const PER=4, days=tripDays(t), pages=[]; for(let i=0;i<days.length;i+=PER) pages.push(days.slice(i,i+PER));   // four days a page: room to write
   const short=d=>{ const L=dlab(d); return L.dow+' '+L.md; }, rng=g=>{ const a=dlab(g[0]), z=dlab(g[g.length-1]); return g.length===1?a.md : a.md.split(' ')[0]===z.md.split(' ')[0] ? a.md+'–'+z.md.split(' ')[1] : a.md+' – '+z.md; };
   const cell=(lab,n,html)=>`<div class="pcell"><div class="plab">${lab}</div><div class="pl" style="min-height:${n*0.3}in">${Array.from({length:n},(_,k)=>`<i class="rl" style="top:${((k+1)*0.3).toFixed(2)}in"></i>`).join('')}${html||''}</div></div>`;   // real ruled lines (PDF engines can drop repeating gradients)
@@ -2178,7 +2178,7 @@ function printHTML(t){
     items.push(...[...acts,...evs].sort((a,b)=>a.sort-b.sort).map(x=>x.html));
     const txt=v=>v?`<div>${esc(v)}</div>`:'';
     const mw=k=>day.meals?.[k] ? txt(withWho(day.meals[k], mealWho(t,d,k))) : txt(day.meals?.[k]);
-    return { act:items.map(x=>`<div>${x}</div>`).join(''), b:mw('b'), l:mw('l'), d:mw('d'), n:[day.note?txt(day.note):'', ...dayComments(t,d).map(([,c])=>`<b>${esc(c.who)}:</b> ${esc(c.text)}`)].filter(Boolean).join('<br>') }; };
+    return { act:items.map(x=>`<div>${x}</div>`).join(''), b:mw('b'), l:mw('l'), d:mw('d'), n:[day.note?txt(day.note):'', sums[d]?`<i>💬 ${esc(sums[d])}</i>`:''].filter(Boolean).join('<br>') }; };   // comments print only as a short AI summary
   const pageHTML=g=>{ const cols=[...g, ...Array(PER-g.length).fill(null)], data=cols.map(d=>d?dayData(d):null);   // built row by row so each section lines up across the days
     const row=(lab,n,k)=>data.map(x=>x?cell(lab,n,x[k]):'<div></div>').join('');
     return `<section class="ppage"><h1>${esc(t.name)} <span>·</span> ${esc(rng(g))}</h1><div class="pgrid">`
@@ -2192,10 +2192,31 @@ function printHTML(t){
   h+=`<section class="ppage"><h1>Grocery &amp; Store List${forTxt}</h1><div class="ggrid">${[0,1,2].map(c=>`<div>${fill(c)}</div>`).join('')}</div></section>`;
   return h;
 }
-function printTrip(){
+/* The printout gets a short AI summary of each day's comments, never the comments themselves */
+const SUM_CACHE={};
+const hashStr = x => { let h=5381; for(const ch of String(x)) h=((h<<5)+h+ch.charCodeAt(0))|0; return (h>>>0).toString(36); };
+async function commentSummaries(t){
+  const out={}, need=[];
+  for(const d of tripDays(t)){ const cm=dayComments(t,d); if(!cm.length) continue; const hk=hashStr(d+'|'+cm.map(([id,c])=>id+c.text).join('|'));
+    if(SUM_CACHE[hk]) out[d]=SUM_CACHE[hk]; else need.push([d,hk]); }
+  if(!need.length || !AI_ON()) return out;
+  try{
+    const model=await aiModel(), data=Object.fromEntries(need.map(([d])=>[d, dayComments(t,d).map(([,c])=>`${c.who}: ${c.text}`)]));
+    const prompt=`These are a family's comments about days of their Maui trip plan. For each date, write ONE short line (12 words or fewer) for a printed itinerary: the decision, plan or open question. Plain text, no quotes, no emoji.
+Reply ONLY with JSON: {"YYYY-MM-DD":"summary", ...}
+
+COMMENTS: ${JSON.stringify(data)}`;
+    const res=await Promise.race([model.generateContent(prompt), new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),15000))]);
+    const j=JSON.parse(res.response.text().replace(/^```(?:json)?\s*|\s*```$/g,''));
+    for(const [d,hk] of need){ const v=String(j?.[d]||'').replace(/\s+/g,' ').trim().slice(0,140); if(v){ SUM_CACHE[hk]=v; out[d]=v; } }
+  }catch(e){ console.warn('comment summaries', e); }
+  return out; }
+async function printTrip(){
   if(!S.trip) return;
+  const has=tripDays(S.trip).some(d=>dayComments(S.trip,d).length); if(has && AI_ON()) toast('✨ Summarizing comments for the printout…');
+  const sums = has ? await commentSummaries(S.trip) : {};
   let el=$('printout'); if(!el){ el=document.createElement('div'); el.id='printout'; el.setAttribute('aria-hidden','true'); document.body.appendChild(el); }
-  el.innerHTML=printHTML(S.trip);
+  el.innerHTML=printHTML(S.trip, sums);
   const title=document.title; document.title=S.trip.name+' itinerary';
   setTimeout(()=>{ try{ window.print(); } finally { setTimeout(()=>{ document.title=title; },500); } },50);
 }
@@ -2930,7 +2951,7 @@ if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF
   todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
-  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, setStay, stayPt, dirUrl, placeDest, pickStayOnMap, select, dayPlan, setFullMap, mealWho, dayComments, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
+  PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, setStay, stayPt, dirUrl, placeDest, pickStayOnMap, select, dayPlan, setFullMap, mealWho, dayComments, commentSummaries, printTrip, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };
 })();
 </script>
 
