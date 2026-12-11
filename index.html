@@ -2475,7 +2475,7 @@ function planView(t){
     const ev=Object.entries(day.ev||{}).sort((a,b)=>(a[1].sort||0)-(b[1].sort||0));
     const known=new Set(allEvents().map(e=>e.id));
     const hol=holidayName(d);
-    return `<div class="tripday c${days.indexOf(d)%4}${hol?' hol':''}${isXmas(d)?' xmas':''}" id="tday-${d}"><div class="tdh"><h4>${L.long}, ${L.md}${d===todayStr()?' · Today':''}${hol?`<small class="holsub">${isXmas(d)?'🎄 ':''}${esc(hol)}</small>`:''}${sunArc(d, tripHome(t))}</h4>${w?`<small>${wi[0]} ${deg(w.hi)}/${deg(w.lo)}</small>`:''}${(()=>{ const n=Object.values(t.comments||{}).filter(c=>c.day===d).length; return `<button class="tbtn" data-cmt-open="${d}" aria-label="${n} comment${n===1?'':'s'} about ${esc(L.long)}">💬${n?' '+n:''}</button>`; })()}<button class="tbtn" data-tripday="${d}">Find events</button></div>`
+    return `<div class="tripday c${days.indexOf(d)%4}${hol?' hol':''}${isXmas(d)?' xmas':''}" id="tday-${d}"><div class="tdh"><h4>${L.long}, ${L.md}${d===todayStr()?' · Today':''}${hol?`<small class="holsub">${isXmas(d)?'🎄 ':''}${esc(hol)}</small>`:''}${sunArc(d, tripHome(t))}</h4>${w?`<small>${wi[0]} ${deg(w.hi)}/${deg(w.lo)}</small>`:''}<button class="tbtn" data-tripday="${d}">Find events</button></div>`
       +`<div class="acts"><h5>Activities</h5>`
       +carriedActs(t,d).map(c=>`<div class="titem cont"><button type="button" class="actchip" data-jump="${c.from}" aria-label="Starts ${esc(dayShort(c.from))}; show that day">Day ${c.n} of ${c.of}</button><span class="nm2 conttitle">${esc(c.a.title)}<small>Multi-day · started ${esc(dayShort(c.from))}</small></span></div>`).join('')
       +[...ev.map(([id,e])=>({ev:true, id, e, k:evMin(e)})), ...actList(day).map(([id,a0])=>({id, a0, k:actSort(a0)}))].sort((x,y)=>x.k-y.k).map(it=>{   /* starred events sit in the schedule by time, with a ★ */
@@ -2494,7 +2494,7 @@ function planView(t){
           : `<select class="mealwho" data-meal-who="${k}" data-d="${d}" aria-label="Who’s making ${n}?"><option value="">👤 Anyone</option>${mealPeople(t).map(([v,nm])=>`<option value="${esc(v)}"${v===cur?' selected':''}>👤 ${esc(nm)}</option>`).join('')}${cur && !mealPeople(t).some(([v])=>v===cur)?`<option value="${esc(cur)}" selected>👤 ${esc(mealWho(t,d,k)||'Someone')}</option>`:''}<option value="__new">＋ Someone else…</option></select>`;
         return `<label class="meal"><span>${n}</span><input data-tin data-meal="${k}" data-d="${d}" maxlength="120" placeholder="${k==='d'?'Restaurant, or what we’ll cook':'Restaurant or meal'}" value="${esc(day.meals?.[k]||'')}">${who}</label>`; }).join('')+'</details>'
       +dayCommentsBlock(t, d)+`</div>`; }).join('')+'</div>'
-    +`<div class="printbar"><button type="button" class="tbtn pri" data-trip-print>🖨️ Print itinerary</button><button type="button" class="tbtn" data-grocery-open>🛒 Open Grocery List${(()=>{ const n=groceryItems(t).filter(([,g])=>!g.done).length; return n?` <span class="gcount">${n}</span>`:''; })()}</button><small>Landscape, four days per page, with a grocery list at the end.</small></div>`;
+    +`<div class="printbar"><button type="button" class="tbtn pri" data-trip-print>🖨️ Print itinerary</button><small>Landscape, four days per page, with a grocery list at the end.</small></div>`;
 }
 
 /* ---------- shared grocery list (saved with the trip, so everyone on it sees the same list) ---------- */
@@ -2593,7 +2593,6 @@ function bindVisitor(b){
   const pkf=b.querySelector('#packf'); if(pkf) pkf.onsubmit=e=>{ e.preventDefault(); const v=$('packitem').value.trim().slice(0,80); if(!v) return; const st=packState(S.trip.id); st.extra.push({id:'x'+Date.now().toString(36), item:v}); packSave(S.trip.id,st); renderPanel(true); };
   const cfil=b.querySelector('#cmtfilter'); if(cfil) cfil.onchange=()=>{ S.cmtDay=cfil.value; renderPanel(true); };
   b.querySelectorAll('[data-cmt-del]').forEach(el=>el.onclick=()=>{ tripWrite(['comments',el.dataset.cmtDel],undefined); renderPanel(true); });
-  b.querySelectorAll('[data-cmt-open]').forEach(el=>el.onclick=()=>{ const box=$('dcm-'+el.dataset.cmtOpen); if(box){ box.scrollIntoView({block:'center', behavior:'smooth'}); box.querySelector('input:not([disabled])')?.focus({preventScroll:true}); } else { S.vTab='group'; S.cmtDay=el.dataset.cmtOpen; renderPanel(true); $('pbody').scrollTop=0; } });
   b.querySelectorAll('[data-dcform]').forEach(f=>f.onsubmit=e=>{ e.preventDefault(); const inp=f.querySelector('input'), text=inp.value.trim().slice(0,600), d=f.dataset.dcform; if(!text || !myName() || !S.trip) return;
     const m=me(), id='c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     tripWrite(['comments',id],{who:m.name, by:m.id, text, day:d, at:Date.now()}, `commented on ${dayShort(d)}`); if(!S.trip.members?.[m.id]) tripWrite(['members',m.id],{name:m.name, at:Date.now()});

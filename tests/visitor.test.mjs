@@ -74,9 +74,7 @@ describe('trip planner (saved on this device)', ()=>{
     const t=await inPage(page, m=>m.trip.days['2026-12-02']);
     assert.equal(t.meals.d, 'Tacos at home'); assert.ok(t.ev[id]);
     assert.deepEqual(await inPage(page, m=>Object.values(m.trip.comments).map(c=>[c.day,c.text])), [['2026-12-02','Who can pick up Grandma at 2?']]);
-    // the day's 💬 button takes you to its comment box
-    await day.locator('[data-cmt-open]').click();
-    assert.ok(await day.locator('[data-dcform] input').evaluate(e=>e===document.activeElement));
+    assert.equal(await page.locator('[data-cmt-open]').count(), 0, 'no 💬 button on the day cards');
     // an old note is kept at the top of the thread, and can be removed
     await inPage(page, m=>{ m.tripWrite(['days','2026-12-02','note'],'Rental car pickup 10 AM'); m.renderAll(); });
     assert.match(await day.locator('.daycmts .note0').innerText(), /Note[\s\S]*Rental car pickup 10 AM/);
@@ -269,7 +267,7 @@ describe('trip planner (saved on this device)', ()=>{
     assert.equal(await inPage(page, m=>m.trip.days['2026-12-02'].mealWho.b), 'n:Emmy');
     assert.ok((await day.locator('select[data-meal-who="d"] option').allInnerTexts()).includes('👤 Emmy'), 'Emmy is offered for other meals now');
     // it shows on the grocery list's Planned meals and the printout
-    await page.click('[data-grocery-open]');
+    await page.click('[data-vtab="group"]'); await page.click('[data-grocery-open]');
     assert.match(await page.locator('details.pmeals').innerText(), /Breakfast\s*Banana pancakes 👤 Emmy[\s\S]*Dinner\s*Tacos at home 👤 Kyle/);
     await page.click('#back'); await page.evaluate(()=>{ window.print=()=>{}; }); await page.click('[data-trip-print]');
     assert.match(await page.textContent('#printout'), /Tacos at home \(Kyle\)/);
@@ -319,8 +317,11 @@ describe('trip planner (saved on this device)', ()=>{
   test('shared grocery list: add with notes, comment, check off, remove, and it prints', async()=>{
     const page=await openPage(browser, srv.url, {storage:{...VISITOR,'mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
     await makeTrip(page);
-    const open=page.locator('[data-grocery-open]');
-    assert.match(await open.innerText(), /Open Grocery List/); assert.ok(await page.locator('.printbar [data-trip-print] ~ [data-grocery-open]').count(), 'next to Print itinerary');
+    assert.equal(await page.locator('.printbar [data-trip-print]').count(), 1, 'Print itinerary stays at the bottom of the plan');
+    assert.equal(await page.locator('.printbar [data-grocery-open]').count(), 0, 'the grocery list lives on the Logistics tab');
+    await page.click('[data-vtab="group"]');
+    const open=page.locator('.logi [data-grocery-open]');
+    assert.match(await open.innerText(), /Open Grocery List/);
     await inPage(page, m=>{ m.tripWrite(['days','2026-12-02','meals','d'],'Tacos at home'); m.tripWrite(['days','2026-12-03','meals','b'],'Banana pancakes'); m.tripWrite(['days','2026-12-03','meals','l'],'Poke bowls'); m.renderAll(); });
     await open.click();
     assert.match(await page.textContent('#ptitle'), /Grocery List/);
@@ -352,7 +353,7 @@ describe('trip planner (saved on this device)', ()=>{
     assert.equal(t.length, 2); assert.ok(t.find(g=>g.item==='Sunscreen').done); assert.equal(Object.keys(t.find(g=>g.item==='Poke for 6').comments).length, 1);
     // the button shows what's left; the printout's grocery page lists it
     await page.click('#back');
-    assert.match(await page.locator('[data-grocery-open]').innerText(), /1$/);
+    assert.match(await page.locator('.logi .lcard').first().innerText(), /1 to get/);
     await page.evaluate(()=>{ window.print=()=>{}; }); await page.click('[data-trip-print]');
     const g=await page.evaluate(()=>[...document.querySelectorAll('#printout .ppage')].pop().innerText);
     assert.match(g, /Poke for 6 \(Foodland, ahi shoyu\)/);
@@ -538,9 +539,7 @@ describe('trip members, comments and the change log', ()=>{
     const day=page.locator('#tday-2026-12-02');
     await day.locator('.actadd input').fill('Snorkel Turtle Town'); await day.locator('.actadd button').click(); await day.locator('[data-slot-tog="am"]').click(); await day.locator('[data-tpick-done]').click();
     await day.locator('summary').click(); await day.locator('[data-meal="d"]').fill('Tacos at home'); await day.locator('[data-meal="d"]').press('Enter');
-    // the day's 💬 goes to its own comment box; a comment posted there shows in the Group tab too
-    await page.click('[data-cmt-open="2026-12-02"]');
-    assert.ok(await day.locator('[data-dcform] input').evaluate(e=>e===document.activeElement));
+    // a comment posted on the day shows in the Group section too
     await day.locator('[data-dcform] input').fill('Can we go early before the wind?'); await day.locator('[data-dcform] button').click();
     assert.match(await day.locator('.dcmt').innerText(), /Kyle\s+just now[\s\S]*Can we go early before the wind\?/);
     await openGroup(page);
@@ -715,7 +714,7 @@ describe('shared trips (Firebase)', ()=>{
     await a.waitForFunction(()=>[...document.querySelectorAll('#tday-2026-12-04 .actitle')].some(i=>i.value==='Haleakalā sunrise'), null, {timeout:5000});
     // the grocery list is shared too
     await inPage(a, m=>m.groceryAdd('Shave ice syrup','Lilikoi'));
-    await b.click('[data-grocery-open]');
+    await b.click('[data-vtab="group"]'); await b.click('[data-grocery-open]');
     await b.waitForFunction(()=>[...document.querySelectorAll('.gitem .gtext>b')].some(x=>x.textContent==='Shave ice syrup'), null, {timeout:5000});
     await b.click('#back');
 
