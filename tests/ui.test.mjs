@@ -365,6 +365,31 @@ describe('after work and Ask', ()=>{
 });
 
 describe('phone layout', ()=>{
+  test('phone map: double-tap zoom on, zoom/where-am-I/full-screen buttons, and full screen hides everything but the map', async()=>{
+    const page=await openPage(browser, srv.url, {viewport:{width:390,height:844}, openAll:false});
+    await page.waitForFunction(()=>window.__mdm.S.loaded, null, {timeout:15000}).catch(()=>{});
+    assert.equal(await page.evaluate(()=>getComputedStyle(document.body).touchAction), 'manipulation', 'the page never grabs a double-tap');
+    if(await page.evaluate(()=>!!window.__mdm.map)) assert.ok(await page.evaluate(()=>window.__mdm.map.doubleClickZoom.isEnabled() && window.__mdm.map.touchZoomRotate.isEnabled()));
+    assert.deepEqual(await page.locator('#mapctl button').evaluateAll(b=>b.map(x=>x.getAttribute('aria-label'))), ['Zoom in','Zoom out','Show where I am','Full screen map']);
+    await page.click('#mapctl [data-mz="fs"]');
+    assert.ok(await page.evaluate(()=>document.body.classList.contains('fs')));
+    for(const sel of ['.hdr','.rail','#mview']) assert.equal(await page.isVisible(sel), false, sel+' hidden in full screen');
+    assert.ok(await page.isVisible('#mapctl'));
+    await page.click('#mapctl [data-mz="fs"]');
+    assert.ok(await page.isVisible('.hdr')); assert.ok(await page.isVisible('#mview'));
+    // in the planner the map tools step aside
+    await page.click('#mview [data-mv="plan"]'); assert.equal(await page.isVisible('#mapctl'), false);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+  test('add to home screen: manifest with the Maui icons, apple touch icon, standalone', async()=>{
+    const page=await openPage(browser, srv.url, {openAll:false});
+    const m=await page.evaluate(async()=>{ const href=document.querySelector('link[rel=manifest]').href; const j=await (await fetch(href)).json();
+      const ok=await Promise.all(j.icons.map(async i=>(await fetch(new URL(i.src, href))).ok)); const at=await fetch(document.querySelector('link[rel=apple-touch-icon]').href);
+      return {name:j.name, short:j.short_name, display:j.display, start:j.start_url, icons:j.icons.map(i=>i.sizes+' '+i.purpose), ok, apple:at.ok && at.headers.get('content-type')}; });
+    assert.deepEqual(m, {name:'Maui Day Map', short:'Maui Map', display:'standalone', start:'./', icons:['192x192 any','512x512 any','512x512 maskable'], ok:[true,true,true], apple:'image/png'});
+    await page.context().close();
+  });
   test('phones get a Map | Planner switch: each fills the screen, a pin shows a preview, Show on map goes back to the map', async()=>{
     const page=await openPage(browser, srv.url, {viewport:{width:390,height:844}, openAll:false});
     assert.ok(await page.isVisible('#mview'));

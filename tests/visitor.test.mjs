@@ -237,6 +237,33 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
+  test('meals can be assigned to someone: a trip member, or someone else by name', async()=>{
+    const page=await openPage(browser, srv.url, {storage:{...VISITOR,'mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
+    await makeTrip(page);
+    const day=page.locator('#tday-2026-12-02'); await day.locator('details.meals summary').click();
+    const dinner=day.locator('.meal', {has:page.locator('[data-meal="d"]')});
+    assert.equal(await dinner.locator('select.mealwho').isVisible(), false, 'shows up once you start typing');
+    await dinner.locator('[data-meal="d"]').fill('Tacos at home');
+    assert.ok(await dinner.locator('select.mealwho').isVisible());
+    await dinner.locator('[data-meal="d"]').press('Tab');
+    await day.locator('select[data-meal-who="d"]').selectOption('u1');
+    assert.equal(await inPage(page, m=>m.trip.days['2026-12-02'].mealWho.d), 'u1');
+    assert.match(await day.locator('details.meals summary small').innerText(), /Dinner: Tacos at home \(Kyle\)/);
+    // someone who isn't on the app
+    await day.locator('[data-meal="b"]').fill('Banana pancakes'); await day.locator('[data-meal="b"]').press('Tab');
+    await day.locator('select[data-meal-who="b"]').selectOption('__new');
+    await day.locator('[data-meal-whonew="b"]').fill('Emmy'); await day.locator('[data-meal-whonew="b"]').press('Enter');
+    assert.equal(await inPage(page, m=>m.trip.days['2026-12-02'].mealWho.b), 'n:Emmy');
+    assert.ok((await day.locator('select[data-meal-who="d"] option').allInnerTexts()).includes('👤 Emmy'), 'Emmy is offered for other meals now');
+    // it shows on the grocery list's Planned meals and the printout
+    await page.click('[data-grocery-open]');
+    assert.match(await page.locator('details.pmeals').innerText(), /Breakfast\s*Banana pancakes 👤 Emmy[\s\S]*Dinner\s*Tacos at home 👤 Kyle/);
+    await page.click('#back'); await page.evaluate(()=>{ window.print=()=>{}; }); await page.click('[data-trip-print]');
+    assert.match(await page.textContent('#printout'), /Tacos at home \(Kyle\)/);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+  });
+
   test('shared grocery list: add with notes, comment, check off, remove, and it prints', async()=>{
     const page=await openPage(browser, srv.url, {storage:{...VISITOR,'mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
     await makeTrip(page);
