@@ -2645,7 +2645,11 @@ function bindVisitor(b){
     pk.querySelectorAll('[data-act-time]').forEach(inp=>inp.onchange=()=>{ const k=inp.dataset.actTime, v=/^\d\d:\d\d$/.test(inp.value)?inp.value:undefined;
       tripWrite([...base,k], v); if(k==='time' && !v && a().end) tripWrite([...base,'end'],undefined);
       if(k==='end' && v && toMin(v)<=toMin(a().time)) tripWrite([...base,'end'],undefined);   // an end before the start is dropped
-      tripWrite(['updated'],Date.now(),logIt()); renderPanel(true); });
+      tripWrite(['updated'],Date.now(),logIt());
+      /* no redraw here: a phone's time wheel fires change as it spins, and redrawing would close the wheel. Update the chip and End box in place. */
+      const x=a(), lab=timeLabel({...x,_from:d}), chip=$('pbody').querySelector(`[data-act-time-open="${CSS.escape(id)}"]`);
+      if(chip){ chip.textContent=lab||'🕘 Time'; chip.classList.toggle('empty',!lab); chip.setAttribute('aria-label',`Time for ${x.title}: ${lab||'none'}`); }
+      const endI=pk.querySelector('[data-act-time="end"]'); if(endI){ endI.disabled=!x.time; if(!x.end && endI.value) endI.value=''; } });
     pk.querySelector('[data-tpick-clear]').onclick=()=>{ ['slots','slot','time','end','until'].forEach(k=>{ if(a()[k]!=null) tripWrite([...base,k],undefined); }); tripWrite(['updated'],Date.now(),`cleared the time for “${a().title}” on ${dayShort(d)}`); renderPanel(true); };
     pk.querySelector('[data-tpick-done]').onclick=()=>{ S.actEdit=null; renderPanel(true); };
     const un=pk.querySelector('[data-act-until]'); if(un) un.onchange=()=>{ const v=un.value||undefined; tripWrite([...base,'until'], v, v?`made “${a().title}” run ${dayShort(d)} through ${dayShort(v)}`:`made “${a().title}” a one-day activity`); renderPanel(true); };
@@ -2705,9 +2709,12 @@ function freshness(){
   if(S.dbState==='slow') return '<p class="note">Still reaching the latest conditions. What you see may be out of date.</p>';
   return '';
 }
+const PICKER_SEL='#pbody input[type=time], #pbody input[type=date], #pbody select';   // native pickers (time wheels, dropdowns) close if redrawn under them
+const busyEl = () => document.activeElement?.matches?.('#pbody [data-tin], #pbody [data-tin-free], '+PICKER_SEL);
+$('pbody').addEventListener('focusout', ()=>setTimeout(()=>{ if(S.deferRender && !busyEl()) renderPanel(); }, 350));   // catch up once they're done (after any tap lands)
 function renderPanel(force){
   const ae=document.activeElement;                          // don't wipe a meal or note someone is typing; redraw when they leave it
-  if(!force && ae && ae.matches && ae.matches('#pbody [data-tin], #pbody [data-tin-free]') && (ae.value||ae.matches('[data-tin]'))){ S.deferRender=true; return; }
+  if(!force && ae && ae.matches && ((ae.matches('#pbody [data-tin], #pbody [data-tin-free]') && (ae.value||ae.matches('[data-tin]'))) || ae.matches(PICKER_SEL))){ S.deferRender=true; return; }
   S.deferRender=false;
   const fkey=el=>{ const f=el.closest('form'); if(!f) return null; const sig=f.id||f.className+JSON.stringify({...f.dataset});
     return sig+'|'+[...f.querySelectorAll('input,select,textarea')].indexOf(el); };
