@@ -1,29 +1,29 @@
 {
-  "date": "2026-12-11",
+  "date": "2026-12-12",
   "source": "The Snorkel Store Maui Snorkel Report",
   "regions": {
     "northwest": {
-      "rating": 3.5,
+      "rating": 3.0,
       "notes": [
-        "The northwest is calming down some, but surf, dangerous currents, and brown murky water are still affecting the Northwest zone.",
-        "The stream is flowing at Honolua Bay from recent rains so there is a lot of brown murky water. While Kapalua Bay may see slightly smaller waves, currents remain extremely strong and water visibility will be reduced.",
-        "Strong trade winds today will also create choppy surface conditions. Overall, this zone still remains hazardous."
+        "Hazardous ocean conditions are possible today as a new swell moves in later, bringing elevated surf and extremely strong currents.",
+        "The calmest water this morning is at Napili or inside Kapalua Bay, although rain is causing poor visibility and currents can still be strong and become hazardous quickly farther from shore. Always avoid brown or murky water.",
+        "Scattered showers may continue throughout the morning and come and go during the day, with strong afternoon winds also expected."
       ]
     },
     "kaanapali": {
       "rating": 8.0,
       "notes": [
-        "Snorkeling conditions are excellent this morning at both Black Rock and Kahekili Beach Park. Conditions at Kahekili may become rougher later in the day as winds pick up.",
-        "The south side of Black Rock should remain more protected from the wind throughout the day, although currents can be strong beyond the point so use caution.",
-        "Expect plenty of sunshine once the morning showers clear out, making for a wonderful day at the beach!"
+        "Black Rock is looking really nice this morning with light morning wind and calm water. It will provide good wind protection later in the day when trade winds kick up.",
+        "Kahekili Beach is also looking good this morning, but winds could become too strong later with hazardous currents developing as elevated surf arrives later this afternoon.",
+        "Once the morning clouds and rain clear, we should see mostly sunny skies today."
       ]
     },
     "south": {
       "rating": 8.5,
       "notes": [
-        "It’s a beautiful morning along the South Shore, with a few passing showers, light winds, and calm ocean conditions. The Kamaole Beaches and Ulua Beach are looking excellent.",
-        "Around Wailea and Makena Landing, the water is a little choppier, with small waves present, but conditions are still looking favorable overall. Winds are light this morning, but expect stronger trades and rougher ocean conditions to develop later in the day.",
-        "Sunshine should break through, bringing brighter skies and plenty of opportunities to spot rainbows!"
+        "Light morning winds and sunshine are making for nice conditions along the South Shore. The Kamaole beaches, Ulua Beach and Makena Landing are the calmest, with only small waves to watch for.",
+        "Morning will be the best opportunity for good snorkeling as winds could become quite strong later, making the ocean choppy and much rougher.",
+        "Mostly sunny skies are expected with some clouds passing by."
       ]
     }
   }
