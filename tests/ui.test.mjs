@@ -1,7 +1,7 @@
 // End-to-end checks of what you see and tap, in a headless browser with a fixed clock.
 import { test, before, after, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { startServer, launch, openPage, inPage, openGroup } from './helpers.mjs';
+import { startServer, launch, openPage, openPageIn, inPage, openGroup } from './helpers.mjs';
 
 let srv, browser;
 before(async()=>{ srv=await startServer(); browser=await launch(); });
@@ -488,5 +488,22 @@ describe('phone layout', ()=>{
     assert.deepEqual(await p3.evaluate(()=>{ const e=document.getElementById('splash'); return e && [e.querySelector('h1').textContent, e.querySelector('p').textContent]; }), ['E komo mai','Maui Day Map']);
     await p3.click('#splash'); await p3.waitForSelector('#splash', {state:'detached', timeout:2000});   // a tap skips it
     await p3.context().close();
+  });
+
+  test('iPhone Home Screen app: titles sit below the blurred band iOS draws under the status bar', async()=>{
+    const ctx=await browser.newContext({viewport:{width:390,height:844}});
+    await ctx.addInitScript(()=>Object.defineProperty(navigator,'standalone',{get:()=>true}));
+    const page=await openPageIn(ctx, srv.url, {openAll:false});
+    assert.equal(await page.evaluate(()=>document.documentElement.classList.contains('ios-pwa')), true);
+    const top=sel=>page.$eval(sel, e=>e.getBoundingClientRect().top);
+    assert.ok(await top('.hdr') >= 56, 'the map header clears the band');
+    await page.click('#mview [data-mv="plan"]');
+    await page.waitForFunction(()=>document.querySelector('.panel').getBoundingClientRect().top===0, null, {timeout:3000});   // runs up under the status bar (after its slide)
+    assert.ok(await page.$eval('.ptop', e=>parseFloat(getComputedStyle(e).paddingTop)) >= 50, 'with its title below the band');
+    await ctx.close();
+    const p2=await openPage(browser, srv.url, {openAll:false, viewport:{width:390,height:844}});   // in Safari, or not an iPhone: unchanged
+    assert.equal(await p2.evaluate(()=>document.documentElement.classList.contains('ios-pwa')), false);
+    assert.ok(await p2.$eval('.hdr', e=>e.getBoundingClientRect().top) < 20);
+    await p2.context().close();
   });
 });

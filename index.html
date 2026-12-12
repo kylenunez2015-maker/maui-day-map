@@ -13,6 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Maui Map">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>if(navigator.standalone===true) document.documentElement.classList.add('ios-pwa');   /* opened from an iPhone/iPad Home Screen */</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://server.arcgisonline.com" crossorigin>
 <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
@@ -22,6 +23,10 @@
 <style>
 html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important}img{max-width:100%}
 :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Top clearance. On an iPhone Home Screen app, iOS 26+ blurs a band under the status bar that reaches past the safe area,
+   so anything near the top (titles, the map header) is pushed a little lower there. */
+:root{--sat:env(safe-area-inset-top,0px)}
+html.ios-pwa{--sat:calc(env(safe-area-inset-top,0px) + 44px)}
 /* Layout: full-bleed satellite map; floating header top-left, layer rail top-right, plan panel right (desktop) / bottom sheet (phone). */
 :root{
   --ocean:#7FBCDC; --shelf:#A9D6EA; --isle:#C9D3B8;
@@ -63,7 +68,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .maplibregl-ctrl-attrib, .maplibregl-ctrl-logo{display:none}
 
 /* header */
-.hdr{position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 12px);left:max(12px,env(safe-area-inset-left,0px));
+.hdr{position:absolute;z-index:5;top:calc(var(--sat) + 12px);left:max(12px,env(safe-area-inset-left,0px));
   background:var(--panel);border-radius:16px;box-shadow:var(--shadow);padding:12px 12px 10px;display:flex;flex-direction:column;gap:10px;max-width:calc(100vw - 24px)}
 .brand{display:flex;align-items:baseline;gap:8px;padding:0 4px}
 .brand h1{margin:0;font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em;text-wrap:balance}
@@ -82,7 +87,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .day[aria-pressed="true"] small{color:inherit;opacity:.75}
 
 /* layer rail */
-.rail{position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 12px);right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px}
+.rail{position:absolute;z-index:5;top:calc(var(--sat) + 12px);right:max(12px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:6px}
 [hidden].lyr{display:none!important}
 .lyr{display:flex;align-items:center;gap:8px;background:var(--panel);box-shadow:var(--shadow);border-radius:999px;padding:7px 12px 7px 8px;font-weight:700;font-size:13px;transition:opacity .2s,transform .2s}
 .lyr .sw{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;transition:transform .25s}
@@ -110,7 +115,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 /* panel */
 .panel{position:absolute;z-index:6;background:var(--panel);box-shadow:var(--shadow);display:flex;flex-direction:column;overflow:hidden}
 @media (min-width:760px){
-  .panel{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);right:max(12px,env(safe-area-inset-right,0px));width:360px;border-radius:18px}
+  .panel{top:calc(var(--sat) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);right:max(12px,env(safe-area-inset-right,0px));width:360px;border-radius:18px}
   .rail{right:calc(max(12px,env(safe-area-inset-right,0px)) + 372px)}
   .grip{display:none}
 }
@@ -133,7 +138,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 body{touch-action:manipulation}                  /* no double-tap page zoom: double-tap belongs to the map */
 #map,#map canvas{touch-action:none}
 body.fs .hdr, body.fs .rail, body.fs .panel, body.fs .mview{display:none!important}
-body.fs .mapctl{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
+body.fs .mapctl{top:calc(var(--sat) + 12px);bottom:auto}
 /* Phones: a Map | Planner switch, so each gets the whole screen */
 .mview{display:none}
 @media (max-width:759px){
@@ -143,13 +148,16 @@ body.fs .mapctl{top:calc(env(safe-area-inset-top,0px) + 12px);bottom:auto}
   body[data-mv] .pbody{padding-bottom:84px}
   /* Planner: the panel fills the whole screen */
   body[data-mv="plan"] .panel{top:calc(env(safe-area-inset-top,0px) + 8px);height:auto;bottom:0;transform:none;border-radius:18px 18px 0 0}
+  /* Home Screen app: the planner runs all the way up under the status bar (white under the blur), with its title below the blurred band */
+  html.ios-pwa body[data-mv="plan"] .panel{top:0;border-radius:0}
+  html.ios-pwa body[data-mv="plan"] .ptop{padding-top:calc(var(--sat) + 6px)}
   body[data-mv="plan"] .grip, body[data-mv="plan"] .rail, body[data-mv="plan"] .hdr{display:none}   /* the Maui Day Map header and layer buttons belong to the map */
   /* Map: the panel is out of the way; picking a spot shows a short preview above the switch */
   body[data-mv="map"] .panel{bottom:calc(env(safe-area-inset-bottom,0px) + 62px);border-radius:18px;left:8px;right:8px;transform:translateY(calc(100% + 80px))}
   body[data-mv="map"] .panel.open{transform:translateY(calc(100% - 118px))}
   body[data-mv="map"] .panel.open .ptop{cursor:pointer}
   body[data-mv="map"] .rail{bottom:calc(env(safe-area-inset-bottom,0px) + 72px)}
-  .mapctl{left:auto;right:max(10px,env(safe-area-inset-right,0px));bottom:auto;top:calc(env(safe-area-inset-top,0px) + var(--hdrH,118px) + 26px)}
+  .mapctl{left:auto;right:max(10px,env(safe-area-inset-right,0px));bottom:auto;top:calc(var(--sat) + var(--hdrH,118px) + 26px)}
   .mapctl button{width:44px;height:44px}
   body[data-mv="plan"] .mapctl{display:none}
   .rail .lyr{min-height:38px}
@@ -640,7 +648,7 @@ details.gdone>summary{cursor:pointer;font:700 13px var(--body);color:var(--ink-2
 .evtabs button{flex:1;padding:6px 8px;border-radius:8px;font-weight:700;font-size:12.5px;color:var(--ink-2);transition:background .2s,color .2s}
 .evtabs button[aria-selected="true"]{background:var(--panel);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .evtabs span{font:700 11px var(--mono);color:var(--ink-3);margin-left:3px}
-.toast{position:absolute;z-index:9;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-20px);opacity:0;background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:999px;font-weight:700;font-size:12px;transition:.3s;pointer-events:none}
+.toast{position:absolute;z-index:9;left:50%;top:calc(var(--sat) + 14px);transform:translate(-50%,-20px);opacity:0;background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:999px;font-weight:700;font-size:12px;transition:.3s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- opening screen: covers the page while it settles, then zooms toward you and dissolves (like opening an iPhone app) ---------- */
