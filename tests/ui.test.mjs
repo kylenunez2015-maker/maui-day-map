@@ -469,4 +469,24 @@ describe('phone layout', ()=>{
     assert.ok(fits, 'a day button’s label is cut off');
     await page.context().close();
   });
+
+  test('opening screen: a seasonal greeting with the trip’s ʻohana, then it zooms away once the page is ready', async()=>{
+    const id='abcdefghijkLMNOPQRst', trip={id, name:'Nunez Maui Kalikimaka', town:'Kihei', start:'2026-12-13', end:'2026-12-27', days:{}, members:{}, comments:{}, log:{}};
+    const page=await openPage(browser, srv.url, {now:'2026-12-11T08:00:00Z', query:'mdmsplash', viewport:{width:390,height:844},
+      storage:{'mdm-trip-cur':JSON.stringify(id), 'mdm-trips-v1':JSON.stringify({[id]:trip})}, openAll:false});
+    // openPage waits for the page to load; the splash may still be up or already leaving
+    const seen=await page.evaluate(()=>{ const e=document.getElementById('splash'); return e ? {hi:e.querySelector('h1').textContent, sub:e.querySelector('p').textContent, xmas:e.classList.contains('xmas')} : null; });
+    assert.ok(seen, 'the opening screen is up while the page settles');
+    assert.deepEqual(seen, {hi:'Mele Kalikimaka', sub:'Nunez ʻOhana', xmas:true});
+    await page.waitForSelector('#splash', {state:'detached', timeout:8000});
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+    const p2=await openPage(browser, srv.url, {openAll:false});   // November, no trip
+    assert.equal(await p2.locator('#splash').count(), 0, 'tests skip it unless asked');
+    await p2.context().close();
+    const p3=await openPage(browser, srv.url, {query:'mdmsplash', openAll:false});
+    assert.deepEqual(await p3.evaluate(()=>{ const e=document.getElementById('splash'); return e && [e.querySelector('h1').textContent, e.querySelector('p').textContent]; }), ['E komo mai','Maui Day Map']);
+    await p3.click('#splash'); await p3.waitForSelector('#splash', {state:'detached', timeout:2000});   // a tap skips it
+    await p3.context().close();
+  });
 });

@@ -642,9 +642,42 @@ details.gdone>summary{cursor:pointer;font:700 13px var(--body);color:var(--ink-2
 .evtabs span{font:700 11px var(--mono);color:var(--ink-3);margin-left:3px}
 .toast{position:absolute;z-index:9;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translate(-50%,-20px);opacity:0;background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:999px;font-weight:700;font-size:12px;transition:.3s;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- opening screen: covers the page while it settles, then zooms toward you and dissolves (like opening an iPhone app) ---------- */
+#splash{position:fixed;inset:0;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
+  background:radial-gradient(120% 90% at 50% 38%,#2AA7E0 0%,#0E6FA8 48%,#08395C 100%);color:#fff;text-align:center;padding:24px;
+  transition:opacity .55s cubic-bezier(.4,0,.2,1),transform .6s cubic-bezier(.4,0,.2,1)}
+#splash .splogo{width:112px;height:112px;border-radius:26px;box-shadow:0 18px 50px rgba(0,20,40,.45),0 0 0 1px rgba(255,255,255,.18);
+  animation:splPop .7s cubic-bezier(.2,.9,.3,1.15) both}
+#splash .spltxt{opacity:0;transform:translateY(10px);transition:opacity .5s ease,transform .6s cubic-bezier(.2,.9,.3,1)}
+#splash.in .spltxt{opacity:1;transform:none}
+#splash h1{margin:0;font:800 clamp(30px,8vw,44px)/1.05 var(--display);letter-spacing:-.01em;text-shadow:0 2px 18px rgba(0,30,60,.35)}
+#splash p{margin:8px 0 0;font:600 16px var(--body);letter-spacing:.02em;opacity:.9}
+#splash.xmas h1{background:linear-gradient(90deg,#FFE7A3,#fff 45%,#FFD3D9);-webkit-background-clip:text;background-clip:text;color:transparent}
+#splash.xmas .splogo{box-shadow:0 18px 50px rgba(0,20,40,.45),0 0 0 3px #C8102E,0 0 0 6px #fff,0 0 0 9px #1E7B3C}
+#splash.out{opacity:0;transform:scale(1.18);pointer-events:none}
+@keyframes splPop{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#splash .splogo{animation:none}#splash .spltxt{transform:none}#splash.out{transform:none}}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><svg class="splogo" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="splo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2AA7E0"/><stop offset="1" stop-color="#0B5C91"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#splo)"/><g transform="translate(0.0 0.0) scale(1)"><circle cx="404" cy="112" r="40" fill="#FFC83D"/><path d="M70.0 224.3 L75.5 235.5 L74.6 243.2 L106.7 282.6 L109.3 283.6 L111.3 282.0 L114.6 285.6 L120.3 285.6 L127.4 290.1 L135.2 291.1 L146.6 299.5 L151.7 301.2 L158.5 299.5 L161.6 292.0 L168.7 288.9 L176.4 290.1 L186.1 296.4 L188.8 303.9 L187.8 312.4 L194.8 333.1 L195.7 364.5 L192.0 374.2 L192.4 377.7 L199.6 387.4 L197.7 391.5 L199.8 395.9 L205.2 397.1 L207.0 395.8 L211.5 397.7 L211.8 402.7 L213.9 403.7 L210.8 406.8 L211.8 408.8 L236.1 407.1 L247.6 403.4 L248.7 404.6 L269.3 403.3 L276.2 399.4 L283.3 397.8 L310.1 382.2 L322.5 379.1 L329.1 380.3 L332.6 383.1 L333.9 381.6 L336.5 383.1 L342.6 381.4 L346.4 381.8 L347.9 384.3 L351.0 381.7 L355.8 383.4 L362.2 374.6 L371.0 373.0 L378.9 367.9 L387.7 369.6 L394.3 366.7 L394.8 363.9 L403.3 354.4 L413.2 349.1 L419.1 343.2 L421.0 337.0 L424.3 336.0 L424.2 330.2 L428.2 324.8 L430.0 303.6 L425.5 301.8 L421.7 297.4 L420.3 291.7 L416.9 289.1 L398.9 283.2 L393.0 283.1 L387.5 279.7 L381.9 273.0 L360.8 269.0 L352.9 255.1 L345.1 251.9 L338.2 252.3 L306.5 222.8 L304.1 217.5 L303.4 218.9 L294.2 213.0 L275.0 208.5 L250.9 209.8 L231.6 217.6 L225.6 225.5 L204.1 226.5 L191.8 235.5 L183.9 234.3 L185.1 236.9 L175.3 228.2 L170.5 216.9 L163.9 212.0 L164.2 208.8 L158.6 198.6 L156.1 186.8 L147.0 181.6 L146.5 179.4 L143.4 179.1 L139.6 174.0 L126.4 168.1 L124.1 163.9 L117.8 163.2 L109.1 166.8 L98.6 166.7 L92.2 176.8 L89.9 175.6 L89.8 177.6 L87.1 178.2 L85.1 176.8 L85.1 180.0 L78.6 191.0 L75.0 204.5 L72.2 208.6 L70.0 224.3 Z" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="6" stroke-linejoin="round"/></g></svg><div class="spltxt"><h1 id="splHi">E komo mai</h1><p id="splSub">Maui Day Map</p></div></div>
+<script>/* opening screen: greeting for the season, and the trip's ʻohana if one is open; tests skip it unless asked */
+(function(){ const el=document.getElementById('splash'), q=new URLSearchParams(location.search);
+  if(q.has('mdmtest') && !q.has('mdmsplash')){ el.remove(); return; }
+  try{ const now=new Date(Date.now()-10*36e5), m=now.getUTCMonth()+1, d=now.getUTCDate();   // Hawaiʻi date
+    const hi = (m===12 && d<=26) ? 'Mele Kalikimaka' : ((m===12 && d>=27) || (m===1 && d<=3)) ? 'Hauʻoli Makahiki Hou' : 'E komo mai';
+    if(hi==='Mele Kalikimaka') el.classList.add('xmas');
+    document.getElementById('splHi').textContent=hi;
+    const tid=(q.get('trip')||(location.hash.match(/trip=([A-Za-z0-9]+)/)||[])[1]||JSON.parse(localStorage.getItem('mdm-trip-cur')||'null'));
+    const t=tid && (JSON.parse(localStorage.getItem('mdm-trips-v1')||'{}')[tid]);
+    if(t && t.name){ const w=String(t.name).trim().split(/\s+/)[0], skip=/^(our|the|my|a|maui|family|trip|christmas|xmas|mele|aloha|kalikimaka|hawaii|hawaiʻi|winter|summer|spring|fall|holiday|vacation)$/i;
+      document.getElementById('splSub').textContent = (w && !skip.test(w) && /^\p{L}/u.test(w)) ? w+' ʻOhana' : t.name; }
+  }catch(e){}
+  const show=()=>el.classList.add('in'); (document.fonts?.ready||Promise.resolve()).then(show); setTimeout(show,700);   // wait for the fonts so the words don't jump
+  window.MDM_SPLASH_AT=performance.now();
+  setTimeout(()=>{ el.classList.add('out'); setTimeout(()=>el.remove(),700); },6000); })();   // a safety net: never stuck on it
+</script>
 
 
 <div id="map" role="application" aria-label="Map of Maui"></div>
@@ -3092,6 +3125,15 @@ function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="
   if(sn && sn.regions && (!S.snorkel || (sn.date||'')>(S.snorkel.date||''))) S.snorkel=sn;
   S.surf=su; S.tides=ti; S.events=ev; S.dbState='ok'; renderAll();
   loadSnorkel();
+})();
+/* ---------- opening screen leaves once the page has settled: map drawn, fonts in, trip synced (at least ~1.2 s so it's seen; at most 4 s) ---------- */
+(function(){ const el=document.getElementById('splash'); if(!el) return; let idle=false, gone=false;
+  try{ map.once('idle',()=>{ idle=true; }); }catch(e){ idle=true; }
+  const go=()=>{ if(gone) return; gone=true; el.classList.add('out'); setTimeout(()=>el.remove(),700); };
+  const t0=window.MDM_SPLASH_AT||0;
+  const tick=setInterval(()=>{ const age=performance.now()-t0, synced=!S.tripId || S.syncState!=='connecting';
+    if(age>4000 || (age>1200 && S.loaded && idle && synced && (!document.fonts || document.fonts.status==='loaded'))){ clearInterval(tick); go(); } },100);
+  el.addEventListener('click',()=>{ clearInterval(tick); go(); });   // a tap skips it
 })();
 /* ---------- test hook: only with ?mdmtest in the URL (used by tests/, invisible otherwise) ---------- */
 if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF, TIDES, VENUES, METEORS, TOWNS,
