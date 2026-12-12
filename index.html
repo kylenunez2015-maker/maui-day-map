@@ -2483,7 +2483,7 @@ function planView(t){
         const id=it.id, a0=it.a0, a={...a0,_from:d}, lab=timeLabel(a), open=S.actEdit===id, sl=slotsOf(a), later=tripDays(t).filter(x=>x>d);
         return `<div class="titem"><button type="button" class="actchip${lab?'':' empty'}" data-act-time-open="${esc(id)}" aria-expanded="${open}" aria-label="Time for ${esc(a.title)}: ${esc(lab||'none')}">${esc(lab||'🕘 Time')}</button><textarea class="actitle nm2" rows="1" data-tin data-act-title="${esc(id)}" data-d="${d}" maxlength="120" aria-label="Activity name (tap to edit)">${esc(a.title)}</textarea>${a.link==='sky:'?`<button class="x pin" data-sky-night="${d}" aria-label="See the night sky for ${esc(L.long)}">🌌</button>`:a.link?.endsWith(':*')?`<button class="x pin" data-spot-find="${esc(a.link)}" data-map data-title="${esc(a.title)}" aria-label="Find ${esc(a.title)} on the map">📍</button>`:a.link?`<button class="x pin" data-go="${esc(a.link)}" data-map aria-label="Show ${esc(a.title)} on the map">📍</button>`:''}<button class="x" data-act-del="${esc(id)}" data-d="${d}" aria-label="Remove ${esc(a.title)}">✕</button></div>`
           +(open?`<div class="tpick" data-tpick="${esc(id)}" data-d="${d}"><div class="tslots" role="group" aria-label="Time of day">${[['am','Morning'],['pm','Afternoon'],['eve','Evening'],['all','All day']].map(([k,n])=>`<button type="button" data-slot-tog="${k}" aria-pressed="${sl.includes(k)}">${n}</button>`).join('')}</div>
-            <div class="ttimes"><label>Start <input type="time" data-act-time="time" value="${esc(a.time||'')}"></label><label>End <input type="time" data-act-time="end" value="${esc(a.end||'')}"${a.time?'':' disabled'}></label></div>${later.length?`<div class="ttimes"><label>Multi-day <select data-act-until aria-label="Activity lasts until">${['',...later].map(x=>`<option value="${x}"${(a.until||'')===x?' selected':''}>${x?'through '+esc(dayShort(x)):'Just this day'}</option>`).join('')}</select></label></div>`:''}<div class="ttimes"><button type="button" class="linkbtn" data-tpick-clear>Clear</button><button type="button" class="tbtn pri" data-tpick-done>Done</button></div></div>`:''); }).join('')
+            <div class="ttimes"><label>Start <input type="time" data-act-time="time" value="${esc(a.time||'')}"></label><label>End <input type="time" data-act-time="end" value="${esc(a.end||'')}"></label></div>${later.length?`<div class="ttimes"><label>Multi-day <select data-act-until aria-label="Activity lasts until">${['',...later].map(x=>`<option value="${x}"${(a.until||'')===x?' selected':''}>${x?'through '+esc(dayShort(x)):'Just this day'}</option>`).join('')}</select></label></div>`:''}<div class="ttimes"><button type="button" class="linkbtn" data-tpick-clear>Clear</button><button type="button" class="tbtn pri" data-tpick-done>Done</button></div></div>`:''); }).join('')
       +`<form class="actadd" data-act-add="${d}"><input data-tin-free maxlength="120" placeholder="Add an activity" aria-label="New activity for ${esc(L.long)}"><button type="submit">Add</button></form>${S.spotPick?.d===d && SPOT_KINDS[S.spotPick.kind] ? (()=>{ const k=S.spotPick.kind, K=SPOT_KINDS[k];
         return `<form class="spotform" data-spot-form="${d}" data-kind="${k}"><span class="sk">${K.icon} ${esc(K.label)}</span><input data-tin-free maxlength="80"${K.list().length?` list="dl-${k}"`:''} placeholder="${esc(K.ph)}" aria-label="Where for ${esc(K.label)} (optional)"><button type="submit">Add</button><button type="button" class="x" data-spot-cancel aria-label="Cancel">✕</button></form>`; })()
       : `<label class="spotadd"><select data-spot-add="${d}" aria-label="Add a map spot to ${esc(L.long)}"><option value="">📍 Add a spot from the map…</option>${Object.entries(SPOT_KINDS).map(([k,K])=>`<option value="${k}">${K.icon} ${esc(K.label)}</option>`).join('')}</select></label>`}</div>`
@@ -2638,21 +2638,24 @@ function bindVisitor(b){
   b.querySelectorAll('[data-act-time-open]').forEach(el=>el.onclick=()=>{ S.actEdit = S.actEdit===el.dataset.actTimeOpen ? null : el.dataset.actTimeOpen; renderPanel(true); });
   b.querySelectorAll('[data-tpick]').forEach(pk=>{ const id=pk.dataset.tpick, d=pk.dataset.d, a=()=>S.trip.days[d].acts[id], base=['days',d,'acts',id];
     const logIt = () => { const x=a(); return `set the time for “${x.title}” on ${dayShort(d)}: ${timeLabel(x)||'no time'}`; };
-    pk.querySelectorAll('[data-slot-tog]').forEach(btn=>btn.onclick=()=>{ const k=btn.dataset.slotTog; let sl=slotsOf(a());
+    pk.querySelectorAll('[data-slot-tog]').forEach(btn=>btn.onclick=()=>{ commit(); const k=btn.dataset.slotTog; let sl=slotsOf(a());
       sl = sl.includes(k) ? sl.filter(x=>x!==k) : k==='all' ? ['all'] : [...sl.filter(x=>x!=='all'), k];   // All day stands alone
       if(a().slot!=null) tripWrite([...base,'slot'],undefined);
       tripWrite([...base,'slots'], sl, null); tripWrite(['updated'],Date.now(),logIt()); renderPanel(true); });
-    pk.querySelectorAll('[data-act-time]').forEach(inp=>inp.onchange=()=>{ const k=inp.dataset.actTime, v=/^\d\d:\d\d$/.test(inp.value)?inp.value:undefined;
-      tripWrite([...base,k], v); if(k==='time' && !v && a().end) tripWrite([...base,'end'],undefined);
-      if(k==='end' && v && toMin(v)<=toMin(a().time)) tripWrite([...base,'end'],undefined);   // an end before the start is dropped
+    /* Times are saved when you leave the box (tap off it, or Done), not while a phone's time wheel is spinning:
+       iPhones fire change each time the wheel stops, and saving then closed the wheel. Nothing on the page changes while you pick. */
+    const commit = () => { const g=k=>{ const v=pk.querySelector(`[data-act-time="${k}"]`)?.value||''; return /^\d\d:\d\d$/.test(v)?v:undefined; };
+      let tm=g('time'), en=g('end'); if(!tm || (en && toMin(en)<=toMin(tm))) en=undefined;   // no end without a start; an end before the start is dropped
+      const x=a(); if(!x || ((x.time||undefined)===tm && (x.end||undefined)===en)) return false;
+      if((x.time||undefined)!==tm) tripWrite([...base,'time'], tm); if((x.end||undefined)!==en) tripWrite([...base,'end'], en);
       tripWrite(['updated'],Date.now(),logIt());
-      /* no redraw here: a phone's time wheel fires change as it spins, and redrawing would close the wheel. Update the chip and End box in place. */
-      const x=a(), lab=timeLabel({...x,_from:d}), chip=$('pbody').querySelector(`[data-act-time-open="${CSS.escape(id)}"]`);
+      const lab=timeLabel({...a(),_from:d}), chip=$('pbody').querySelector(`[data-act-time-open="${CSS.escape(id)}"]`);
       if(chip){ chip.textContent=lab||'🕘 Time'; chip.classList.toggle('empty',!lab); chip.setAttribute('aria-label',`Time for ${x.title}: ${lab||'none'}`); }
-      const endI=pk.querySelector('[data-act-time="end"]'); if(endI){ endI.disabled=!x.time; if(!x.end && endI.value) endI.value=''; } });
+      S.deferRender=true; return true; };   // the rest of the page catches up once nothing is being picked
+    pk.querySelectorAll('[data-act-time]').forEach(inp=>{ inp.onchange=null; inp.onblur=commit; });
     pk.querySelector('[data-tpick-clear]').onclick=()=>{ ['slots','slot','time','end','until'].forEach(k=>{ if(a()[k]!=null) tripWrite([...base,k],undefined); }); tripWrite(['updated'],Date.now(),`cleared the time for “${a().title}” on ${dayShort(d)}`); renderPanel(true); };
-    pk.querySelector('[data-tpick-done]').onclick=()=>{ S.actEdit=null; renderPanel(true); };
-    const un=pk.querySelector('[data-act-until]'); if(un) un.onchange=()=>{ const v=un.value||undefined; tripWrite([...base,'until'], v, v?`made “${a().title}” run ${dayShort(d)} through ${dayShort(v)}`:`made “${a().title}” a one-day activity`); renderPanel(true); };
+    pk.querySelector('[data-tpick-done]').onclick=()=>{ commit(); S.actEdit=null; renderPanel(true); };
+    const un=pk.querySelector('[data-act-until]'); if(un) un.onchange=()=>{ commit(); const v=un.value||undefined; tripWrite([...base,'until'], v, v?`made “${a().title}” run ${dayShort(d)} through ${dayShort(v)}`:`made “${a().title}” a one-day activity`); renderPanel(true); };
   });
   b.querySelectorAll('[data-act-del]').forEach(el=>el.onclick=()=>{ const a=S.trip.days[el.dataset.d].acts[el.dataset.actDel]; tripWrite(['days',el.dataset.d,'acts',el.dataset.actDel],undefined,`removed “${a?.title||'an activity'}” from ${dayShort(el.dataset.d)}`); renderPanel(true); });
   b.querySelectorAll('[data-tin]').forEach(el=>{

@@ -111,20 +111,23 @@ describe('trip planner (saved on this device)', ()=>{
     await add('Coffee at Kīhei Caffe'); await pick.locator('[data-act-time="time"]').fill('07:30'); await pick.locator('[data-tpick-done]').click();
     const rows=async()=>(await day.locator('.acts .titem').evaluateAll(els=>els.map(e=>e.querySelector('.actchip').textContent+' | '+e.querySelector('.actitle').value)));
     assert.deepEqual(await rows(), ['All day | Beach day','7:30 AM | Coffee at Kīhei Caffe','Morning + Afternoon | Snorkel at Turtle Town','Evening · 5:15–8:30 PM | Old Lāhaina Lūʻau','🕘 Time | Pick up leis']);
-    // a phone's time wheel fires change while it spins: the picker must stay put (not redrawn), and background redraws wait
+    // a phone's time wheel fires change each time it stops: nothing is saved or redrawn until you leave the box
     await add('Sunset paddle');
     const st=pick.locator('[data-act-time="time"]'); await st.focus();
-    await st.evaluate(e=>{ e.dataset.same='1'; for(const v of ['16:00','17:00','17:45']){ e.value=v; e.dispatchEvent(new Event('change',{bubbles:true})); } });
+    const chipHtml=await day.locator('.titem', {hasText:'Sunset paddle'}).locator('.actchip').innerHTML();
+    await st.evaluate(e=>{ e.dataset.same='1'; for(const v of ['16:00','17:00','17:45']){ e.value=v; e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); } });
     await inPage(page, m=>m.renderAll());
     assert.equal(await pick.locator('[data-act-time="time"][data-same]').count(), 1, 'the same time box, still open');
-    assert.equal(await pick.locator('[data-act-time="end"]').isDisabled(), false, 'End is ready once there’s a start');
-    assert.equal(await day.locator('.actchip', {hasText:'5:45 PM'}).count(), 1, 'the chip shows the time right away');
-    assert.equal(await inPage(page, m=>Object.values(m.trip.days['2026-12-02'].acts).find(a=>a.title==='Sunset paddle').time), '17:45');
+    assert.equal(await day.locator('.titem', {hasText:'Sunset paddle'}).locator('.actchip').innerHTML(), chipHtml, 'nothing on the page moves while picking');
+    assert.equal(await inPage(page, m=>Object.values(m.trip.days['2026-12-02'].acts).find(a=>a.title==='Sunset paddle').time), undefined, 'not saved yet');
+    await st.blur();
+    assert.equal(await inPage(page, m=>Object.values(m.trip.days['2026-12-02'].acts).find(a=>a.title==='Sunset paddle').time), '17:45', 'saved on tapping off it');
+    assert.equal(await day.locator('.actchip', {hasText:'5:45 PM'}).count(), 1);
     await pick.locator('[data-tpick-done]').click();
     await day.locator('.titem', {hasText:'Sunset paddle'}).locator('.actitle').evaluate(e=>e.closest('.titem').querySelector('.x')?.click());
     await inPage(page, m=>{ const acts=m.trip.days['2026-12-02'].acts; const id=Object.keys(acts).find(k=>acts[k].title==='Sunset paddle'); if(id) m.tripWrite(['days','2026-12-02','acts',id],undefined); m.renderAll(); });
     // an end before the start is dropped; Clear removes the time
-    await day.locator('.actchip').nth(1).click(); await pick.locator('[data-act-time="end"]').fill('06:00');
+    await day.locator('.actchip').nth(1).click(); await pick.locator('[data-act-time="end"]').fill('06:00'); await pick.locator('[data-act-time="end"]').blur();
     assert.equal(await inPage(page, m=>Object.values(m.trip.days['2026-12-02'].acts).find(a=>a.title.startsWith('Coffee')).end), undefined);
     await pick.locator('[data-tpick-clear]').click(); await pick.locator('[data-tpick-done]').click();
     assert.equal((await rows())[4], '🕘 Time | Coffee at Kīhei Caffe');
