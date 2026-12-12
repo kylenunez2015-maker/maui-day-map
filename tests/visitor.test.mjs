@@ -290,6 +290,23 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
+  test('back to top: appears once you scroll down the agenda, and takes you back up', async()=>{
+    for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
+      const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false, viewport});
+      await makeTrip(page, {start:'2026-12-13', end:'2026-12-27'});
+      const tt=page.locator('#totop');
+      assert.equal(await tt.evaluate(e=>e.classList.contains('show')), false, 'hidden at the top');
+      await page.$eval('#pbody', e=>e.scrollTo(0,1500));
+      await page.waitForFunction(()=>document.getElementById('totop').classList.contains('show'));
+      if(viewport.width<500){ const [b,m]=await Promise.all([tt.boundingBox(), page.locator('#mview').boundingBox()]); assert.ok(b.y+b.height<=m.y, 'sits above the Map | Planner switch'); }
+      await tt.click();
+      await page.waitForFunction(()=>document.getElementById('pbody').scrollTop===0, null, {timeout:3000});
+      await page.waitForFunction(()=>!document.getElementById('totop').classList.contains('show'));
+      assert.deepEqual(page.errors, []);
+      await page.context().close();
+    }
+  });
+
   test('Logistics tab: packing picked from the plan, grocery summary, printout; the group folds away', async()=>{
     const page=await openPage(browser, srv.url, {storage:{...VISITOR,'mdm-me':JSON.stringify({id:'u1',name:'Kyle'})}, openAll:false});
     await makeTrip(page);

@@ -169,6 +169,13 @@ body.fs .mapctl{top:calc(var(--sat) + 12px);bottom:auto}
   .slotsel{max-width:none;padding:6px 2px}
 }
 .pbody{overflow-x:hidden}
+/* back-to-top: floats over the planner once you've scrolled a ways down */
+.totop{position:absolute;z-index:3;right:16px;bottom:16px;padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--panel);font:700 14px var(--body);
+  box-shadow:0 8px 24px rgba(0,30,60,.28);opacity:0;transform:translateY(12px) scale(.92);pointer-events:none;transition:opacity .2s ease,transform .25s cubic-bezier(.2,.9,.3,1.2)}
+.totop.show{opacity:.94;transform:none;pointer-events:auto}
+.totop:active{transform:scale(.94)}
+body[data-mv] .totop{bottom:calc(env(safe-area-inset-bottom,0px) + 76px)}   /* above the Map | Planner switch */
+body[data-mv="map"] .totop{display:none}
 .pbody .nm, .cm2, .logline, .pbody .note, .titem .nm2, .who{overflow-wrap:anywhere}
 .grip{padding:8px 0 2px;display:flex;justify-content:center}
 .grip i{width:40px;height:5px;border-radius:3px;background:var(--line)}
@@ -715,6 +722,7 @@ details.gdone>summary{cursor:pointer;font:700 13px var(--body);color:var(--ink-2
   <button class="grip" id="grip" aria-label="Expand or collapse the plan"><i></i></button>
   <div class="ptop"><button class="back" id="back" hidden aria-label="Back to the day plan">‹</button><h2 id="ptitle">Today</h2><button type="button" class="pfull" id="planFull" aria-pressed="false" aria-label="Full-screen planner" title="Full-screen planner (Esc to exit)">⤢</button></div>
   <div class="pbody" id="pbody"></div>
+  <button type="button" class="totop" id="totop" aria-label="Back to top" tabindex="-1">↑ Top</button>
 </aside>
 <div class="mapctl" id="mapctl" aria-label="Map tools"><button type="button" data-mz="in" aria-label="Zoom in">＋</button><button type="button" data-mz="out" aria-label="Zoom out">－</button><button type="button" data-mz="me" aria-label="Show where I am">◎</button><button type="button" data-mz="fs" aria-label="Full screen map" aria-pressed="false">⛶</button></div>
 <nav class="mview" id="mview" aria-label="Show the map or the planner"><button type="button" data-mv="map" aria-pressed="false">🗺️ Map</button><button type="button" data-mv="plan" aria-pressed="false">📋 Planner</button></nav>
@@ -2755,8 +2763,11 @@ function freshness(){
 }
 const PICKER_SEL='#pbody input[type=time], #pbody input[type=date], #pbody select';   // native pickers (time wheels, dropdowns) close if redrawn under them
 const busyEl = () => document.activeElement?.matches?.('#pbody [data-tin], #pbody [data-tin-free], '+PICKER_SEL);
+{ const pb=$('pbody'), tt=$('totop'), upd=()=>{ const on=pb.scrollTop>480; tt.classList.toggle('show',on); tt.tabIndex=on?0:-1; };
+  pb.addEventListener('scroll',upd,{passive:true}); window.MDM_TOTOP=upd;
+  tt.onclick=()=>pb.scrollTo({top:0, behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}); }
 $('pbody').addEventListener('focusout', ()=>setTimeout(()=>{ if(S.deferRender && !busyEl()) renderPanel(); }, 350));   // catch up once they're done (after any tap lands)
-function renderPanel(force){
+function renderPanel(force){ queueMicrotask(()=>window.MDM_TOTOP?.());
   const ae=document.activeElement;                          // don't wipe a meal or note someone is typing; redraw when they leave it
   if(!force && ae && ae.matches && ((ae.matches('#pbody [data-tin], #pbody [data-tin-free]') && (ae.value||ae.matches('[data-tin]'))) || ae.matches(PICKER_SEL))){ S.deferRender=true; return; }
   S.deferRender=false;
