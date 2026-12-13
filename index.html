@@ -170,6 +170,16 @@ body.fs .mapctl{top:calc(var(--sat) + 12px);bottom:auto}
 }
 .pbody{overflow-x:hidden}
 /* back-to-top: floats over the planner once you've scrolled a ways down */
+.pbody{overscroll-behavior-y:contain}
+/* pull-to-refresh: an arrow slides down as you pull, flips when it's far enough, spins while syncing */
+.ptr{position:absolute;z-index:4;left:50%;top:56px;width:38px;height:38px;border-radius:50%;background:var(--panel);box-shadow:0 4px 14px rgba(0,30,60,.22);
+  display:flex;align-items:center;justify-content:center;opacity:0;transform:translate(-50%,-44px);pointer-events:none}
+.ptr i{font:800 18px/1 var(--body);font-style:normal;color:var(--surf);transition:transform .2s ease}
+.ptr.ready i{transform:rotate(180deg)}
+.ptr.spin i{animation:ptrSpin .8s linear infinite}
+.ptr.spin i::before{content:'↻'}.ptr.spin i{font-size:0}.ptr.spin i::before{font-size:20px}
+.ptr-back{transition:transform .28s cubic-bezier(.2,.9,.3,1),opacity .28s ease}
+@keyframes ptrSpin{to{transform:rotate(360deg)}}
 .totop{position:absolute;z-index:3;right:16px;bottom:16px;padding:10px 16px;border-radius:999px;background:var(--ink);color:var(--panel);font:700 14px var(--body);
   box-shadow:0 8px 24px rgba(0,30,60,.28);opacity:0;transform:translateY(12px) scale(.92);pointer-events:none;transition:opacity .2s ease,transform .25s cubic-bezier(.2,.9,.3,1.2)}
 .totop.show{opacity:.94;transform:none;pointer-events:auto}
@@ -721,6 +731,7 @@ details.gdone>summary{cursor:pointer;font:700 13px var(--body);color:var(--ink-2
 <aside class="panel" id="panel">
   <button class="grip" id="grip" aria-label="Expand or collapse the plan"><i></i></button>
   <div class="ptop"><button class="back" id="back" hidden aria-label="Back to the day plan">‹</button><h2 id="ptitle">Today</h2><button type="button" class="pfull" id="planFull" aria-pressed="false" aria-label="Full-screen planner" title="Full-screen planner (Esc to exit)">⤢</button></div>
+  <div class="ptr" id="ptr" aria-hidden="true"><i>↓</i></div>
   <div class="pbody" id="pbody"></div>
   <button type="button" class="totop" id="totop" aria-label="Back to top" tabindex="-1">↑ Top</button>
 </aside>
@@ -3137,14 +3148,46 @@ startModes();
 function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="padding-top:14px">Loading the map…</p>'; }
 
 /* ---------- conditions data (refreshed daily by a scheduled task) ---------- */
-(async () => {
+async function loadConditions(){
   const get = n => fetch('data/'+n+'.json?v='+Date.now()).then(r=>r.ok?r.json():null).catch(()=>null);
   const [sn,su,ti,ev,sp] = await Promise.all(['snorkel','surf','tides','events','special-events'].map(get));
   if(ev && sp && Array.isArray(sp.items)) ev.special=sp.items; else if(!ev && sp) S.special=sp.items;
   if(sn && sn.regions && (!S.snorkel || (sn.date||'')>(S.snorkel.date||''))) S.snorkel=sn;
   S.surf=su; S.tides=ti; S.events=ev; S.dbState='ok'; renderAll();
-  loadSnorkel();
-})();
+  await loadSnorkel();
+}
+loadConditions();
+
+/* ---------- pull down on the planner to refresh: re-fetch conditions, weather and surf, and re-sync the trip ---------- */
+let refreshing=false;
+async function refreshAll(){
+  if(refreshing) return; refreshing=true;
+  try{
+    const jobs=[loadConditions(), loadWeather(), loadSwell(), loadSpots(), loadBuoys(), loadSummit()];
+    if(S.tripId) jobs.push(openTrip(S.tripId).then(()=>new Promise(r=>{ const t0=Date.now(), w=setInterval(()=>{ if(S.syncState!=='connecting' || Date.now()-t0>6000){ clearInterval(w); r(); } },100); })));
+    await Promise.race([Promise.allSettled(jobs), new Promise(r=>setTimeout(r,9000))]);
+    renderAll(); toast(S.tripId && S.syncState==='error' ? 'Refreshed — trip couldn’t sync, showing this device’s copy' : 'Up to date');
+  } finally { refreshing=false; } }
+{ const pb=$('pbody'), ptr=$('ptr'), panel=$('panel'), GO=70;
+  let y0=null, d=0, pulling=false;
+  const place=v=>{ d=v; pb.style.transform=v?`translateY(${v}px)`:''; ptr.style.transform=`translate(-50%,${v-44}px)`; ptr.style.opacity=Math.min(1,v/GO); ptr.classList.toggle('ready',v>=GO); };
+  const reset=()=>{ pb.classList.add('ptr-back'); ptr.classList.add('ptr-back'); place(0); setTimeout(()=>{ pb.classList.remove('ptr-back'); ptr.classList.remove('ptr-back'); },300); };
+  pb.addEventListener('touchstart',e=>{ y0=null; pulling=false;
+    if(refreshing || e.touches.length!==1 || pb.scrollTop>0 || document.body.dataset.mv==='map') return;
+    if(e.target.closest('input,select,textarea,[contenteditable],.maplibregl-map')) return;
+    y0=e.touches[0].clientY; ptr.style.top=$('panel').querySelector('.ptop').offsetHeight+'px'; },{passive:true});
+  pb.addEventListener('touchmove',e=>{ if(y0==null) return;
+    const dy=e.touches[0].clientY-y0;
+    if(!pulling && (dy<=0 || pb.scrollTop>0)){ y0=null; return; }   // an ordinary scroll
+    pulling=true; e.preventDefault(); place(Math.min(130, dy*0.5)); },{passive:false});
+  const end=async()=>{ if(!pulling){ y0=null; return; } pulling=false; y0=null;
+    if(d<GO){ reset(); return; }
+    pb.classList.add('ptr-back'); ptr.classList.add('ptr-back','spin'); place(56);
+    if(navigator.vibrate) try{ navigator.vibrate(10); }catch(e){}
+    const t0=Date.now(); await refreshAll(); await new Promise(r=>setTimeout(r,Math.max(0,600-(Date.now()-t0))));   // long enough to see it spin
+    ptr.classList.remove('spin'); reset(); };
+  pb.addEventListener('touchend',end); pb.addEventListener('touchcancel',end);
+}
 /* ---------- opening screen leaves once the page has settled: map drawn, fonts in, trip synced (at least ~1.2 s so it's seen; at most 4 s) ---------- */
 (function(){ const el=document.getElementById('splash'); if(!el) return; let idle=false, gone=false;
   try{ map.once('idle',()=>{ idle=true; }); }catch(e){ idle=true; }
@@ -3156,7 +3199,7 @@ function renderPanelPlaceholder(){ $('pbody').innerHTML='<p class="note" style="
 })();
 /* ---------- test hook: only with ?mdmtest in the URL (used by tests/, invisible otherwise) ---------- */
 if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF, TIDES, VENUES, METEORS, TOWNS,
-  todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
+  refreshAll, loadConditions, todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
   PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, setStay, stayPt, dirUrl, placeDest, pickStayOnMap, select, dayPlan, setFullMap, mealWho, dayComments, commentSummaries, printTrip, newPrivateLink, tripIdFrom, setPlanFull, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };

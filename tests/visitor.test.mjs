@@ -290,6 +290,35 @@ describe('trip planner (saved on this device)', ()=>{
     await page.context().close();
   });
 
+  test('pull down on the planner to refresh: the arrow slides down, flips, spins while everything re-syncs', async()=>{
+    const ctx=await browser.newContext({viewport:{width:390,height:844}, hasTouch:true, isMobile:true});
+    const page=await openPageIn(ctx, srv.url, {storage:VISITOR, openAll:false});
+    await makeTrip(page);
+    let got=[]; page.on('request', r=>{ const u=r.url(); if(/data\/(surf|events)\.json|open-meteo/.test(u)) got.push(u); });
+    const touch=(type,y)=>page.$eval('#pbody',(pb,[type,y])=>{ const t=new Touch({identifier:1,target:pb,clientX:200,clientY:y});
+      return pb.dispatchEvent(new TouchEvent(type,{touches:type==='touchend'?[]:[t],changedTouches:[t],cancelable:true,bubbles:true})); },[type,y]);
+    // a short pull springs back without refreshing
+    await touch('touchstart',300); await touch('touchmove',340); await touch('touchend',340);
+    await page.waitForTimeout(400); assert.equal(got.length, 0);
+    // a long pull: the arrow comes down and flips, the page follows the finger, and letting go refreshes
+    await touch('touchstart',300); assert.equal(await touch('touchmove',380), false, 'the pull is ours, not a scroll');
+    await touch('touchmove',460);
+    assert.equal(await page.$eval('#ptr', e=>e.classList.contains('ready')), true, 'arrow flips once it’s far enough');
+    assert.match(await page.$eval('#pbody', e=>e.style.transform), /translateY\(80px\)/);
+    await touch('touchend',460);
+    assert.equal(await page.$eval('#ptr', e=>e.classList.contains('spin')), true, 'spins while syncing');
+    await page.waitForFunction(()=>!document.getElementById('ptr').classList.contains('spin'), null, {timeout:12000});
+    assert.ok(got.some(u=>/data\/surf\.json/.test(u)) && got.some(u=>/open-meteo/.test(u)), 'conditions and weather re-fetched');
+    assert.match(await page.textContent('#toast'), /Up to date/);
+    await page.waitForTimeout(350); assert.equal(await page.$eval('#pbody', e=>e.style.transform), '', 'back in place');
+    // scrolled down, a downward swipe is just a scroll
+    await page.$eval('#pbody', e=>e.scrollTo(0,600)); got=[];
+    await touch('touchstart',300); assert.equal(await touch('touchmove',460), true); await touch('touchend',460);
+    await page.waitForTimeout(300); assert.equal(got.length, 0);
+    assert.deepEqual(page.errors, []);
+    await ctx.close();
+  });
+
   test('back to top: appears once you scroll down the agenda, and takes you back up', async()=>{
     for(const viewport of [{width:1280,height:900},{width:390,height:844}]){
       const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false, viewport});
