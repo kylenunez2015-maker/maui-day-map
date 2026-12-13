@@ -299,7 +299,7 @@ describe('trip planner (saved on this device)', ()=>{
       return pb.dispatchEvent(new TouchEvent(type,{touches:type==='touchend'?[]:[t],changedTouches:[t],cancelable:true,bubbles:true})); },[type,y]);
     // a short pull springs back without refreshing
     await touch('touchstart',300); await touch('touchmove',340); await touch('touchend',340);
-    await page.waitForTimeout(400); assert.equal(got.length, 0);
+    await page.waitForTimeout(400); assert.equal(got.filter(u=>/surf\.json/.test(u)).length, 0, 'no refresh');   // (weather may still be arriving from the page load)
     // a long pull: the arrow comes down and flips, the page follows the finger, and letting go refreshes
     await touch('touchstart',300); assert.equal(await touch('touchmove',380), false, 'the pull is ours, not a scroll');
     await touch('touchmove',460);
@@ -314,9 +314,34 @@ describe('trip planner (saved on this device)', ()=>{
     // scrolled down, a downward swipe is just a scroll
     await page.$eval('#pbody', e=>e.scrollTo(0,600)); got=[];
     await touch('touchstart',300); assert.equal(await touch('touchmove',460), true); await touch('touchend',460);
-    await page.waitForTimeout(300); assert.equal(got.length, 0);
+    await page.waitForTimeout(300); assert.equal(got.filter(u=>/surf\.json/.test(u)).length, 0);
     assert.deepEqual(page.errors, []);
     await ctx.close();
+  });
+
+  test('during the trip, past days fold into “Past days” so the plan looks ahead', async()=>{
+    const page=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
+    await makeTrip(page);   // Dec 1–4, then jump ahead to Thu Dec 3, 10 AM HST
+    await page.clock.setFixedTime(new Date('2026-12-03T20:00:00Z')); await inPage(page, m=>m.renderAll());
+    const top=await page.$$eval('#pbody > * .tdays:not(.pastdays .tdays) > .tripday, .tdays:not(.pastdays .tdays) > .tripday', els=>[...new Set(els.map(e=>e.id))]);
+    assert.deepEqual(top, ['tday-2026-12-03','tday-2026-12-04'], 'today first, then what’s ahead');
+    const arc=page.locator('details.pastdays');
+    assert.equal(await arc.getAttribute('open'), null, 'past days are folded away');
+    assert.match(await arc.locator('> summary').innerText(), /Past days[\s\S]*2 days · Tue Dec 1 – Wed Dec 2/);
+    assert.equal(await page.isVisible('#tday-2026-12-01'), false);
+    assert.deepEqual(await page.$$eval('.cal button.past', els=>els.map(e=>e.dataset.jump)), ['2026-12-01','2026-12-02']);
+    assert.equal(await page.$eval('.cal button.today', e=>e.dataset.jump), '2026-12-03');
+    // tapping a past date opens the archive and goes to it
+    await page.click('.cal [data-jump="2026-12-01"]');
+    await page.waitForFunction(()=>{ const r=document.getElementById('tday-2026-12-01').getBoundingClientRect(); return r.height>0; });
+    assert.equal(await arc.getAttribute('open'), '');
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+    // after the trip, every day shows again
+    const p2=await openPage(browser, srv.url, {storage:VISITOR, openAll:false});
+    await makeTrip(p2); await p2.clock.setFixedTime(new Date('2026-12-10T20:00:00Z')); await inPage(p2, m=>m.renderAll());
+    assert.equal(await p2.locator('details.pastdays').count(), 0); assert.equal(await p2.isVisible('#tday-2026-12-01'), true);
+    await p2.context().close();
   });
 
   test('back to top: appears once you scroll down the agenda, and takes you back up', async()=>{
