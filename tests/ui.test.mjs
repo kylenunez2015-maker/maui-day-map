@@ -120,6 +120,15 @@ describe('beaches', ()=>{
     assert.match(card, /🌊 Tides[\s\S]*(Low|High)[\s\S]*Mon Dec 14/); assert.match(card, /NOAA tide predictions, Mākena \(station 1615202\)/);
     assert.deepEqual(page.errors, []);
     await page.context().close();
+    // every beach's card has tides, in Kamaʻāina and on a visitor's map, with a one-line summary at the top for the phone preview
+    for(const storage of [{}, {'mdm-mode':'visitor'}]){
+      const p=await openPage(browser, srv.url, {openAll:false, now:'2026-12-13T20:00:00Z', storage});
+      await p.waitForFunction(()=>window.__mdm.S.tides && window.__mdm.S.hanaTides);
+      const missing=await inPage(p, async m=>{ const out=[]; for(const b of m.BEACHES){ m.select({type:'beach',id:b.id}); await new Promise(r=>setTimeout(r,10));
+        const pb=document.getElementById('pbody'); if(!pb.querySelector('svg.tchart') || !/^🌊 (Rising|Falling) · -?\d\.\d ft · next (Low|High) /.test(pb.querySelector('.btline')?.textContent||'')) out.push(b.id); } return out; });
+      assert.deepEqual(missing, [], JSON.stringify(storage)+': beach cards without tides');
+      await p.context().close();
+    }
     // if NOAA can't be reached, East Maui beaches fall back to Kahului (Hāna's reference station)
     const p2=await openPage(browser, srv.url, {openAll:false, now:'2026-12-13T20:00:00Z', tides:'fail'});
     await p2.waitForFunction(()=>window.__mdm.S.tides);

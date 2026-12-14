@@ -245,6 +245,7 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .lnk{color:var(--surf);font-weight:700;text-decoration:none}
 .lnk:hover{text-decoration:underline}
 .tday{padding:8px 0;border-top:1px solid var(--line)}
+.btline{margin:10px 0 0;font:600 13.5px var(--body);color:var(--ink);font-variant-numeric:tabular-nums}
 .btide{margin:10px 0 4px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--tide) 8%,var(--panel))}
 .btide h5{margin:0 0 6px;font:700 12.5px var(--body);color:var(--ink)}
 .btide h5 small{font-weight:600;color:var(--ink-3);margin-left:4px}
@@ -1984,6 +1985,12 @@ function beachTides(b, ds, full){
   const next=[1,2,3].map(i=>ymd(new Date(s0-HST+i*864e5+36e5))).filter(d=>P.some(p=>p.t>=dayStart(d)&&p.t<dayStart(d)+864e5));
   if(next.length) h+=next.map(d=>{ const s1=dayStart(d), L=dlab(d); return `<div class="tday"><div class="tdh"><b>${L.dow} ${L.md}</b></div><div class="tx">${P.filter(p=>p.t>=s1&&p.t<s1+864e5).map(chip).join('')}</div></div>`; }).join('');
   return h+`<p class="foot">${esc(src)} Heights above mean lower low water.</p></section>`; }
+function beachTideLine(b, ds){   // one line at the top of a beach's card, so it shows even in the phone's small map preview
+  const {k}=beachStation(b), P=preds(k); if(!P.length) return '';
+  const s0=dayStart(ds), lab=p=>`${p.type==='L'?'Low':'High'} ${hm(p.t)}`;
+  if(ds===todayStr()){ const now=Date.now(), h0=heightAt(now,P), h1=heightAt(now+6e5,P), nx=P.find(p=>p.t>now);
+    return `<p class="btline">🌊 ${h0!=null?`${h1>=h0?'Rising':'Falling'} · ${Math.abs(h0)<0.05?'0.0':h0.toFixed(1)} ft`:'Tides'}${nx?` · next ${lab(nx)}`:''}</p>`; }
+  const ex=P.filter(p=>p.t>=s0&&p.t<s0+864e5); return ex.length?`<p class="btline">🌊 ${ex.map(lab).join(' · ')}</p>`:''; }
 function southTides(ds){
   const P=preds('makena'); if(!P.length) return '<p class="note">Tide predictions are loading.</p>';
   const ws=lowWindows(ds,P), sh=t=>clock(t).replace(' AM','a').replace(' PM','p');
@@ -2003,7 +2010,7 @@ function beachesSection(ds){
 function beachCard(id){
   const b=BEACHES.find(x=>x.id===id); if(!b) return '';
   setTitle(b.short,true); const fav=favBeaches().has(id);
-  let h=`<p class="note" style="margin:12px 0 0">${esc(b.area)} · ${miTxt(milesFrom(b.lat,b.lng))} from ${esc(homeLabel())}</p>`;
+  let h=beachTideLine(b, activeDay())+`<p class="note" style="margin:6px 0 0">${esc(b.area)} · ${miTxt(milesFrom(b.lat,b.lng))} from ${esc(homeLabel())}</p>`;
   h+=`<div class="bbtns" style="margin-top:8px"><button type="button" class="tbtn${fav?' pri':''}" data-fav="${b.id}" aria-pressed="${fav}">${fav?'★ Favorite':'☆ Add to favorites'}</button><a class="tbtn" href="${esc(dirUrl(b.lat+','+b.lng))}" target="_blank" rel="noopener">🧭 Directions</a>${feePill(b)}</div>`;
   h+=beachTides(b, activeDay(), true);
   h+=`<section class="sec"><div class="sech"><h3>Amenities</h3></div>${beachFacts(b)}${safeUrl(b.src)?`<p class="note"><a href="${esc(b.src)}" target="_blank" rel="noopener">Source ↗</a></p>`:''}</section>`;
