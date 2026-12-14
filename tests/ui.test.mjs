@@ -91,6 +91,42 @@ describe('the brief', ()=>{
 });
 
 describe('beaches', ()=>{
+  test('each beach shows its tides: from Mākena, Kahului or Hāna by coast, in the list and on its card', async()=>{
+    const page=await openPage(browser, srv.url, {openAll:false, now:'2026-12-13T20:00:00Z'});   // Sun Dec 13, 10 AM HST (inside data/tides.json)
+    const sec=section(page,'Beaches'); await sec.locator('.sech').click();
+    const zone=z=>sec.locator(`details.bzone[data-keep="zone:${z}"]`);
+    await zone('south').locator('> summary').click();
+    const k3=zone('south').locator('details.beach[data-keep="all:kam3"]'); await k3.locator('summary .nm').click();
+    const tide=await k3.locator('.btide').innerText();
+    assert.match(tide, /Tides today[\s\S]*(Rising|Falling) now/); assert.match(tide, /(Low|High) \d{1,2}(:\d\d)?[ap] · -?\d\.\d ft/); assert.match(tide, /NOAA · Mākena/);
+    // the same times as Mākena's predictions for the day
+    const mk=await inPage(page, m=>{ const P=m.preds('makena'), s0=m.dayStart('2026-12-13'); return P.filter(p=>p.t>=s0&&p.t<s0+864e5).length; });
+    assert.equal(await k3.locator('.btide .tchip').count(), mk);
+    // north uses Kahului, west the nearest (Mākena, flagged), east Hāna straight from NOAA
+    await zone('north').locator('> summary').click(); await zone('north').locator('details.beach[data-keep="all:kanaha"] summary .nm').click();
+    assert.match(await zone('north').locator('details.beach[data-keep="all:kanaha"] .btide').innerText(), /NOAA · Kahului/);
+    await zone('west').locator('> summary').click(); const wb=zone('west').locator('details.beach').first(); await wb.locator('summary .nm').click();
+    assert.match(await wb.locator('.btide').innerText(), /NOAA · Mākena \(nearest station\)/);
+    await page.waitForFunction(()=>window.__mdm.S.hanaTides?.predictions?.length>0);
+    assert.equal(page.requests.noaa, 1);
+    await zone('east').locator('> summary').click(); const eb=zone('east').locator('details.beach[data-keep="all:waianapanapa"]'); await eb.locator('summary .nm').click();
+    assert.match(await eb.locator('.btide').innerText(), /NOAA · Hāna/);
+    const [hana,kah]=await inPage(page, m=>[m.preds('hana')[0].t, m.preds('kahului')[0].t]); assert.equal(hana-kah, 30*6e4, 'Hāna’s own predictions');
+    // the card from the map: chart, highs and lows, the next days, and the source
+    await zone('south').locator('details.beach[data-keep="all:wailea"] summary .nm').click();
+    await zone('south').locator('details.beach[data-keep="all:wailea"] [data-go="beach:wailea"]').click();
+    assert.equal(await page.locator('#pbody svg.tchart').count(), 1);
+    const card=await page.textContent('#pbody');
+    assert.match(card, /🌊 Tides[\s\S]*(Low|High)[\s\S]*Mon Dec 14/); assert.match(card, /NOAA tide predictions, Mākena \(station 1615202\)/);
+    assert.deepEqual(page.errors, []);
+    await page.context().close();
+    // if NOAA can't be reached, East Maui beaches fall back to Kahului (Hāna's reference station)
+    const p2=await openPage(browser, srv.url, {openAll:false, now:'2026-12-13T20:00:00Z', tides:'fail'});
+    await p2.waitForFunction(()=>window.__mdm.S.tides);
+    assert.match(await inPage(p2, m=>m.beachTides(m.BEACHES.find(b=>b.id==='waianapanapa'), '2026-12-13')), /Kahului/);
+    await p2.context().close();
+  });
+
   test('Beaches: South Maui zone, amenities per beach, favorites, and tides inside the section', async()=>{
     const page=await openPage(browser, srv.url, {openAll:false});
     const sec=section(page,'Beaches');

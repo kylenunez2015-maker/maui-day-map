@@ -245,6 +245,10 @@ ul.bul{margin:6px 0 0;padding-left:18px;line-height:1.55}
 .lnk{color:var(--surf);font-weight:700;text-decoration:none}
 .lnk:hover{text-decoration:underline}
 .tday{padding:8px 0;border-top:1px solid var(--line)}
+.btide{margin:10px 0 4px;padding:8px 10px;border-radius:10px;background:color-mix(in srgb,var(--tide) 8%,var(--panel))}
+.btide h5{margin:0 0 6px;font:700 12.5px var(--body);color:var(--ink)}
+.btide h5 small{font-weight:600;color:var(--ink-3);margin-left:4px}
+.btide .bsrc{display:block;margin-top:5px;font:500 11px var(--body);color:var(--ink-3)}
 .tday:first-of-type{border-top:0}
 .tdh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
 .tdh b{font-weight:700}
@@ -942,7 +946,7 @@ function aheadDays(){                                      // the next 5 days, s
 const activeDay = () => S.view==='today' ? todayStr() : S.day;
 
 /* ---------- tides ---------- */
-function preds(station){ const st=S.tides?.stations?.[station]; return st ? st.predictions.map(p=>({t:parseT(p.t),v:+p.v,type:p.type})) : []; }
+function preds(station){ const st = station==='hana' ? S.hanaTides : S.tides?.stations?.[station]; return st ? st.predictions.map(p=>({t:parseT(p.t),v:+p.v,type:p.type})) : []; }
 function heightAt(ms,P){
   for(let i=0;i<P.length-1;i++){ const a=P[i],b=P[i+1]; if(ms>=a.t && ms<=b.t){ const f=(ms-a.t)/(b.t-a.t); return (a.v+b.v)/2+(a.v-b.v)/2*Math.cos(Math.PI*f); } }
   return null;
@@ -1952,7 +1956,34 @@ function feePill(b){ return b.fee==='free'?'<span class="pill p-good">Free parki
 function beachRow(b, fav, key){
   const icons=[hasRest(b)&&'🚻', hasShower(b)&&'🚿', b.guard&&'🛟'].filter(Boolean).join('');
   return `<details class="beach" data-keep="${key}:${b.id}"${keepOpen(key+':'+b.id)}><summary><span class="nm">${esc(b.name)}<small>${esc(b.area)}</small></span><span class="bam" aria-label="${esc([hasRest(b)&&'restrooms',hasShower(b)&&'showers',b.guard&&'lifeguard'].filter(Boolean).join(', ')||'no facilities listed')}">${icons}</span><button type="button" class="bstar${fav?' on':''}" data-fav="${b.id}" aria-pressed="${fav}" aria-label="${fav?'Remove '+esc(b.short)+' from':'Add '+esc(b.short)+' to'} favorites">${fav?'★':'☆'}</button></summary>
-    <div class="bbody">${feePill(b)}${beachFacts(b)}<div class="bbtns"><button type="button" class="tbtn" data-go="beach:${b.id}" data-map>📍 Show on map</button>${safeUrl(b.src)?`<a class="tbtn" href="${esc(b.src)}" target="_blank" rel="noopener">Source ↗</a>`:''}${safeUrl(b.src2)?`<a class="tbtn" href="${esc(b.src2)}" target="_blank" rel="noopener">Parking rules ↗</a>`:''}</div></div></details>`; }
+    <div class="bbody">${feePill(b)}${beachFacts(b)}${beachTides(b, activeDay())}<div class="bbtns"><button type="button" class="tbtn" data-go="beach:${b.id}" data-map>📍 Show on map</button>${safeUrl(b.src)?`<a class="tbtn" href="${esc(b.src)}" target="_blank" rel="noopener">Source ↗</a>`:''}${safeUrl(b.src2)?`<a class="tbtn" href="${esc(b.src2)}" target="_blank" rel="noopener">Parking rules ↗</a>`:''}</div></div></details>`; }
+/* ---------- tides at each beach, from the NOAA prediction station for its stretch of coast.
+   Maui has three: Mākena (South), Kahului (North), Hāna (East). The West side has none, so it uses Mākena, the nearest along the coast. ---------- */
+const TIDE_STNS={ makena:{name:'Mākena', id:'1615202'}, kahului:{name:'Kahului', id:'1615680'}, hana:{name:'Hāna', id:'1615395'} };
+const ZONE_STN={ south:'makena', west:'makena', north:'kahului', east:'hana' };
+const HANA_KEY='mdm-tides-hana-v1';
+try{ const c=JSON.parse(localStorage.getItem(HANA_KEY)||'null'); if(c && c.predictions && Date.now()-c.at<12*36e5) S.hanaTides=c; }catch(e){}
+async function loadHanaTides(force){   // Hāna isn't in the daily tides file, so it comes straight from NOAA (cached 12 h)
+  if(!force && S.hanaTides && Date.now()-S.hanaTides.at<12*36e5) return;
+  const d=new Date(Date.now()-HST-864e5), b=d.getUTCFullYear()+String(d.getUTCMonth()+1).padStart(2,'0')+String(d.getUTCDate()).padStart(2,'0');
+  try{ const j=await fetchJSON('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=maui_day_map&begin_date='+b+'&range=840&datum=MLLW&station=1615395&time_zone=lst_ldt&units=english&interval=hilo&format=json',20000);
+    if(!Array.isArray(j?.predictions) || !j.predictions.length) throw new Error('no predictions');
+    S.hanaTides={id:'1615395', name:'Hana', at:Date.now(), predictions:j.predictions.map(p=>({t:p.t, v:p.v, type:p.type}))};
+    try{ localStorage.setItem(HANA_KEY, JSON.stringify(S.hanaTides)); }catch(e){}
+    renderAll(); }catch(e){ console.warn('[mdm] Hāna tides', e); } }
+function beachStation(b){ const k=ZONE_STN[b.zone]||'makena'; return (k==='hana' && !preds('hana').length) ? {k:'kahului', fallback:true} : {k}; }
+function beachTides(b, ds, full){
+  const {k,fallback}=beachStation(b), P=preds(k), st=TIDE_STNS[k], isToday=ds===todayStr();
+  const src=`NOAA tide predictions, ${st.name} (station ${st.id})${fallback?' while Hāna’s load':''}${b.zone==='west'?'. The West side has no NOAA station, so this is the nearest one along the coast; times there can differ a little':''}.`;
+  if(!P.length) return `<p class="note">Tide predictions are loading.</p>`;
+  const s0=dayStart(ds), ex=P.filter(p=>p.t>=s0&&p.t<s0+864e5), chip=p=>`<span class="tchip ${p.type==='H'?'hi':'lo'}"><b>${p.type==='L'?'Low':'High'}</b> ${hm(p.t)} · ${p.v.toFixed(1)} ft</span>`;
+  let now=''; if(isToday){ const h0=heightAt(Date.now(),P), h1=heightAt(Date.now()+6e5,P); if(h0!=null) now=`${h1>=h0?'↗ Rising':'↘ Falling'} now · ${Math.abs(h0)<0.05?'0.0':h0.toFixed(1)} ft`; }
+  if(!full) return `<div class="btide"><h5>🌊 Tides ${isToday?'today':esc(dayShort(ds))}${now?` <small>${now}</small>`:''}</h5><div class="tx">${ex.map(chip).join('')||'<span class="note">No tides listed for this day.</span>'}</div><small class="bsrc">NOAA · ${esc(st.name)}${b.zone==='west'?' (nearest station)':''}</small></div>`;
+  let h=`<section class="sec"><div class="sech"><h3>🌊 Tides</h3><small>${isToday?'Today':esc(dlab(ds).long)}${now?' · '+now:''}</small></div>`+tideChart(s0,P,[],isToday);
+  h+=`<dl class="kv">`+ex.map(p=>`<dt>${p.type==='L'?'Low':'High'}</dt><dd><span class="num">${clock(p.t)}</span> · ${p.v.toFixed(1)} ft</dd>`).join('')+`</dl>`;
+  const next=[1,2,3].map(i=>ymd(new Date(s0-HST+i*864e5+36e5))).filter(d=>P.some(p=>p.t>=dayStart(d)&&p.t<dayStart(d)+864e5));
+  if(next.length) h+=next.map(d=>{ const s1=dayStart(d), L=dlab(d); return `<div class="tday"><div class="tdh"><b>${L.dow} ${L.md}</b></div><div class="tx">${P.filter(p=>p.t>=s1&&p.t<s1+864e5).map(chip).join('')}</div></div>`; }).join('');
+  return h+`<p class="foot">${esc(src)} Heights above mean lower low water.</p></section>`; }
 function southTides(ds){
   const P=preds('makena'); if(!P.length) return '<p class="note">Tide predictions are loading.</p>';
   const ws=lowWindows(ds,P), sh=t=>clock(t).replace(' AM','a').replace(' PM','p');
@@ -1974,6 +2005,7 @@ function beachCard(id){
   setTitle(b.short,true); const fav=favBeaches().has(id);
   let h=`<p class="note" style="margin:12px 0 0">${esc(b.area)} · ${miTxt(milesFrom(b.lat,b.lng))} from ${esc(homeLabel())}</p>`;
   h+=`<div class="bbtns" style="margin-top:8px"><button type="button" class="tbtn${fav?' pri':''}" data-fav="${b.id}" aria-pressed="${fav}">${fav?'★ Favorite':'☆ Add to favorites'}</button><a class="tbtn" href="${esc(dirUrl(b.lat+','+b.lng))}" target="_blank" rel="noopener">🧭 Directions</a>${feePill(b)}</div>`;
+  h+=beachTides(b, activeDay(), true);
   h+=`<section class="sec"><div class="sech"><h3>Amenities</h3></div>${beachFacts(b)}${safeUrl(b.src)?`<p class="note"><a href="${esc(b.src)}" target="_blank" rel="noopener">Source ↗</a></p>`:''}</section>`;
   return h; }
 
@@ -3172,7 +3204,7 @@ async function loadConditions(){
   const [sn,su,ti,ev,sp] = await Promise.all(['snorkel','surf','tides','events','special-events'].map(get));
   if(ev && sp && Array.isArray(sp.items)) ev.special=sp.items; else if(!ev && sp) S.special=sp.items;
   if(sn && sn.regions && (!S.snorkel || (sn.date||'')>(S.snorkel.date||''))) S.snorkel=sn;
-  S.surf=su; S.tides=ti; S.events=ev; S.dbState='ok'; renderAll();
+  S.surf=su; S.tides=ti; S.events=ev; S.dbState='ok'; renderAll(); loadHanaTides();
   await loadSnorkel();
 }
 loadConditions();
@@ -3182,7 +3214,7 @@ let refreshing=false;
 async function refreshAll(){
   if(refreshing) return; refreshing=true;
   try{
-    const jobs=[loadConditions(), loadWeather(), loadSwell(), loadSpots(), loadBuoys(), loadSummit()];
+    const jobs=[loadConditions(), loadHanaTides(true), loadWeather(), loadSwell(), loadSpots(), loadBuoys(), loadSummit()];
     if(S.tripId) jobs.push(openTrip(S.tripId).then(()=>new Promise(r=>{ const t0=Date.now(), w=setInterval(()=>{ if(S.syncState!=='connecting' || Date.now()-t0>6000){ clearInterval(w); r(); } },100); })));
     await Promise.race([Promise.allSettled(jobs), new Promise(r=>setTimeout(r,9000))]);
     renderAll(); toast(S.tripId && S.syncState==='error' ? 'Refreshed — trip couldn’t sync, showing this device’s copy' : 'Up to date');
@@ -3218,7 +3250,7 @@ async function refreshAll(){
 })();
 /* ---------- test hook: only with ?mdmtest in the URL (used by tests/, invisible otherwise) ---------- */
 if(new URLSearchParams(location.search).has('mdmtest')) window.__mdm = { S, SURF, TIDES, VENUES, METEORS, TOWNS,
-  refreshAll, loadConditions, pastDays, todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
+  refreshAll, loadConditions, pastDays, beachTides, beachStation, loadHanaTides, todayStr, aheadDays, dlab, dayStart, dayDiff, preds, heightAt, tideWindows, rangeNums, surfFor, surfEstimate, modelSurf, liveSwell, swellTxt, swellPill, compass,
   parseSnorkel, loadSnorkel, recurringEvents, allEvents, eventItems, isRestaurant, altGC, coreWindow, mwSeason, mwStatus, mwNote,
   peakOn, meteorNote, moonAtPeak, night, wxInfo, deg, loadWeather, loadSwell, renderAll, BUOYS, SHORES, loadBuoys, shoreFromBuoys, swellLag, inArc, summitNight, loadSummit, skyWord, setLayer, SEC_LAYER,
   PLACES, WORK_END, SPOT_MODEL, exposure, breakingFt, spotFaceFt, faceRange, spotDay, loadSpots, calibrate, spotList, addSpot, printHTML, carriedActs, windRel, windRate, windFor, WIND_SPOTS, TOWN_HL, isRecurring, evSplit, timeLabel, slotsOf, actList, me, setMyName, useIdentity, holidayName, BEACHES, BEACH_ZONES, favBeaches, toggleFav, pickBeachZone, setMView, addSpotPick, matchSpot, daylight, sunArc, groceryAdd, groceryItems, setStay, stayPt, dirUrl, placeDest, pickStayOnMap, select, dayPlan, setFullMap, mealWho, dayComments, commentSummaries, printTrip, newPrivateLink, tripIdFrom, setPlanFull, aiContext, runAsk, setMode, createTrip, openTrip, tripWrite, toggleStar, tripWrite, tripDays, icsText, tripLink, get HOME(){ return HOME; }, get trip(){ return S.trip; }, get map(){ return typeof map!=='undefined' ? map : null; }, offWork, sunsetOn, afterWork, milesFrom, askAnswer, askCandidates, askDay, OPEN };

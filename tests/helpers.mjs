@@ -75,7 +75,7 @@ export async function openPageIn(ctx, base, opts={}){
   const { now=DEFAULT_NOW, weather='ok', swell='ok', snorkel='ok', buoys='ok', summit='ok', storage, openAll=true, hash='', query='', firebase=false, ai=null, spots='off' } = opts;
   const page = await ctx.newPage();
   page.errors=[]; page.on('pageerror',e=>page.errors.push(e.message));
-  page.requests={weather:0, swell:0, snorkel:0, buoys:0};
+  page.requests={weather:0, swell:0, snorkel:0, buoys:0, noaa:0};
   await page.clock.setFixedTime(new Date(now));
   // Most tests use the Kamaʻāina map; pass storage:{'mdm-mode':''} or a visitor setup to change that.
   const seed={ 'mdm-mode':'local', ...(storage||{}) };
@@ -102,6 +102,10 @@ export async function openPageIn(ctx, base, opts={}){
   await ctx.route('**/nominatim.openstreetmap.org/**', r=>{ const q=new URL(r.request().url()).searchParams.get('q')||''; page.geocodes.push(q);
     return r.fulfill({contentType:'application/json', headers:{'access-control-allow-origin':'*'}, body: /grand wailea/i.test(q) ? JSON.stringify([{lat:'20.68690',lon:'-156.44130',display_name:'Grand Wailea, 3850, Wailea Alanui Drive, Wailea, Maui County, Hawaii'}]) : '[]'}); });
   await ctx.route('**/data/snorkel.json*', r=>r.fulfill({status:404, body:''}));
+  // NOAA (Hāna tides come straight from it): Kahului's predictions shifted 30 minutes later, so they're tellable apart; tides:'fail' to break it
+  await ctx.route('**/api.tidesandcurrents.noaa.gov/**', r=>{ page.requests.noaa++; if(opts.tides==='fail') return r.fulfill({status:500, body:'down'});
+    const ti=JSON.parse(fs.readFileSync(path.join(ROOT,'data','tides.json'),'utf8')), sh=t=>{ const d=new Date(t.replace(' ','T')+':00Z'); d.setUTCMinutes(d.getUTCMinutes()+30); return d.toISOString().slice(0,16).replace('T',' '); };
+    return r.fulfill({contentType:'application/json', body:JSON.stringify({predictions:ti.stations.kahului.predictions.map(p=>({...p, t:sh(p.t)}))})}); });
   await ctx.route('**/thesnorkelstore.com/**', r=>{ page.requests.snorkel++; return snorkel==='ok'
     ? r.fulfill({contentType:'application/json', body:JSON.stringify([{modified:'2026-11-30T08:00:00', content:{rendered:fs.readFileSync(path.join(FIX,'snorkel.html'),'utf8')}}])})
     : r.fulfill({status:500,body:'down'}); });
