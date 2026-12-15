@@ -1,7 +1,7 @@
 {
-  "from": "2026-12-14",
-  "to": "2027-01-13",
-  "updated": "2026-12-14",
+  "from": "2026-12-15",
+  "to": "2027-01-14",
+  "updated": "2026-12-15",
   "sources": [
     "Maui Now",
     "The Shops at Wailea",
@@ -43,10 +43,26 @@
   ],
   "items": [
     {
+      "id": "wailea-village-farmers-market",
+      "title": "Wailea Village farmers’ market",
+      "days": [
+        "2026-12-15"
+      ],
+      "time": "8–11 AM",
+      "sort": 800,
+      "place": "Wailea Village, 100 Wailea Ike Dr",
+      "town": "Wailea",
+      "lat": 20.6905,
+      "lng": -156.433,
+      "desc": "Tuesday-morning farmers’ market in Wailea.",
+      "caveat": "From a monthly events roundup; map pin is approximate.",
+      "url": "https://www.mauiinformationguide.com/blog/maui-events-december/",
+      "recurring": true
+    },
+    {
       "id": "hui-marketplace",
       "title": "Hui Holiday Marketplace",
       "days": [
-        "2026-12-14",
         "2026-12-15",
         "2026-12-16",
         "2026-12-17",
@@ -71,7 +87,6 @@
       "id": "qkc-holiday-popups",
       "title": "Holiday pop-up shops",
       "days": [
-        "2026-12-14",
         "2026-12-15",
         "2026-12-16",
         "2026-12-17",
@@ -99,174 +114,6 @@
       "url": "https://www.hawaiipublicradio.org/community-calendar?category_id=252"
     },
     {
-      "id": "ultimate-air-toddler",
-      "title": "Toddler Time at Ultimate Air Maui",
-      "days": [
-        "2026-12-14",
-        "2026-12-18",
-        "2026-12-21"
-      ],
-      "time": "10 AM–12 PM",
-      "sort": 1000,
-      "place": "Ultimate Air Maui, 21 Laʻa St",
-      "town": "Wailuku",
-      "lat": 20.8866,
-      "lng": -156.4919,
-      "desc": "Trampoline-park time set aside for toddlers.",
-      "caveat": "Cost isn’t listed; map pin is approximate.",
-      "url": "https://mauifamilymagazine.com/event/ultimate-air-maui-toddler-time/2026-12-07/",
-      "recurring": true
-    },
-    {
-      "id": "south-shore-tiki-music",
-      "title": "Live music at South Shore Tiki Lounge",
-      "days": [
-        "2026-12-14",
-        "2026-12-15",
-        "2026-12-16",
-        "2026-12-17",
-        "2026-12-18",
-        "2026-12-19",
-        "2026-12-20",
-        "2026-12-21"
-      ],
-      "time": "4–6 PM daily",
-      "sort": 1600,
-      "place": "South Shore Tiki Lounge, 1913-J S Kīhei Rd",
-      "town": "Kīhei",
-      "lat": 20.7402,
-      "lng": -156.4546,
-      "desc": "Live music every day 4–6 PM, plus 7:30–9:30 PM Sunday–Thursday. Friday and Saturday have a DJ and dancing until midnight.",
-      "caveat": "Cover and age rules aren’t listed; map pin is approximate.",
-      "url": "https://www.southshoretiki.com/",
-      "category": "restaurant",
-      "recurring": true
-    },
-    {
-      "id": "qkc-baldwin-band",
-      "title": "Baldwin High School Band and Choir",
-      "days": [
-        "2026-12-14"
-      ],
-      "time": "",
-      "sort": 1700,
-      "place": "Queen Kaʻahumanu Center, 275 W Kaʻahumanu Ave",
-      "town": "Kahului",
-      "lat": 20.8868,
-      "lng": -156.4767,
-      "desc": "Holiday performance by H.P. Baldwin High students.",
-      "caveat": "Time and stage aren’t given in the announcement.",
-      "url": "https://mauinow.com/2026/11/25/queen-ka%CA%BBahumanu-center-rings-in-holiday-season-with-festive-events-shopping-opportunities/"
-    },
-    {
-      "id": "mbc-kihei-2026-12-14",
-      "title": "Live music: M.i.G",
-      "days": [
-        "2026-12-14"
-      ],
-      "time": "6–8 PM",
-      "sort": 1800,
-      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
-      "town": "Kīhei",
-      "lat": 20.7445,
-      "lng": -156.444,
-      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei; all ages welcome. Happy hour is 3–5 PM daily.",
-      "url": "https://www.mbcrestaurants.com/kihei/?e=all",
-      "category": "restaurant"
-    },
-    {
-      "id": "cabaret-christmas-iao",
-      "title": "ONO: A Very Cabaret Christmas",
-      "days": [
-        "2026-12-14"
-      ],
-      "time": "6:30–8 PM",
-      "sort": 1830,
-      "place": "Historic ʻĪao Theater, 68 N Market St",
-      "town": "Wailuku",
-      "lat": 20.8886,
-      "lng": -156.5043,
-      "desc": "Free holiday show with the burlesque troupe Cabaret & Cocktails and Waikapū Danceworks. Rated PG, so better for grown-ups and older kids.",
-      "url": "https://www.calendarmaui.com/php/event-detail.php?event_id=37507"
-    },
-    {
-      "id": "lifes-a-beach-karaoke",
-      "title": "Karaoke at Life’s a Beach",
-      "days": [
-        "2026-12-14",
-        "2026-12-15",
-        "2026-12-16",
-        "2026-12-17",
-        "2026-12-18",
-        "2026-12-19",
-        "2026-12-20",
-        "2026-12-21"
-      ],
-      "time": "7 PM–close",
-      "sort": 1900,
-      "place": "Life’s a Beach, 1913 S Kīhei Rd",
-      "town": "Kīhei",
-      "lat": 20.7404,
-      "lng": -156.4548,
-      "desc": "Karaoke every night at this Kīhei bar; no cover on Tuesdays and Fridays.",
-      "caveat": "Age limit isn’t listed; best as a grown-ups’ night. Map pin is approximate.",
-      "url": "https://www.mauibars.com/",
-      "category": "restaurant",
-      "recurring": true
-    },
-    {
-      "id": "pbcb-comedy-open-mic",
-      "title": "Comedy Open Mic",
-      "days": [
-        "2026-12-14",
-        "2026-12-21"
-      ],
-      "time": "7 PM",
-      "sort": 1900,
-      "desc": "Weekly comedy open mic; sign-ups start at 6:30 PM.",
-      "caveat": "Age limit and cover aren’t listed; content may not suit keiki.",
-      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
-      "town": "Pāʻia",
-      "lat": 20.9106,
-      "lng": -156.3817,
-      "category": "restaurant",
-      "url": "https://www.paiabaycoffeeandbar.com/event",
-      "recurring": true
-    },
-    {
-      "id": "steel-pan-caribbean-christmas",
-      "title": "Valley Isle Steel Pan Band: Caribbean Christmas",
-      "days": [
-        "2026-12-14"
-      ],
-      "time": "7 PM",
-      "sort": 1900,
-      "place": "ProArts Playhouse, Azeka Plaza, 1280 S Kīhei Rd",
-      "town": "Kīhei",
-      "lat": 20.7622,
-      "lng": -156.4573,
-      "desc": "Holiday music on steel pans.",
-      "caveat": "From a monthly events guide; it isn’t on the ProArts events page we checked, so confirm with the theater. Cost isn’t listed.",
-      "url": "https://www.mauiinformationguide.com/blog/maui-events-december/"
-    },
-    {
-      "id": "wailea-village-farmers-market",
-      "title": "Wailea Village farmers’ market",
-      "days": [
-        "2026-12-15"
-      ],
-      "time": "8–11 AM",
-      "sort": 800,
-      "place": "Wailea Village, 100 Wailea Ike Dr",
-      "town": "Wailea",
-      "lat": 20.6905,
-      "lng": -156.433,
-      "desc": "Tuesday-morning farmers’ market in Wailea.",
-      "caveat": "From a monthly events roundup; map pin is approximate.",
-      "url": "https://www.mauiinformationguide.com/blog/maui-events-december/",
-      "recurring": true
-    },
-    {
       "id": "lahaina-bookmobile-storytime",
       "title": "Lahaina Storytime at the Bookmobile",
       "days": [
@@ -281,6 +128,31 @@
       "desc": "Free half-hour storytime with simple stories and songs, presented by Lahaina Library.",
       "caveat": "Map pin is approximate.",
       "url": "https://www.mauimagazine.net/events"
+    },
+    {
+      "id": "south-shore-tiki-music",
+      "title": "Live music at South Shore Tiki Lounge",
+      "days": [
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20",
+        "2026-12-21",
+        "2026-12-22"
+      ],
+      "time": "4–6 PM daily",
+      "sort": 1600,
+      "place": "South Shore Tiki Lounge, 1913-J S Kīhei Rd",
+      "town": "Kīhei",
+      "lat": 20.7402,
+      "lng": -156.4546,
+      "desc": "Live music every day 4–6 PM, plus 7:30–9:30 PM Sunday–Thursday. Friday and Saturday have a DJ and dancing until midnight.",
+      "caveat": "Cover and age rules aren’t listed; map pin is approximate.",
+      "url": "https://www.southshoretiki.com/",
+      "category": "restaurant",
+      "recurring": true
     },
     {
       "id": "napili-keiki-hula",
@@ -317,7 +189,7 @@
     },
     {
       "id": "mbc-kihei-2026-12-15",
-      "title": "Live music: Kevin Coloso",
+      "title": "Live music: Gabi June",
       "days": [
         "2026-12-15"
       ],
@@ -330,6 +202,31 @@
       "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei; all ages welcome. Happy hour is 3–5 PM daily.",
       "url": "https://www.mbcrestaurants.com/kihei/?e=all",
       "category": "restaurant"
+    },
+    {
+      "id": "lifes-a-beach-karaoke",
+      "title": "Karaoke at Life’s a Beach",
+      "days": [
+        "2026-12-15",
+        "2026-12-16",
+        "2026-12-17",
+        "2026-12-18",
+        "2026-12-19",
+        "2026-12-20",
+        "2026-12-21",
+        "2026-12-22"
+      ],
+      "time": "7 PM–close",
+      "sort": 1900,
+      "place": "Life’s a Beach, 1913 S Kīhei Rd",
+      "town": "Kīhei",
+      "lat": 20.7404,
+      "lng": -156.4548,
+      "desc": "Karaoke every night at this Kīhei bar; no cover on Tuesdays and Fridays.",
+      "caveat": "Age limit isn’t listed; best as a grown-ups’ night. Map pin is approximate.",
+      "url": "https://www.mauibars.com/",
+      "category": "restaurant",
+      "recurring": true
     },
     {
       "id": "jake-shimabukuro-holidays",
@@ -461,7 +358,7 @@
     },
     {
       "id": "mbc-kihei-2026-12-16",
-      "title": "Live music: Brian & Carisa Santana",
+      "title": "Live music: Kevin Coloso",
       "days": [
         "2026-12-16"
       ],
@@ -707,6 +604,24 @@
       "url": "https://proartsmaui.org/all-events/list/"
     },
     {
+      "id": "ultimate-air-toddler",
+      "title": "Toddler Time at Ultimate Air Maui",
+      "days": [
+        "2026-12-18",
+        "2026-12-21"
+      ],
+      "time": "10 AM–12 PM",
+      "sort": 1000,
+      "place": "Ultimate Air Maui, 21 Laʻa St",
+      "town": "Wailuku",
+      "lat": 20.8866,
+      "lng": -156.4919,
+      "desc": "Trampoline-park time set aside for toddlers.",
+      "caveat": "Cost isn’t listed; map pin is approximate.",
+      "url": "https://mauifamilymagazine.com/event/ultimate-air-maui-toddler-time/2026-12-07/",
+      "recurring": true
+    },
+    {
       "id": "outrigger-kaanapali-santa",
       "title": "Santa arrives by outrigger canoe in Kāʻanapali",
       "days": [
@@ -808,7 +723,7 @@
     },
     {
       "id": "mbc-kihei-2026-12-18",
-      "title": "Live music: Peter & Josh",
+      "title": "Live music: M.i.G",
       "days": [
         "2026-12-18"
       ],
@@ -1284,6 +1199,40 @@
       "category": "restaurant"
     },
     {
+      "id": "pbcb-comedy-open-mic",
+      "title": "Comedy Open Mic",
+      "days": [
+        "2026-12-21"
+      ],
+      "time": "7 PM",
+      "sort": 1900,
+      "desc": "Weekly comedy open mic; sign-ups start at 6:30 PM.",
+      "caveat": "Age limit and cover aren’t listed; content may not suit keiki.",
+      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
+      "town": "Pāʻia",
+      "lat": 20.9106,
+      "lng": -156.3817,
+      "category": "restaurant",
+      "url": "https://www.paiabaycoffeeandbar.com/event",
+      "recurring": true
+    },
+    {
+      "id": "mbc-kihei-2026-12-22-lunch",
+      "title": "Live music: Carisa Santana",
+      "days": [
+        "2026-12-22"
+      ],
+      "time": "12–2 PM",
+      "sort": 1200,
+      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
+      "town": "Kīhei",
+      "lat": 20.7445,
+      "lng": -156.444,
+      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei; all ages welcome. Happy hour is 3–5 PM daily.",
+      "url": "https://www.mbcrestaurants.com/kihei/?e=all",
+      "category": "restaurant"
+    },
+    {
       "id": "sheraton-maui-holiday-performances",
       "title": "Holiday performances at Sheraton Maui",
       "days": [
@@ -1300,6 +1249,22 @@
       "desc": "Dec 22: Kamehameha Schools Maui Hawaiian Ensemble. Dec 26: Jazz Maui. Dec 27: Maui Taiko.",
       "caveat": "Times, cost, parking and public access aren’t stated; call the resort first.",
       "url": "https://event.marriott.com/hnmsi-sheraton-maui-resort-and-spa/events"
+    },
+    {
+      "id": "mbc-kihei-2026-12-22",
+      "title": "Live music: Randall Rospond",
+      "days": [
+        "2026-12-22"
+      ],
+      "time": "6–8 PM",
+      "sort": 1800,
+      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
+      "town": "Kīhei",
+      "lat": 20.7445,
+      "lng": -156.444,
+      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei; all ages welcome. Happy hour is 3–5 PM daily.",
+      "url": "https://www.mbcrestaurants.com/kihei/?e=all",
+      "category": "restaurant"
     },
     {
       "id": "shops-mele-kalikimaka-show",
