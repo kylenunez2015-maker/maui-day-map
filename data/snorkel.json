@@ -1,29 +1,29 @@
 {
-  "date": "2026-12-16",
+  "date": "2026-12-17",
   "source": "The Snorkel Store Maui Snorkel Report",
   "regions": {
     "northwest": {
-      "rating": 0.0,
+      "rating": 1.5,
       "notes": [
-        "High Surf Warning. Waves are forecast to grow throughout the day, becoming enormous. Ocean conditions can become extremely dangerous with very little warning.",
-        "We highly recommend staying out of the ocean throughout this zone today, even if the waves appear smaller at times. Please stay well back from the shoreline.",
-        "Scattered showers and breezy conditions are expected."
+        "The surf has dropped slightly, but powerful waves and dangerous currents continue to impact most beaches.",
+        "Kapalua Bay has the smallest waves, though occasional larger sets and very strong currents are still a concern. Honolua Bay is much too rough and dangerous.",
+        "We recommend staying out of the ocean in this zone today. Expect breezy conditions with scattered showers."
       ]
     },
     "kaanapali": {
-      "rating": 6.0,
+      "rating": 7.0,
       "notes": [
-        "Surf could increase and become hazardous due to the powerful northwest swell. While neighboring islands usually block swells from this direction, it is so large that waves could make it into Ka’anapali.",
-        "The south face of Black Rock is looking calm and clear. Always avoid swimming beyond the point, where currents are strong. Kahekili Beach is also looking nice early. Watch closely for changes in surf and currents.",
-        "Mostly sunny skies are expected."
+        "Light morning winds are keeping the ocean surface smooth, and visibility is looking good. While most waves are fairly small, they're breaking with some force along sections of the shoreline. Keep an eye out for occasional larger sets.",
+        "The south face of Black Rock has nice visibility, though currents become very strong beyond the point. Water clarity has also improved at Kahekili Beach as the surf has eased.",
+        "Watch for changes as winds increase throughout the day."
       ]
     },
     "south": {
       "rating": 8.0,
       "notes": [
-        "It's looking like a great morning for snorkeling with calm water from the Kamaole beaches through Wailea and down to Makena Landing.",
-        "Small waves and light winds are expected for much of the day. Winds could pick up this afternoon, making the water rougher, and there's a slight chance of increasing surf much later in the day.",
-        "Keep an eye on changing ocean conditions and be cautious not to swim too far out."
+        "Overall, conditions are looking really nice this morning with light winds and mostly small waves.",
+        "Some surf is breaking along the shoreline, with the smallest waves along Kamaole 1, Kamaole 2, Ulua Beach and Makena Landing. The morning high tide is leaving very little exposed sand at some beaches.",
+        "Expect sunshine with a chance of increasing clouds and breezier conditions this afternoon."
       ]
     }
   }
