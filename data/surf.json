@@ -1,15 +1,15 @@
 {
-  "issued": "3:10 PM HST Tue Dec 22",
+  "issued": "3:48 AM HST Thu Dec 24",
   "source": "NWS Honolulu surf forecast (SRF) + Open-Meteo marine",
   "days": {
-    "2026-12-23": {
+    "2026-12-24": {
       "north": {
-        "am": "9-12",
-        "pm": "12-16"
+        "am": "20-25",
+        "pm": "20-25"
       },
       "west": {
         "am": "3-5",
-        "pm": "3-5"
+        "pm": "4-6"
       },
       "south": {
         "am": "1-3",
@@ -20,16 +20,41 @@
         "pm": "3-5"
       },
       "swell": {
-        "north": "NNW 3.6 ft @ 14s (model, 7 AM)",
-        "south": "NNW 1.6 ft @ 11s (model, 7 AM)",
-        "west": "NNE 1.5 ft @ 11s (model, 7 AM)",
-        "east": "E 4.8 ft @ 7s (model, 7 AM)"
+        "north": "NNW 4.7 ft @ 12s (model, 7 AM)",
+        "south": "WNW 1.9 ft @ 10s (model, 7 AM)",
+        "west": "NNW 1.7 ft @ 12s (model, 7 AM)",
+        "east": "E 4.9 ft @ 6s (model, 7 AM)"
       },
-      "warning": "High Surf Advisory for north-facing shores"
+      "warning": "High Surf Warning for north-facing shores"
+    },
+    "2026-12-25": {
+      "north": {
+        "am": "20-25",
+        "pm": "20-25"
+      },
+      "west": {
+        "am": "4-6",
+        "pm": "4-6"
+      },
+      "south": {
+        "am": "1-3",
+        "pm": "1-3"
+      },
+      "east": {
+        "am": "3-5",
+        "pm": "3-5"
+      },
+      "swell": {
+        "north": "NNW 6.4 ft @ 12s (model, 7 AM)",
+        "south": "NW 2.1 ft @ 10s (model, 7 AM)",
+        "west": "ESE 2.2 ft @ 9s (model, 7 AM)",
+        "east": "NE 5.0 ft @ 9s (model, 7 AM)"
+      },
+      "warning": "High Surf Warning for north-facing shores"
     }
   },
   "outlook": {
-    "north": "A reinforcing northwest swell arrives Wednesday night and could bring warning-level surf to exposed north shores Thursday into Friday. Northerly swells keep surf elevated through the weekend.",
-    "south": "South-facing shores stay tiny to small through the forecast period."
+    "north": "A large, long-period northwest swell peaks today into Friday with warning-level surf on north-facing shores. Another large north-northwest swell keeps surf high through the weekend, with more large swells possible into early next week.",
+    "south": "South-facing shores stay small through the period."
   }
 }
