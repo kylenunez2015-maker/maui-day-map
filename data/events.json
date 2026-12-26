@@ -1,7 +1,7 @@
 {
-  "from": "2026-12-25",
-  "to": "2027-01-24",
-  "updated": "2026-12-25",
+  "from": "2026-12-26",
+  "to": "2027-01-25",
+  "updated": "2026-12-26",
   "sources": [
     "Maui Now",
     "The Shops at Wailea",
@@ -49,189 +49,11 @@
     "AllEvents",
     "Maui OnStage",
     "Japanese Cultural Society of Maui",
-    "Aloha Calendar"
+    "Aloha Calendar",
+    "Fever (Candlelight Concerts)",
+    "Maui Book It events calendar"
   ],
   "items": [
-    {
-      "id": "grand-wailea-christmas-services-2026",
-      "title": "Christmas Day services at the Seaside Chapel",
-      "days": [
-        "2026-12-25"
-      ],
-      "time": "8 AM & 10 AM",
-      "sort": 800,
-      "place": "Grand Wailea, Seaside Chapel",
-      "town": "Wailea",
-      "lat": 20.6863,
-      "lng": -156.4446,
-      "desc": "Christmas morning services in the oceanfront chapel. Open to the public.",
-      "url": "https://grandwailea.com/festive"
-    },
-    {
-      "id": "haliimaile-christmas-buffet",
-      "title": "Christmas buffet at Haliʻimaile General Store",
-      "days": [
-        "2026-12-25"
-      ],
-      "time": "From 8 AM",
-      "sort": 800,
-      "place": "Haliʻimaile General Store, 900 Haliʻimaile Rd",
-      "town": "Makawao",
-      "lat": 20.871,
-      "lng": -156.3457,
-      "desc": "Christmas Day buffet at the Upcountry restaurant.",
-      "caveat": "Price and end time aren’t listed; call to reserve. Map pin is approximate.",
-      "url": "https://allevents.in/makawao/christmas-buffet/200030953384348",
-      "category": "restaurant"
-    },
-    {
-      "id": "st-theresa-christmas-masses",
-      "title": "Christmas Masses at St. Theresa Church",
-      "days": [
-        "2026-12-25"
-      ],
-      "time": "Dec 24: 5, 7 (Spanish) & 10 PM; Dec 25: 7:30 & 10 AM",
-      "sort": 1000,
-      "place": "St. Theresa Church, 25 W Lipoa St",
-      "town": "Kīhei",
-      "lat": 20.7497,
-      "lng": -156.4537,
-      "desc": "Christmas Eve and Christmas morning Masses in Kīhei; the 7 PM Mass on Christmas Eve is in Spanish.",
-      "caveat": "From a Maui holiday guide; confirm times with the church. Map pin is approximate.",
-      "url": "https://www.govisithawaii.com/maui-christmas-events-activities/"
-    },
-    {
-      "id": "andaz-santa-canoe",
-      "title": "Santa arrives by canoe at Mōkapu Beach",
-      "days": [
-        "2026-12-25"
-      ],
-      "time": "10 AM",
-      "sort": 1000,
-      "place": "Mōkapu Beach (Andaz Maui)",
-      "town": "Wailea",
-      "lat": 20.6935,
-      "lng": -156.4438,
-      "desc": "Christmas morning canoe arrival, viewable from the public beach.",
-      "caveat": "From a Maui holiday guide; confirm with the resort.",
-      "url": "https://www.govisithawaii.com/maui-christmas-events-activities/"
-    },
-    {
-      "id": "grand-wailea-christmas-football",
-      "title": "Christmas Day football viewing at Olivine",
-      "days": [
-        "2026-12-25"
-      ],
-      "time": "10 AM",
-      "sort": 1000,
-      "place": "Olivine, Grand Wailea",
-      "town": "Wailea",
-      "lat": 20.6866,
-      "lng": -156.4433,
-      "desc": "Holiday football on the screens at Grand Wailea’s Olivine restaurant. Open to the public.",
-      "caveat": "Prices and parking aren’t listed.",
-      "url": "https://www.grandwailea.com/festive",
-      "category": "restaurant"
-    },
-    {
-      "id": "grand-wailea-christmas-brunch",
-      "title": "Christmas Day brunch at Grand Wailea",
-      "days": [
-        "2026-12-25"
-      ],
-      "time": "11 AM–2 PM",
-      "sort": 1100,
-      "place": "Grand Wailea, Haleakalā Gardens",
-      "town": "Wailea",
-      "lat": 20.6866,
-      "lng": -156.4433,
-      "desc": "Christmas brunch open to the public; reserve through OpenTable.",
-      "caveat": "Price and parking aren’t listed.",
-      "url": "https://www.grandwailea.com/festive",
-      "category": "restaurant"
-    },
-    {
-      "id": "hale-kau-kau-christmas-dinner",
-      "title": "Community Christmas dinner at Hale Kau Kau",
-      "days": [
-        "2026-12-25"
-      ],
-      "time": "12–2 PM",
-      "sort": 1200,
-      "place": "St. Theresa Church, 25 W Lipoa St",
-      "town": "Kīhei",
-      "lat": 20.7497,
-      "lng": -156.4537,
-      "desc": "Christmas Day meal served by the Hale Kau Kau ministry; anyone who wants a meal is welcome.",
-      "caveat": "Cost and parking aren’t mentioned; call 808-875-8754 with questions. Map pin is approximate.",
-      "url": "https://mauinow.com/2026/12/18/hale-kau-kau-to-serve-christmas-dinner-in-kihei-open-to-everyone/"
-    },
-    {
-      "id": "mbc-kihei-2026-12-25-lunch",
-      "title": "Live music: Kevin Coloso",
-      "days": [
-        "2026-12-25"
-      ],
-      "time": "12–2 PM",
-      "sort": 1200,
-      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
-      "town": "Kīhei",
-      "lat": 20.7445,
-      "lng": -156.444,
-      "desc": "Kevin Coloso plays in the main dining room at Maui Brewing Co. Kīhei.",
-      "caveat": "Listed for Christmas Day; call to confirm hours.",
-      "url": "https://www.mbcrestaurants.com/kihei/?e=all",
-      "category": "restaurant"
-    },
-    {
-      "id": "hyatt-holiday-village",
-      "title": "Halona Kai Holiday Village",
-      "days": [
-        "2026-12-25"
-      ],
-      "time": "5 PM",
-      "sort": 1700,
-      "place": "Hyatt Regency Maui, 200 Nohea Kai Dr",
-      "town": "Kāʻanapali",
-      "lat": 20.913,
-      "lng": -156.6945,
-      "desc": "Ticketed outdoor holiday movie with buffet dinner, popcorn and a Santa photo.",
-      "caveat": "Ticket price and parking aren’t listed.",
-      "url": "https://www.hyatt.com/hyatt-regency/en-US/oggrm-hyatt-regency-maui-resort-and-spa/festive"
-    },
-    {
-      "id": "mbc-kihei-2026-12-25",
-      "title": "Live music: M.i.G",
-      "days": [
-        "2026-12-25"
-      ],
-      "time": "6–8 PM",
-      "sort": 1800,
-      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
-      "town": "Kīhei",
-      "lat": 20.7445,
-      "lng": -156.444,
-      "desc": "M.i.G plays in the main dining room at Maui Brewing Co. Kīhei.",
-      "caveat": "Listed for Christmas Day; call to confirm hours.",
-      "url": "https://www.mbcrestaurants.com/kihei/?e=all",
-      "category": "restaurant"
-    },
-    {
-      "id": "hyatt-santa-watch-stars",
-      "title": "Tour of the Stars Santa Watch",
-      "days": [
-        "2026-12-25"
-      ],
-      "time": "8, 9, 10 & 11 PM",
-      "sort": 2000,
-      "place": "Hyatt Regency Maui, 200 Nohea Kai Dr",
-      "town": "Kāʻanapali",
-      "lat": 20.913,
-      "lng": -156.6945,
-      "desc": "Rooftop stargazing with a Santa-spotting theme, led by a NASA Solar System Ambassador. Book ahead; depends on clouds and weather.",
-      "caveat": "Price, parking and access for non-guests aren’t stated; call the resort first.",
-      "url": "https://www.hyatt.com/hyatt-regency/en-US/oggrm-hyatt-regency-maui-resort-and-spa/festive"
-    },
     {
       "id": "qkc-holiday-popups",
       "title": "Holiday pop-up shops",
@@ -257,7 +79,9 @@
       "title": "Toddler Time at Ultimate Air Maui",
       "days": [
         "2026-12-26",
-        "2026-12-28"
+        "2026-12-28",
+        "2027-01-01",
+        "2027-01-02"
       ],
       "time": "10 AM–12 PM",
       "sort": 1000,
@@ -266,7 +90,7 @@
       "lat": 20.8866,
       "lng": -156.4919,
       "desc": "Trampoline-park time set aside for toddlers.",
-      "caveat": "Cost isn’t listed; map pin is approximate.",
+      "caveat": "Cost isn’t listed; map pin is approximate; New Year’s Day hours may differ, so call ahead.",
       "url": "https://mauifamilymagazine.com/event/ultimate-air-maui-toddler-time/2026-12-07/",
       "recurring": true
     },
@@ -274,7 +98,8 @@
       "id": "lahaina-arts-society-fair",
       "title": "Lahaina Arts Society Fine Arts Fair",
       "days": [
-        "2026-12-26"
+        "2026-12-26",
+        "2027-01-02"
       ],
       "time": "10 AM–3 PM",
       "sort": 1000,
@@ -291,7 +116,8 @@
       "id": "pbcb-jazz-brunch",
       "title": "Jazz Brunch",
       "days": [
-        "2026-12-26"
+        "2026-12-26",
+        "2027-01-02"
       ],
       "time": "11 AM–1 PM",
       "sort": 1100,
@@ -325,7 +151,8 @@
       "id": "cannery-saturday-magic-hula",
       "title": "Free magic show and hula show at Lahaina Cannery",
       "days": [
-        "2026-12-26"
+        "2026-12-26",
+        "2027-01-02"
       ],
       "time": "12–2 PM",
       "sort": 1200,
@@ -891,6 +718,24 @@
       "url": "https://www.mbcrestaurants.com/kihei/?e=all"
     },
     {
+      "id": "pbcb-trivia-night",
+      "title": "Trivia Night",
+      "days": [
+        "2026-12-30"
+      ],
+      "time": "6–8 PM",
+      "sort": 1800,
+      "desc": "Weekly trivia night at the Pāʻia café-bar.",
+      "caveat": "Cost and age limits aren’t listed.",
+      "recurring": true,
+      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
+      "town": "Pāʻia",
+      "lat": 20.9124,
+      "lng": -156.3807,
+      "category": "restaurant",
+      "url": "https://www.paiabaycoffeeandbar.com/event"
+    },
+    {
       "id": "kahumoku-slack-key-show",
       "title": "George Kahumoku Jr. Slack Key Guitar Show",
       "days": [
@@ -1167,6 +1012,24 @@
       "category": "restaurant"
     },
     {
+      "id": "pbcb-friday-night-live",
+      "title": "Friday Night Live!",
+      "days": [
+        "2027-01-01"
+      ],
+      "time": "7–11 PM",
+      "sort": 1900,
+      "desc": "Live music night on New Year’s Day.",
+      "caveat": "Lineup, cover and age limits aren’t listed; check @PBCBPresents on Instagram.",
+      "recurring": true,
+      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
+      "town": "Pāʻia",
+      "lat": 20.9124,
+      "lng": -156.3807,
+      "category": "restaurant",
+      "url": "https://www.paiabaycoffeeandbar.com/event"
+    },
+    {
       "id": "shops-art-night",
       "title": "Maui Art Night at The Shops",
       "days": [
@@ -1240,8 +1103,8 @@
       "town": "Kīhei",
       "lat": 20.7522,
       "lng": -156.4585,
-      "desc": "Concert by the Jazz Maui Little Big Band.",
-      "caveat": "Price isn’t listed.",
+      "desc": "Concert by the Jazz Maui Little Big Band; tickets from $26.50.",
+      "caveat": "Check ProArts for exact pricing.",
       "url": "https://proartsmaui.org/all-events/list/"
     },
     {
@@ -1385,6 +1248,36 @@
       "lng": -156.4585
     },
     {
+      "id": "candlelight-fleetwood-mac-sheraton",
+      "title": "Candlelight: Tribute to Fleetwood Mac",
+      "days": [
+        "2027-01-16"
+      ],
+      "time": "4 PM",
+      "sort": 1600,
+      "place": "Sheraton Maui Resort & Spa, 2605 Kāʻanapali Pkwy",
+      "town": "Kāʻanapali",
+      "lat": 20.9265,
+      "lng": -156.695,
+      "desc": "Fleetwood Mac songs played by a live ensemble in a candlelit room; tickets from $44.",
+      "url": "https://feverup.com/en/maui-hi-us/candlelight"
+    },
+    {
+      "id": "candlelight-beatles-sheraton",
+      "title": "Candlelight: Tribute to The Beatles",
+      "days": [
+        "2027-01-16"
+      ],
+      "time": "6:30 PM",
+      "sort": 1830,
+      "place": "Sheraton Maui Resort & Spa, 2605 Kāʻanapali Pkwy",
+      "town": "Kāʻanapali",
+      "lat": 20.9265,
+      "lng": -156.695,
+      "desc": "Beatles songs played by a live ensemble in a candlelit room; tickets from $44.",
+      "url": "https://feverup.com/en/maui-hi-us/candlelight"
+    },
+    {
       "id": "maui-oceanfront-marathon",
       "title": "Maui Oceanfront Marathon",
       "days": [
@@ -1415,6 +1308,22 @@
       "desc": "Morning of music for Martin Luther King Jr. Day. Bring a lawn chair.",
       "caveat": "Cost isn’t listed; map pin is approximate.",
       "url": "https://jazzmaui.org/ticket-and-event-schedule/"
+    },
+    {
+      "id": "george-kahumoku-birthday-bash",
+      "title": "George Kahumoku’s 76th Birthday Bash",
+      "days": [
+        "2027-01-21"
+      ],
+      "time": "7:30–9:30 PM",
+      "sort": 1930,
+      "desc": "Slack-key master Uncle George Kahumoku Jr. celebrates his birthday with a concert in Kīhei.",
+      "caveat": "Ticket price isn’t listed.",
+      "url": "https://www.mauibookit.com/events",
+      "place": "ProArts Playhouse, Azeka Plaza, 1280 S Kīhei Rd",
+      "town": "Kīhei",
+      "lat": 20.7522,
+      "lng": -156.4585
     },
     {
       "id": "big-bad-voodoo-daddy",
