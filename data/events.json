@@ -1,7 +1,7 @@
 {
-  "from": "2026-12-28",
-  "to": "2027-01-27",
-  "updated": "2026-12-28",
+  "from": "2026-12-29",
+  "to": "2027-01-28",
+  "updated": "2026-12-29",
   "sources": [
     "Maui Now",
     "The Shops at Wailea",
@@ -51,202 +51,16 @@
     "Japanese Cultural Society of Maui",
     "Aloha Calendar",
     "Fever (Candlelight Concerts)",
-    "Maui Book It events calendar"
+    "Maui Book It events calendar",
+    "The Westin Maui"
   ],
   "items": [
-    {
-      "id": "cannery-zumba",
-      "title": "Free Zumba at Lahaina Cannery",
-      "days": [
-        "2026-12-28"
-      ],
-      "time": "9–10 AM",
-      "sort": 900,
-      "place": "Lahaina Cannery, 1221 Honoapiʻilani Hwy",
-      "town": "Lahaina",
-      "lat": 20.8872,
-      "lng": -156.6858,
-      "desc": "Free Monday-morning Zumba class.",
-      "url": "https://mauinow.com/2026/12/06/lahaina-cannery-celebrates-the-holiday-season-with-live-entertainment-and-festive-activities/",
-      "recurring": true
-    },
-    {
-      "id": "qkc-holiday-popups",
-      "title": "Holiday pop-up shops",
-      "days": [
-        "2026-12-28",
-        "2026-12-29",
-        "2026-12-30"
-      ],
-      "time": "10 AM–8 PM",
-      "sort": 1000,
-      "place": "Queen Kaʻahumanu Center, 275 W Kaʻahumanu Ave",
-      "town": "Kahului",
-      "lat": 20.8868,
-      "lng": -156.4767,
-      "desc": "Daily holiday pop-up vendors through Dec 30.",
-      "caveat": "Vendors and dates can change; hours may differ on Sunday.",
-      "url": "https://www.hawaiipublicradio.org/community-calendar?category_id=252"
-    },
-    {
-      "id": "ultimate-air-toddler",
-      "title": "Toddler Time at Ultimate Air Maui",
-      "days": [
-        "2026-12-28",
-        "2027-01-01",
-        "2027-01-02"
-      ],
-      "time": "10 AM–12 PM",
-      "sort": 1000,
-      "place": "Ultimate Air Maui, 21 Laʻa St",
-      "town": "Wailuku",
-      "lat": 20.8866,
-      "lng": -156.4919,
-      "desc": "Trampoline-park time set aside for toddlers.",
-      "caveat": "Cost isn’t listed; map pin is approximate; New Year’s Day hours may differ, so call ahead.",
-      "url": "https://mauifamilymagazine.com/event/ultimate-air-maui-toddler-time/2026-12-07/",
-      "recurring": true
-    },
-    {
-      "id": "mbc-kihei-2026-12-28-lunch",
-      "title": "Live music: Kevin Coloso",
-      "days": [
-        "2026-12-28"
-      ],
-      "time": "12–2 PM",
-      "sort": 1200,
-      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
-      "town": "Kīhei",
-      "lat": 20.7445,
-      "lng": -156.444,
-      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei; all ages welcome. Happy hour is 3–5 PM daily.",
-      "url": "https://www.mbcrestaurants.com/kihei/?e=all",
-      "category": "restaurant"
-    },
-    {
-      "id": "south-shore-tiki-music",
-      "title": "Live music at South Shore Tiki Lounge",
-      "days": [
-        "2026-12-28",
-        "2026-12-29",
-        "2026-12-30",
-        "2026-12-31",
-        "2027-01-01",
-        "2027-01-02",
-        "2027-01-03",
-        "2027-01-04"
-      ],
-      "time": "4–6 PM daily",
-      "sort": 1600,
-      "place": "South Shore Tiki Lounge, 1913-J S Kīhei Rd",
-      "town": "Kīhei",
-      "lat": 20.7295,
-      "lng": -156.451,
-      "desc": "Live music every day 4–6 PM, plus 7:30–9:30 PM Sunday–Thursday. Friday and Saturday have a DJ and dancing until midnight.",
-      "caveat": "Cover and age rules aren’t listed, and New Year’s Eve and New Year’s Day hours may differ; map pin is approximate.",
-      "url": "https://www.southshoretiki.com/",
-      "category": "restaurant",
-      "recurring": true
-    },
-    {
-      "id": "westin-maui-taiko",
-      "title": "Maui Taiko at The Westin Maui",
-      "days": [
-        "2026-12-28"
-      ],
-      "time": "Time not listed",
-      "sort": 1700,
-      "place": "The Westin Maui, 2365 Kāʻanapali Pkwy",
-      "town": "Kāʻanapali",
-      "lat": 20.9225,
-      "lng": -156.6952,
-      "desc": "Japanese drumming performance at the resort.",
-      "caveat": "Time, spot, parking and public access aren’t stated; call the resort first.",
-      "url": "https://mauinow.com/2026/10/12/christmas-comes-to-kaanapali-with-the-westin-mauis-new-holiday-suite-and-a-full-season-of-festivities/"
-    },
-    {
-      "id": "ulu-o-lele-live-music",
-      "title": "Live music at ʻUlu o Lele Marketplace",
-      "days": [
-        "2026-12-28",
-        "2026-12-30"
-      ],
-      "time": "5–7 PM",
-      "sort": 1700,
-      "place": "ʻUlu o Lele Marketplace, 900 Front St",
-      "town": "Lahaina",
-      "lat": 20.8781,
-      "lng": -156.6812,
-      "desc": "Free live music at the open-air marketplace on Front Street, Mondays, Wednesdays and Fridays.",
-      "caveat": "The listing runs through Dec. 30; cost not listed.",
-      "url": "https://www.hawaiipublicradio.org/community-calendar/event/live-music-at-ʻulu-o-lele-marketplace-09-12-2026-22-21-44",
-      "recurring": true
-    },
-    {
-      "id": "mbc-kihei-2026-12-28",
-      "title": "Live music: M.i.G",
-      "days": [
-        "2026-12-28"
-      ],
-      "time": "6–8 PM",
-      "sort": 1800,
-      "place": "Maui Brewing Co. Kīhei, 605 Lipoa Pkwy",
-      "town": "Kīhei",
-      "lat": 20.7445,
-      "lng": -156.444,
-      "desc": "Live music in the main dining room at Maui Brewing Co. Kīhei; all ages welcome. Happy hour is 3–5 PM daily.",
-      "url": "https://www.mbcrestaurants.com/kihei/?e=all",
-      "category": "restaurant"
-    },
-    {
-      "id": "lifes-a-beach-karaoke",
-      "title": "Karaoke at Life’s a Beach",
-      "days": [
-        "2026-12-28",
-        "2026-12-29",
-        "2026-12-30",
-        "2026-12-31",
-        "2027-01-01",
-        "2027-01-02",
-        "2027-01-03",
-        "2027-01-04"
-      ],
-      "time": "7 PM–close",
-      "sort": 1900,
-      "place": "Life’s a Beach, 1913 S Kīhei Rd",
-      "town": "Kīhei",
-      "lat": 20.7295,
-      "lng": -156.451,
-      "desc": "Karaoke every night at this Kīhei bar; no cover on Tuesdays and Fridays.",
-      "caveat": "Age limit isn’t listed and New Year’s Eve and New Year’s Day hours may differ; best as a grown-ups’ night. Map pin is approximate.",
-      "url": "https://www.mauibars.com/",
-      "category": "restaurant",
-      "recurring": true
-    },
-    {
-      "id": "pbcb-comedy-open-mic",
-      "title": "Comedy Open Mic",
-      "days": [
-        "2026-12-28",
-        "2027-01-04"
-      ],
-      "time": "7 PM",
-      "sort": 1900,
-      "desc": "Weekly comedy open mic; sign-ups start at 6:30 PM.",
-      "caveat": "Age limit and cover aren’t listed; content may not suit keiki.",
-      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
-      "town": "Pāʻia",
-      "lat": 20.9124,
-      "lng": -156.3807,
-      "category": "restaurant",
-      "url": "https://www.paiabaycoffeeandbar.com/event",
-      "recurring": true
-    },
     {
       "id": "wailea-village-farmers-market",
       "title": "Wailea Village farmers’ market",
       "days": [
-        "2026-12-29"
+        "2026-12-29",
+        "2027-01-05"
       ],
       "time": "8–11 AM",
       "sort": 800,
@@ -256,7 +70,7 @@
       "lng": -156.433,
       "desc": "Tuesday-morning farmers’ market in Wailea.",
       "caveat": "From a monthly events roundup; map pin is approximate.",
-      "url": "https://www.mauiinformationguide.com/blog/maui-events-december/",
+      "url": "https://www.mauibookit.com/events",
       "recurring": true
     },
     {
@@ -276,6 +90,23 @@
       "caveat": "Cost, parking and whether it’s open to non-guests aren’t stated; call the resort first."
     },
     {
+      "id": "qkc-holiday-popups",
+      "title": "Holiday pop-up shops",
+      "days": [
+        "2026-12-29",
+        "2026-12-30"
+      ],
+      "time": "10 AM–8 PM",
+      "sort": 1000,
+      "place": "Queen Kaʻahumanu Center, 275 W Kaʻahumanu Ave",
+      "town": "Kahului",
+      "lat": 20.8868,
+      "lng": -156.4767,
+      "desc": "Daily holiday pop-up vendors through Dec 30.",
+      "caveat": "Vendors and dates can change; hours may differ on Sunday.",
+      "url": "https://www.hawaiipublicradio.org/community-calendar?category_id=252"
+    },
+    {
       "id": "mbc-kihei-2026-12-29-lunch",
       "title": "Live music: Carisa Santana",
       "days": [
@@ -292,10 +123,36 @@
       "category": "restaurant"
     },
     {
+      "id": "south-shore-tiki-music",
+      "title": "Live music at South Shore Tiki Lounge",
+      "days": [
+        "2026-12-29",
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04",
+        "2027-01-05"
+      ],
+      "time": "4–6 PM daily",
+      "sort": 1600,
+      "place": "South Shore Tiki Lounge, 1913-J S Kīhei Rd",
+      "town": "Kīhei",
+      "lat": 20.7295,
+      "lng": -156.451,
+      "desc": "Live music every day 4–6 PM, plus 7:30–9:30 PM Sunday–Thursday. Friday and Saturday have a DJ and dancing until midnight.",
+      "caveat": "Cover and age rules aren’t listed, and New Year’s Eve and New Year’s Day hours may differ; map pin is approximate.",
+      "url": "https://www.southshoretiki.com/",
+      "category": "restaurant",
+      "recurring": true
+    },
+    {
       "id": "ko-mahiai-makeke",
       "title": "Ko Mahiʻai Makeke farmers market",
       "days": [
-        "2026-12-29"
+        "2026-12-29",
+        "2027-01-05"
       ],
       "time": "4–7 PM",
       "sort": 1600,
@@ -312,7 +169,8 @@
       "id": "napili-keiki-hula",
       "title": "Napili Kai Foundation keiki hula show",
       "days": [
-        "2026-12-29"
+        "2026-12-29",
+        "2027-01-05"
       ],
       "time": "5:30–6:30 PM",
       "sort": 1730,
@@ -328,7 +186,8 @@
       "id": "kuraya-royal-lahaina",
       "title": "David Kuraya Magic & Comedy",
       "days": [
-        "2026-12-29"
+        "2026-12-29",
+        "2027-01-05"
       ],
       "time": "6 PM",
       "sort": 1800,
@@ -358,6 +217,31 @@
       "category": "restaurant"
     },
     {
+      "id": "lifes-a-beach-karaoke",
+      "title": "Karaoke at Life’s a Beach",
+      "days": [
+        "2026-12-29",
+        "2026-12-30",
+        "2026-12-31",
+        "2027-01-01",
+        "2027-01-02",
+        "2027-01-03",
+        "2027-01-04",
+        "2027-01-05"
+      ],
+      "time": "7 PM–close",
+      "sort": 1900,
+      "place": "Life’s a Beach, 1913 S Kīhei Rd",
+      "town": "Kīhei",
+      "lat": 20.7295,
+      "lng": -156.451,
+      "desc": "Karaoke every night at this Kīhei bar; no cover on Tuesdays and Fridays.",
+      "caveat": "Age limit isn’t listed and New Year’s Eve and New Year’s Day hours may differ; best as a grown-ups’ night. Map pin is approximate.",
+      "url": "https://www.mauibars.com/",
+      "category": "restaurant",
+      "recurring": true
+    },
+    {
       "id": "mbc-kihei-2026-12-30-lunch",
       "title": "Live music: Dylan Keawe",
       "days": [
@@ -372,6 +256,23 @@
       "lng": -156.444,
       "category": "restaurant",
       "url": "https://www.mbcrestaurants.com/kihei/?e=all"
+    },
+    {
+      "id": "ulu-o-lele-live-music",
+      "title": "Live music at ʻUlu o Lele Marketplace",
+      "days": [
+        "2026-12-30"
+      ],
+      "time": "5–7 PM",
+      "sort": 1700,
+      "place": "ʻUlu o Lele Marketplace, 900 Front St",
+      "town": "Lahaina",
+      "lat": 20.8781,
+      "lng": -156.6812,
+      "desc": "Free live music at the open-air marketplace on Front Street, Mondays, Wednesdays and Fridays.",
+      "caveat": "The listing runs through Dec. 30; cost not listed.",
+      "url": "https://www.hawaiipublicradio.org/community-calendar/event/live-music-at-ʻulu-o-lele-marketplace-09-12-2026-22-21-44",
+      "recurring": true
     },
     {
       "id": "mbc-kihei-2026-12-30",
@@ -457,6 +358,23 @@
       "url": "https://www.hawaiipublicradio.org/community-calendar/event/john-denver-christmas-seabury-hall-26-08-2026-16-30-23"
     },
     {
+      "id": "south-maui-gardens-market",
+      "title": "South Maui Gardens Market",
+      "days": [
+        "2026-12-31"
+      ],
+      "time": "9 AM–1 PM",
+      "sort": 900,
+      "place": "South Maui Gardens, 61 Kulanihakoi St",
+      "town": "Kīhei",
+      "lat": 20.7519,
+      "lng": -156.454,
+      "desc": "Free Thursday-morning market at the Kīhei garden nursery.",
+      "caveat": "New Year’s Eve hours may differ; map pin is approximate.",
+      "url": "https://www.mauibookit.com/events",
+      "recurring": true
+    },
+    {
       "id": "mbc-kihei-2026-12-31-lunch",
       "title": "Live music: RJ Bio",
       "days": [
@@ -471,6 +389,22 @@
       "lng": -156.444,
       "category": "restaurant",
       "url": "https://www.mbcrestaurants.com/kihei/?e=all"
+    },
+    {
+      "id": "four-seasons-nye-party",
+      "title": "New Year’s Eve party at Four Seasons Maui",
+      "days": [
+        "2026-12-31"
+      ],
+      "time": "12:30 PM–midnight",
+      "sort": 1230,
+      "place": "Four Seasons Resort Maui at Wailea, 3900 Wailea Alanui Dr",
+      "town": "Wailea",
+      "lat": 20.6815,
+      "lng": -156.4427,
+      "desc": "All-day and evening New Year’s Eve celebration at the Four Seasons.",
+      "caveat": "Cost, programme and whether every part is open to non-guests aren’t listed; call the resort first.",
+      "url": "https://www.mauibookit.com/events"
     },
     {
       "id": "grand-wailea-nye-bbq-2026",
@@ -588,6 +522,22 @@
       "recurring": true
     },
     {
+      "id": "westin-maui-nye-party",
+      "title": "Oceanfront New Year’s Eve party at The Westin Maui",
+      "days": [
+        "2026-12-31"
+      ],
+      "time": "6:30 PM–12:15 AM",
+      "sort": 1830,
+      "place": "The Westin Maui, 2365 Kāʻanapali Pkwy",
+      "town": "Kāʻanapali",
+      "lat": 20.9174,
+      "lng": -156.6957,
+      "desc": "Ticketed oceanfront party ($100) that leads up to the 11:55 PM drone show over Kāʻanapali Beach.",
+      "caveat": "Age rules aren’t listed.",
+      "url": "https://mauinow.com/2026/12/18/the-westin-maui-to-ring-in-2027-with-300-drone-show-and-oceanfront-new-years-eve-celebration/"
+    },
+    {
       "id": "nye-masquerade-proarts",
       "title": "A Night in New Orleans Masquerade Ball",
       "days": [
@@ -684,6 +634,41 @@
       "lng": -156.4441,
       "desc": "Public aerial fireworks display at Grand Wailea at about 11:59 PM, over Wailea Beach.",
       "url": "https://mauinow.com/2026/12/12/maui-fire-department-announces-new-years-eve-fireworks-information-3/"
+    },
+    {
+      "id": "ultimate-air-toddler",
+      "title": "Toddler Time at Ultimate Air Maui",
+      "days": [
+        "2027-01-01",
+        "2027-01-02"
+      ],
+      "time": "10 AM–12 PM",
+      "sort": 1000,
+      "place": "Ultimate Air Maui, 21 Laʻa St",
+      "town": "Wailuku",
+      "lat": 20.8866,
+      "lng": -156.4919,
+      "desc": "Trampoline-park time set aside for toddlers.",
+      "caveat": "Cost isn’t listed; map pin is approximate; New Year’s Day hours may differ, so call ahead.",
+      "url": "https://mauifamilymagazine.com/event/ultimate-air-maui-toddler-time/2026-12-07/",
+      "recurring": true
+    },
+    {
+      "id": "hana-farmers-market",
+      "title": "Hāna Farmers Market",
+      "days": [
+        "2027-01-01"
+      ],
+      "time": "2:30–5:30 PM",
+      "sort": 1430,
+      "place": "Hāna town",
+      "town": "Hāna",
+      "lat": 20.7575,
+      "lng": -155.9884,
+      "desc": "Friday-afternoon farmers market in Hāna; free to browse.",
+      "caveat": "Exact spot isn’t listed, so the pin is the town center; may not run on New Year’s Day.",
+      "url": "https://www.mauibookit.com/events",
+      "recurring": true
     },
     {
       "id": "kapalua-concert-akoni",
@@ -846,7 +831,7 @@
       "lat": 20.7522,
       "lng": -156.4585,
       "desc": "Concert by the Jazz Maui Little Big Band; tickets from $26.50.",
-      "caveat": "Check ProArts for exact pricing.",
+      "caveat": "Check ProArts for exact pricing. Another calendar lists the Jan. 2 ProArts show as Jazz Maui Little Big Band (from $26.50); check proartsmaui.com.",
       "url": "https://proartsmaui.org/all-events/list/"
     },
     {
@@ -883,6 +868,22 @@
       "recurring": true
     },
     {
+      "id": "maui-sunday-market",
+      "title": "Maui Sunday Market",
+      "days": [
+        "2027-01-03"
+      ],
+      "time": "4–8 PM",
+      "sort": 1600,
+      "place": "Kahului Shopping Center, 65 W Kaʻahumanu Ave",
+      "town": "Kahului",
+      "lat": 20.8888,
+      "lng": -156.4717,
+      "desc": "Free Sunday-evening market with food trucks, crafts and local vendors.",
+      "url": "https://www.mauibookit.com/events",
+      "recurring": true
+    },
+    {
       "id": "mulligans-island-soul",
       "title": "Island Soul Band",
       "days": [
@@ -913,6 +914,40 @@
       "lng": -156.4625,
       "desc": "Free public ceremony with the oath of office, the mayor’s inaugural address and special performances. Seating is first come, first served; doors open at 4 PM.",
       "url": "https://mauinow.com/2026/12/22/public-invited-to-inauguration-of-mayor-richard-bissen-for-second-term-on-sunday-jan-3/"
+    },
+    {
+      "id": "cannery-zumba",
+      "title": "Free Zumba at Lahaina Cannery",
+      "days": [
+        "2027-01-04"
+      ],
+      "time": "9–10 AM",
+      "sort": 900,
+      "place": "Lahaina Cannery, 1221 Honoapiʻilani Hwy",
+      "town": "Lahaina",
+      "lat": 20.8872,
+      "lng": -156.6858,
+      "desc": "Free Monday-morning Zumba class.",
+      "url": "https://mauinow.com/2026/12/06/lahaina-cannery-celebrates-the-holiday-season-with-live-entertainment-and-festive-activities/",
+      "recurring": true
+    },
+    {
+      "id": "pbcb-comedy-open-mic",
+      "title": "Comedy Open Mic",
+      "days": [
+        "2027-01-04"
+      ],
+      "time": "7 PM",
+      "sort": 1900,
+      "desc": "Weekly comedy open mic; sign-ups start at 6:30 PM.",
+      "caveat": "Age limit and cover aren’t listed; content may not suit keiki.",
+      "place": "Pāʻia Bay Coffee & Bar, 120 Hana Hwy",
+      "town": "Pāʻia",
+      "lat": 20.9124,
+      "lng": -156.3807,
+      "category": "restaurant",
+      "url": "https://www.paiabaycoffeeandbar.com/event",
+      "recurring": true
     },
     {
       "id": "songwriters-festival-alaloa",
@@ -1026,6 +1061,21 @@
       "url": "https://www.daplaygroundmaui.com/products/long-beach-dub-allstars-2"
     },
     {
+      "id": "scriptless-in-seattle",
+      "title": "Scriptless in Seattle (improv)",
+      "days": [
+        "2027-01-11"
+      ],
+      "time": "6–8 PM",
+      "sort": 1800,
+      "desc": "Improv comedy show listed as kid-friendly; tickets from $21.20.",
+      "url": "https://www.mauibookit.com/events",
+      "place": "ProArts Playhouse, Azeka Plaza, 1280 S Kīhei Rd",
+      "town": "Kīhei",
+      "lat": 20.7627,
+      "lng": -156.4566
+    },
+    {
       "id": "hui-juried-exhibition-opening",
       "title": "Hui Noʻeau Annual Juried Exhibition opening reception",
       "days": [
@@ -1070,6 +1120,22 @@
       "lng": -156.695,
       "desc": "Fleetwood Mac songs played by a live ensemble in a candlelit room; tickets from $44.",
       "url": "https://feverup.com/en/maui-hi-us/candlelight"
+    },
+    {
+      "id": "paupili-ulu-o-lele",
+      "title": "Paʻūpili live at ʻUlu o Lele Marketplace",
+      "days": [
+        "2027-01-16"
+      ],
+      "time": "Time not posted",
+      "sort": 1700,
+      "place": "ʻUlu o Lele Marketplace, 900 Front St",
+      "town": "Lahaina",
+      "lat": 20.8781,
+      "lng": -156.6812,
+      "desc": "Free concert by Paʻūpili at the Front Street marketplace.",
+      "caveat": "Start time isn’t posted yet.",
+      "url": "https://www.mauibookit.com/events"
     },
     {
       "id": "candlelight-beatles-sheraton",
@@ -1119,6 +1185,23 @@
       "url": "https://jazzmaui.org/ticket-and-event-schedule/"
     },
     {
+      "id": "wailea-village-sunset-market",
+      "title": "Wailea Village Sunset Market",
+      "days": [
+        "2027-01-21"
+      ],
+      "time": "4–7 PM",
+      "sort": 1600,
+      "place": "Wailea Village, 100 Wailea Ike Dr",
+      "town": "Wailea",
+      "lat": 20.6905,
+      "lng": -156.433,
+      "desc": "Free evening market at Wailea Village.",
+      "caveat": "Map pin is approximate.",
+      "url": "https://www.mauibookit.com/events",
+      "recurring": true
+    },
+    {
       "id": "george-kahumoku-birthday-bash",
       "title": "George Kahumoku’s 76th Birthday Bash",
       "days": [
@@ -1165,6 +1248,22 @@
       "lng": -156.4722,
       "desc": "The swing-revival band returns to Maui. Tickets $27–$97 (Gold Circle $137), fees included; MACC members get 10% off.",
       "url": "https://mauinow.com/2026/12/04/contemporary-swing-revival-band-big-bad-voodoo-daddy-returns-to-maui-jan-22/"
+    },
+    {
+      "id": "brett-goldstein-macc",
+      "title": "Brett Goldstein: Sex, Death, & Small Talk",
+      "days": [
+        "2027-01-28"
+      ],
+      "time": "7 PM",
+      "sort": 1900,
+      "place": "Maui Arts & Cultural Center, One Cameron Way",
+      "town": "Kahului",
+      "lat": 20.8875,
+      "lng": -156.4583,
+      "desc": "Stand-up from the Ted Lasso actor and writer; also Jan. 29.",
+      "caveat": "Theater, prices and age guidance aren’t listed; expect adult themes.",
+      "url": "https://www.mauiarts.org/events"
     }
   ]
 }
