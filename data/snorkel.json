@@ -1,23 +1,23 @@
 {
-  "date": "2026-12-28",
+  "date": "2026-12-29",
   "source": "The Snorkel Store Maui Snorkel Report",
   "regions": {
     "northwest": {
-      "rating": 0.0,
+      "rating": 1.5,
       "notes": [
-        "Extremely dangerous ocean and shoreline conditions today as a powerful new swell moves in. A High Surf Warning is in effect, with huge waves crashing onto the shoreline and occasionally surging much farther up the beaches. We strongly recommend staying out of the ocean and well back from the shoreline throughout the day. Expect breezy conditions with periods of sunshine."
+        "Ocean conditions remain extremely hazardous. Although the waves are gradually getting smaller, longer periods between sets of larger waves can be deceiving. Powerful waves and currents remain a concern throughout the day. Scattered showers and very strong northerly winds are likely."
       ]
     },
     "kaanapali": {
-      "rating": 2.0,
+      "rating": 5.0,
       "notes": [
-        "Surf is building throughout the zone, creating hazardous ocean conditions with powerful waves and strong currents. Black Rock will become increasingly dangerous as the northerly swell fills in. Farther south, Mile Marker 14, South Kihei and Wailea should offer calmer conditions, though increasing winds will make things rough later. We expect mostly sunny skies."
+        "Waves have dropped in size, though currents remain very strong. The south face of Black Rock offers a small pocket of calmer water, but conditions become hazardous near and beyond the point. Kahekili Beach remains more exposed to waves and wind. Scattered morning showers should give way to more sunshine, with breezy conditions throughout the day."
       ]
     },
     "south": {
-      "rating": 7.5,
+      "rating": 7.0,
       "notes": [
-        "Winds are light and waves are mostly small this morning from Kamaole Beach I through Wailea, with Makena Landing also looking promising. Beaches are narrow with the morning high tide, though more sand will become exposed toward midday. Mostly sunny skies, with winds likely to increase into the afternoon, making conditions very rough. Keep an eye out for changes throughout the day."
+        "Ocean conditions are looking pretty calm this morning from Kamaole Beach I through Ulua and Wailea Beach. Makena Landing also has good potential. Beaches are very narrow early due to the high tide, though more sand will become exposed throughout the morning. There's a greater chance of passing showers today, and northerly winds may pick up earlier than usual, making conditions rough."
       ]
     }
   }
