@@ -1,23 +1,23 @@
 {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "source": "The Snorkel Store Maui Snorkel Report",
   "regions": {
     "northwest": {
-      "rating": 2.0,
+      "rating": 1,
       "notes": [
-        "A High Surf Advisory has been issued as a new northwest swell starts to move in. While the waves aren't huge just yet, surf is building quickly and ocean conditions are already becoming dangerous. Larger waves and powerful currents will increase throughout the day. Strong winds. Slight chance of passing showers this morning."
+        "Powerful waves and dangerous currents are making ocean conditions unsuitable for snorkeling today. A High Surf Advisory remains in effect, with surf continuing to build this morning. Be especially cautious near the shoreline, as larger waves can suddenly surge much farther up the beaches. Some morning clouds, with mostly sunny skies and strong winds likely."
       ]
     },
     "kaanapali": {
-      "rating": 8.0,
+      "rating": 5.5,
       "notes": [
-        "The south face of Black Rock is looking beautiful this morning, with clear water and calm ocean conditions, though currents remain strong and hazardous beyond the point. Kahekili Beach is also looking much nicer, with just a few lingering waves. Surf may increase slightly, and afternoon winds could make conditions considerably rougher."
+        "The south face of Black Rock has the best potential this morning, though currents remain strong and hazardous near and beyond the point. Although today's swell is smaller than Monday's, its northerly angle is allowing waves to reach Ka’anapali, especially Kahekili Beach. Increasing surf and strong winds could make conditions hazardous south of Black Rock as well. A Red Flag Warning has also been issued due to strong winds and dry conditions, creating high fire danger."
       ]
     },
     "south": {
-      "rating": 9.0,
+      "rating": 8.5,
       "notes": [
-        "A smooth ocean surface and just the occasional small wave rolling ashore are making for excellent snorkeling conditions this morning. Wind will be the main factor today, with conditions potentially becoming rougher as breezes pick up later on. Some morning cloud cover, though skies should become mostly sunny."
+        "Beautiful ocean conditions this morning from the Kamaole beaches through Ulua Beach and Makena Landing. The ocean surface is exceptionally smooth, aside from occasional small waves. We expect mostly sunny skies though increasing northerly winds could make conditions very rough later today."
       ]
     }
   }
